@@ -36,7 +36,20 @@ describe("the blog's feed", () => {
 		expect(parseFeed(feed(entry({ title: " Tools &amp; light " })))?.[0]?.title).toBe(
 			"Tools & light",
 		);
-		expect(parseFeed(feed(entry({ title: "<![CDATA[A & B]]>" })))?.[0]?.title).toBe("A & B");
+		expect(parseFeed(feed(entry({ title: "<![CDATA[ A & B ]]>" })))?.[0]?.title).toBe("A & B");
+		const spaced = entry({ link: "<![CDATA[ https://me.markchu.work/b ]]>" });
+		expect(parseFeed(feed(spaced))?.[0]?.href).toBe("https://me.markchu.work/b");
+	});
+
+	it("keeps brackets that are not markup", () => {
+		expect(parseFeed(feed(entry({ title: "a &lt; b, and x -&gt; y" })))?.[0]?.title).toBe(
+			"a < b, and x -> y",
+		);
+	});
+
+	it("does not mind attributes", () => {
+		const typed = entry({}).replace("<title>", '<title type="text">');
+		expect(parseFeed(feed(typed))?.[0]?.title).toBe("A post");
 	});
 
 	it("keeps a title that looks like a number as text", () => {
@@ -50,6 +63,10 @@ describe("the blog's feed", () => {
 	it.each([
 		["a script in the title", { title: "<![CDATA[<script>alert(1)</script>]]>" }],
 		["an escaped script in the title", { title: "&lt;img src=x onerror=alert(1)&gt;" }],
+		["an open bracket first", { title: "&lt;b" }],
+		["the end of a tag", { title: "Good &lt;/b" }],
+		["a tag on the second line", { title: "Good\n&lt;B&gt;" }],
+		["a comment", { title: "&lt;!-- x" }],
 		["a script as its address", { link: "javascript:alert(1)" }],
 		["plain http", { link: "http://me.markchu.work/a" }],
 		["another site", { link: "https://evil.example/" }],
@@ -69,6 +86,7 @@ describe("the blog's feed", () => {
 		["a web page", "<!doctype html><html><body>Hello</body></html>"],
 		["nothing", ""],
 		["another kind of feed", "<feed><entry><title>x</title></entry></feed>"],
+		["a feed without a channel", "<rss><title>x</title></rss>"],
 		["broken XML", "<rss><channel><item></rss>"],
 	])("WRITE-02 knows that %s is not the feed", (_case, text) => {
 		expect(parseFeed(text)).toBeUndefined();

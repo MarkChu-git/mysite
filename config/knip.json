@@ -17,12 +17,10 @@
 		"formal/**/*.ts",
 		"config/**/*.ts"
 	],
-	"ignoreUnresolved": ["k6"],
 	"ignoreDependencies": [
 		"k6",
 		"tla",
 		"@fontsource-variable/geist-mono",
-		"@fontsource-variable/mona-sans",
 		"@vgpu/wgsl-std",
 		"@inlang/plugin-message-format",
 		"@stylexjs/babel-plugin"

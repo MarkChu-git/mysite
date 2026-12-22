@@ -6,9 +6,9 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { findDangers, findGaps, findRewritten } from "../../scripts/check-migrations.ts";
-import { compare, read } from "../../scripts/check-scenarios.ts";
-import { parse, sync } from "../../scripts/sync-contributions.ts";
+import { parse, sync } from "../../scripts/lib/contributions.ts";
+import { findDangers, findGaps, findRewritten } from "../../scripts/lib/migrations.ts";
+import { compare, read } from "../../scripts/lib/scenarios.ts";
 
 let folder: string;
 
@@ -94,6 +94,7 @@ describe("migrations", () => {
 		["ALTER TABLE visit ADD COLUMN place TEXT NOT NULL;", "adds a required column"],
 		["ALTER TABLE visit ADD place TEXT NOT NULL;", "adds a required column"],
 		["CREATE UNIQUE INDEX one ON visit (day);", "can fail on data"],
+		["DROP/* the old */TABLE visit;", "removes something"],
 		["PRAGMA foreign_keys = OFF;", "changes how the database works"],
 		["CREATE TABLE a (b TEXT);\nDROP\n  TABLE visit;", "removes something"],
 	])("SHIP-06 refuses %j", (sql, why) => {
@@ -111,6 +112,8 @@ describe("migrations", () => {
 		"-- We could DROP TABLE visit; but do not.\nCREATE TABLE a (b TEXT);",
 		"/* DROP TABLE visit */ CREATE TABLE a (b TEXT);",
 		"-- reviewed: the table was never used\nDROP TABLE old;",
+		"--reviewed:unused\nDROP TABLE old;",
+		"--  Reviewed:  unused\nDROP TABLE old;",
 		"",
 	])("SHIP-06 accepts %j", (sql) => {
 		expect(findDangers(sql)).toStrictEqual([]);
@@ -122,7 +125,7 @@ describe("migrations", () => {
 	});
 
 	it("says which statement, on one line and not at length", () => {
-		expect(findDangers(`DROP\n\tTABLE ${"x".repeat(100)};`)[0]).toBe(
+		expect(findDangers(`-- old\nDROP\n\tTABLE ${"x".repeat(100)};`)[0]).toBe(
 			`removes something that running code may use: DROP TABLE ${"x".repeat(69)}`,
 		);
 	});
@@ -229,9 +232,10 @@ describe("contributions from GitHub", () => {
 		expect(asked[0]?.url).toBe("https://api.github.com/graphql");
 		expect(asked[0]?.init).toMatchObject({
 			method: "POST",
-			headers: { authorization: "bearer secret" },
+			headers: { authorization: "bearer secret", "user-agent": "homepage-sync" },
 		});
 		expect(asked[0]?.init.body).toContain('"login":"MarkChu-git"');
+		expect(asked[0]?.init.body).toContain("contributionDays { date contributionCount }");
 	});
 
 	it("joins the weeks in order", () => {

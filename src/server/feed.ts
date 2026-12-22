@@ -18,7 +18,8 @@ const Feed = Schema.Struct({
 	}),
 });
 const Item = Schema.Struct({
-	title: Schema.String.check(Schema.isPattern(/^[^<>]*\S[^<>]*$/u)),
+	// Some text, and nothing that starts a tag. `a < b` is a title like any other.
+	title: Schema.String.check(Schema.isPattern(/^(?![\s\S]*<[a-z!/])\s*\S/iu)),
 	link: Schema.String,
 	pubDate: Schema.String,
 });

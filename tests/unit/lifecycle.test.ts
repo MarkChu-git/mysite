@@ -34,6 +34,8 @@ describe("the life of a canvas", () => {
 		["failed", [{ type: "start" }, { type: "failed" }], false],
 		["failed", [{ type: "start" }, { type: "lost" }], false],
 		["failed", [{ type: "start" }, { type: "started" }, { type: "failed" }], false],
+		["failed", [{ type: "start" }, { type: "started" }, { type: "lost" }], false],
+		["gone", [{ type: "start" }, { type: "started" }, { type: "leave" }], false],
 		["gone", [{ type: "start" }, { type: "leave" }], false],
 		["gone", [{ type: "leave" }], false],
 		["gone", [{ type: "start" }, { type: "failed" }, { type: "leave" }], false],
@@ -41,6 +43,24 @@ describe("the life of a canvas", () => {
 		const canvas = after(...events);
 		expect(canvas.phase).toBe(phase);
 		expect(isWanted(canvas)).toBe(wanted);
+	});
+
+	it("starts off screen, on a visible page, with motion", () => {
+		expect(FIRST).toStrictEqual({
+			phase: "waiting",
+			onScreen: false,
+			pageShown: true,
+			calm: false,
+		});
+	});
+
+	it("STAGE-08 keeps everything else when motion is turned off", () => {
+		expect(after(...LIVE, { type: "motion", calm: true })).toStrictEqual({
+			phase: "live",
+			onScreen: true,
+			pageShown: true,
+			calm: true,
+		});
 	});
 
 	it("STAGE-09 never comes back once gone", () => {

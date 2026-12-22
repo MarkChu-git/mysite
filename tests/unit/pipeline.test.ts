@@ -135,6 +135,8 @@ describe("address", () => {
 		["an extra command", "grep.ai-sort.name-head.2-tail.1"],
 		["an unknown topic", "grep.cats-sort.name-head.2"],
 		["an unknown key", "grep.ai-sort.size-head.2"],
+		["a dot too many", "grep.a.i-sort.name-head.2"],
+		["a count with a sign", "grep.ai-sort.name-head.+2"],
 		["no argument", "grep-sort.name-head.2"],
 		["too few", "grep.ai-sort.name-head.0"],
 		["too many", "grep.ai-sort.name-head.9"],

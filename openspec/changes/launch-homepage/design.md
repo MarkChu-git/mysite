@@ -88,9 +88,9 @@
 
 自己写的部分，以及为什么：
 - 玻璃场景着色器、管道纯函数、贡献布局与运动、光谱分箱：它们就是这个网站的内容。
-- `scripts/check-scenarios.ts`：对照场景编号与测试标题。OpenSpec 不认识测试。
-- `scripts/check-migrations.ts`：找出会让旧代码失效的迁移。现成工具只支持 Postgres 或 MySQL，不支持 D1 的 SQLite。
-- `scripts/rollout.ts`：10% → 50% → 100% 逐步放量，失败时退回。`cf` 能上传版本、分配流量，但步骤之间的检查和退回要由调用者决定。
+- `scripts/lib/scenarios.ts`：对照场景编号与测试标题。OpenSpec 不认识测试。
+- `scripts/lib/migrations.ts`：找出会让旧代码失效的迁移。现成工具只支持 Postgres 或 MySQL，不支持 D1 的 SQLite。
+- `scripts/lib/rollout.ts`：10% → 50% → 100% 逐步放量，失败时退回。`cf` 能上传版本、分配流量，但步骤之间的检查和退回要由调用者决定。
 - `scripts/edge.ts`：二十几行，替本地预览补上线上才有的压缩，否则 Lighthouse 量到的不是访客下载的大小。
 
 ### D9 持续集成

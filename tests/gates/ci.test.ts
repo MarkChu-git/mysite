@@ -5,7 +5,7 @@ import { globSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it, test } from "vite-plus/test";
 import { parse } from "yaml";
 
-import { checkSite, rollout, type Tools } from "../../scripts/rollout.ts";
+import { checkSite, rollout, type Tools } from "../../scripts/lib/rollout.ts";
 
 interface Step {
 	readonly uses?: string;
@@ -115,6 +115,8 @@ describe("a rollout", () => {
 	const setUp = (failsAt?: number) => {
 		const shares: Record<string, number>[] = [];
 		const checked: string[] = [];
+		const asked: string[] = [];
+		const told: string[] = [];
 		const answers = {
 			deployments: {
 				deployments: [{ versions: [{ version_id: OLD, percentage: 100 }] }],
@@ -126,7 +128,9 @@ describe("a rollout", () => {
 			] as unknown,
 		};
 		const tools: Tools = {
-			cf: ([, what, action, ...rest]) => {
+			cf: (args) => {
+				const [, what, action, ...rest] = args;
+				asked.push(args.filter((arg) => !arg.startsWith("[")).join(" "));
 				if (action === "create") {
 					const versions = JSON.parse(rest.at(-1)!) as {
 						version_id: string;
@@ -142,13 +146,15 @@ describe("a rollout", () => {
 				return checked.length === failsAt ? Promise.reject(new Error("broken")) : Promise.resolve();
 			},
 			wait: () => Promise.resolve(),
-			log: () => {},
+			log: (text) => {
+				told.push(text);
+			},
 		};
-		return { shares, checked, tools, answers };
+		return { shares, checked, asked, told, tools, answers };
 	};
 
 	it("goes to all visitors in three steps, each one checked", async () => {
-		const { shares, checked, tools } = setUp();
+		const { shares, checked, asked, told, tools } = setUp();
 		await rollout("sha", tools);
 		expect(shares).toStrictEqual([
 			{ [NEW]: 10, [OLD]: 90 },
@@ -156,13 +162,42 @@ describe("a rollout", () => {
 			{ [NEW]: 100 },
 		]);
 		expect(checked).toStrictEqual([NEW, NEW, NEW]);
+		const create = "workers deployments create --worker mysite --strategy percentage --versions";
+		expect(asked).toStrictEqual([
+			"workers deployments list --worker mysite",
+			"workers versions list --worker mysite --per-page 10",
+			create,
+			create,
+			create,
+		]);
+		expect(told).toStrictEqual([
+			"10% of visitors get the new version",
+			"50% of visitors get the new version",
+			"100% of visitors get the new version",
+		]);
 	});
 
 	it.each([1, 2, 3])("takes everyone back when check %i fails", async (step) => {
-		const { shares, tools } = setUp(step);
+		const { shares, told, tools } = setUp(step);
 		await expect(rollout("sha", tools)).rejects.toThrow("broken");
 		expect(shares).toHaveLength(step + 1);
 		expect(shares.at(-1)).toStrictEqual({ [OLD]: 100 });
+		expect(told.at(-1)).toBe("The new version failed. Everyone is back on the old one.");
+	});
+
+	it.each([
+		["deployments", {}],
+		["deployments", { deployments: [{}] }],
+		["deployments", { deployments: [{ versions: [{ percentage: 100 }] }] }],
+		["versions", [{}]],
+		["versions", [{ id: NEW, annotations: { "workers/tag": 1 } }]],
+		["versions", [{ id: NEW, annotations: 1 }]],
+	] as const)("moves nobody when the %s are not what we know: %j", async (what, answer) => {
+		const { shares, tools, answers } = setUp();
+		answers[what] = answer;
+		// What the schema says, and not a crash further on.
+		await expect(rollout("sha", tools)).rejects.toMatchObject({ _tag: "SchemaError" });
+		expect(shares).toStrictEqual([]);
 	});
 
 	it("changes nothing without a version to go back to, or without the new one", async () => {

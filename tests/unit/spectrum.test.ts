@@ -59,6 +59,20 @@ describe("colour", () => {
 		}
 	});
 
+	// Worked out from the published table and the sRGB matrix, apart from this code.
+	it.each([
+		[450, 0.406, 0, 1],
+		[490, 0, 0.956, 1],
+		[530, 0, 1, 0.508],
+		[580, 1, 0.719, 0],
+		[620, 1, 0, 0.179],
+	])("STAGE-03 shows %i nm as a screen can", (nm, r, g, b) => {
+		const got = toRgb(nm);
+		for (const [index, want] of [r, g, b].entries()) {
+			expect(Math.abs((got[index] ?? 0) - want)).toBeLessThan(0.03);
+		}
+	});
+
 	it("goes from violet through green to red", () => {
 		const strongest = (nm: number) => {
 			const rgb = toRgb(nm);

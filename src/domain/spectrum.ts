@@ -27,7 +27,7 @@ export const toBins = (
 };
 
 const lobe = (x: number, mean: number, below: number, above: number): number => {
-	const t = (x - mean) * (x < mean ? below : above);
+	const t = Math.max((mean - x) * below, (x - mean) * above);
 	return Math.exp(-0.5 * t * t);
 };
 

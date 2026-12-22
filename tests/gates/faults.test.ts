@@ -187,6 +187,33 @@ describe("SHIP-03 tools from this repository find", () => {
 			gate: ["bun", "run", "migrations"],
 			says: /DROP TABLE visit/u,
 		},
+		{
+			name: "SHIP-06 no migrations at all",
+			plant: (folder) => {
+				rmSync(path.join(folder, "migrations"), { recursive: true });
+			},
+			gate: ["bun", "run", "migrations"],
+			says: /exited with code 1/u,
+		},
+		{
+			name: "a rollout that does not know what to roll out",
+			plant: () => {},
+			gate: [
+				"env",
+				"-u",
+				"VERSION_TAG",
+				"SITE_URL=https://example.com",
+				"bun",
+				"scripts/rollout.ts",
+			],
+			says: /SITE_URL and VERSION_TAG are needed/u,
+		},
+		{
+			name: "GRAIN-03 a sync without a token",
+			plant: () => {},
+			gate: ["env", "GITHUB_TOKEN=", "bun", "run", "sync"],
+			says: /GITHUB_TOKEN is not set/u,
+		},
 	];
 
 	it.concurrent.each(faults)("$name", expectFound);

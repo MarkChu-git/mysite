@@ -36,12 +36,7 @@ export const DEFAULT_PIPELINE: Pipeline = {
 	head: 4,
 };
 
-const byText = (a: string, b: string): number => {
-	if (a === b) {
-		return 0;
-	}
-	return a < b ? -1 : 1;
-};
+const byText = (a: string, b: string): number => Number(a > b) - Number(a < b);
 
 export const grep = <T extends Item>(items: readonly T[], topic: Topic): readonly T[] =>
 	topic === "all" ? items : items.filter((item) => item.topics.includes(topic));
@@ -82,9 +77,9 @@ export const run = <T extends Item>(items: readonly T[], pipeline: Pipeline): re
 	stages(items, pipeline)[2];
 
 const isOneOf = <T extends string>(values: readonly T[], value: string | undefined): value is T =>
-	value !== undefined && (values as readonly string[]).includes(value);
+	(values as readonly (string | undefined)[]).includes(value);
 
-const isOrder = (value: readonly Command[]): value is Pipeline["order"] =>
+const isOrder = (value: readonly (string | undefined)[]): value is Pipeline["order"] =>
 	value.length === COMMANDS.length && COMMANDS.every((command) => value.includes(command));
 
 const argument = (pipeline: Pipeline, command: Command): string => String(pipeline[command]);
@@ -96,10 +91,7 @@ const JOIN = "-";
 export const encode = (pipeline: Pipeline): string =>
 	pipeline.order.map((command) => `${command}.${argument(pipeline, command)}`).join(JOIN);
 
-const parseCount = (value: string | undefined): number | undefined => {
-	const count = value !== undefined && /^\d$/u.test(value) ? Number(value) : 0;
-	return count >= HEAD_MIN && count <= HEAD_MAX ? count : undefined;
-};
+const COUNTS = Array.from({ length: HEAD_MAX - HEAD_MIN + 1 }, (_, index) => HEAD_MIN + index);
 
 /** Reads what {@link encode} wrote. Anything else gives the default, never an error. */
 export const decode = (text: unknown): Pipeline => {
@@ -108,17 +100,16 @@ export const decode = (text: unknown): Pipeline => {
 	}
 	const written = text.split(JOIN);
 	const parts = new Map(
-		written.map((part): [string, string] => {
-			const [command = "", ...rest] = part.split(".");
+		written.map((part): [string | undefined, string] => {
+			const [command, ...rest] = part.split(".");
 			return [command, rest.join(".")];
 		}),
 	);
-	const order = [...parts.keys()].filter((name) => isOneOf(COMMANDS, name));
+	const order = [...parts.keys()];
 	const topic = parts.get("grep");
 	const key = parts.get("sort");
-	const count = parseCount(parts.get("head"));
+	const count = COUNTS.find((choice) => String(choice) === parts.get("head"));
 	if (
-		parts.size !== COMMANDS.length ||
 		written.length !== COMMANDS.length ||
 		!isOrder(order) ||
 		!isOneOf(TOPICS, topic) ||

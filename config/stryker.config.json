@@ -8,7 +8,7 @@
 		"src/scene/lifecycle.ts",
 		"src/scene/grains/motion.ts",
 		"src/server/feed.ts",
-		"scripts/{check-scenarios,check-migrations,sync-contributions,rollout}.ts"
+		"scripts/lib/*.ts"
 	],
 	"coverageAnalysis": "perTest",
 	"incremental": true,

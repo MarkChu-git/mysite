@@ -21,6 +21,16 @@ const SPECTRUM = {
 };
 
 describe("submission", () => {
+	it("starts with nothing sent and nothing unsure", () => {
+		expect(firstSubmission(500)).toStrictEqual({
+			pick: 500,
+			sending: undefined,
+			kept: undefined,
+			isUnsure: false,
+			problem: undefined,
+		});
+	});
+
 	it("LIGHT-01 sends what the slider points at, and keeps it", () => {
 		expect(after({ type: "send" })).toMatchObject({ sending: 500, kept: undefined });
 		expect(after({ type: "send" }, { type: "kept" })).toStrictEqual({
