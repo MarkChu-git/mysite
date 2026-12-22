@@ -63,8 +63,8 @@
           - time: /Aug \d+/
   - heading /\d+,\d+ contributions in a year\./ [level=2]
   - paragraph: /One grain of light each\. The brightest day, November \d+, \d+, had \d+\./
-  - paragraph: /\d+ active days of public GitHub activity, December \d+, \d+ to December \d+, \d+\./
-  - heading "Writing" [level=2]
+  - paragraph: /\d+ active days of public GitHub activity, Dec \d+ to Dec \d+\./
+  - heading "Writing." [level=2]
   - list:
     - listitem:
       - link /Newest December \d+, \d+/:

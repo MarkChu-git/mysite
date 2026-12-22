@@ -28,7 +28,8 @@ runs:
     - if: inputs.start == 'true'
       shell: bash
       run: |
-        nohup bun run preview --port 5200 > preview.log 2>&1 &
+        # The address is given because some tools ask only for this one when they are told localhost.
+        nohup bun run preview --host 127.0.0.1 --port 5200 > preview.log 2>&1 &
         for _ in $(seq 60); do
           curl -fsS http://localhost:5200/api/health && exit 0
           sleep 1

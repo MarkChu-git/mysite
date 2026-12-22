@@ -21,11 +21,9 @@
 	"ignorePatterns": [
 		".claude",
 		".agents",
-		".github",
 		".cloudflare",
 		".wrangler",
 		"public",
-		"openspec",
 		"reports",
 		"test-results",
 		"tests/e2e/__snapshots__"

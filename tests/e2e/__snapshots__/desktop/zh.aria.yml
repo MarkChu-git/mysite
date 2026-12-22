@@ -63,8 +63,8 @@
           - time: /\d+年8月/
   - heading /一年，\d+,\d+ 次贡献。/ [level=2]
   - paragraph: /一次贡献，一粒光。最亮的一天是 \d+年\d+月\d+日，有 \d+ 次。/
-  - paragraph: /\d+年\d+月\d+日 至 \d+年\d+月\d+日 的公开 GitHub 活动，共 \d+ 天。/
-  - heading "文章" [level=2]
+  - paragraph: /\d+年\d+月至\d+年\d+月的公开 GitHub 活动，其中 \d+ 天有记录。/
+  - heading "文章。" [level=2]
   - list:
     - listitem:
       - link /Newest \d+年\d+月\d+日/:

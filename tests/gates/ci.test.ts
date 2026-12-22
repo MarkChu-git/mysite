@@ -1,6 +1,6 @@
 /** The rules of the pipeline itself. */
-import { execFileSync, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { globSync, readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it, test } from "vite-plus/test";
 import { parse } from "yaml";
@@ -229,11 +229,9 @@ describe("mutation tests", () => {
 });
 
 test("no test is skipped or alone", () => {
-	const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "tests"], {
-		encoding: "utf8",
-	})
-		.split("\n")
-		.filter((file) => /\.(?:test|spec)\.ts$/u.test(file) && file !== "tests/gates/ci.test.ts");
+	const files = globSync("tests/**/*.{test,spec}.ts").filter(
+		(file) => !file.endsWith("gates/ci.test.ts"),
+	);
 	expect(files.length).toBeGreaterThan(15);
 	for (const file of files) {
 		expect(readFileSync(file, "utf8"), file).not.toMatch(

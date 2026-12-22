@@ -6,10 +6,7 @@ const PORT = Number(process.env["PORT"] ?? 5200);
 const CI = process.env["CI"] !== undefined;
 /** For machines that have a browser already. */
 const path = process.env["CHROMIUM_PATH"];
-/**
- * The whole browser, not the smaller one that Playwright takes when no window is needed: that one
- * spaces text differently and stops after one frame of WebGPU.
- */
+/** The browser that people have, not the smaller one that Playwright takes without a window. */
 const executable = path === undefined ? { channel: "chromium" } : { executablePath: path };
 
 /** Software WebGPU that also reaches the page, on a machine without a graphics card. */

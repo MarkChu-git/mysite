@@ -247,20 +247,20 @@ test("GRAIN-04 GRAIN-05 noise turns into a year while the page scrolls, and a po
 			.removeAlpha()
 			.raw()
 			.toBuffer({ resolveWithObject: true });
-		let rows = 0;
+		const columns = Array.from({ length: info.width }, () => 0);
 		let colour = 0;
-		// Below the text: how many rows hold light, and how much of it has colour.
+		// Below the text: how much of the light is in few columns, and how much of it has colour.
 		for (let y = 260; y < info.height; y += 1) {
-			let lit = 0;
 			for (let x = 0; x < info.width; x += 1) {
 				const start = (y * info.width + x) * 3;
 				const rgb = [data[start] ?? 0, data[start + 1] ?? 0, data[start + 2] ?? 0];
-				lit += Math.max(...rgb) > 90 ? 1 : 0;
+				columns[x]! += Math.max(...rgb) > 90 ? 1 : 0;
 				colour += Math.max(...rgb) - Math.min(...rgb) > 60 ? 1 : 0;
 			}
-			rows += lit > 3 ? 1 : 0;
 		}
-		return { rows, colour };
+		const sum = (list: readonly number[]) => list.reduce((one, other) => one + other, 0);
+		const fullest = columns.toSorted((one, other) => other - one).slice(0, info.width / 10);
+		return { gathered: sum(fullest) / sum(columns), colour };
 	};
 	await to(0.02);
 	await expect(page.locator("main canvas")).toHaveCount(2, { timeout: 30_000 });
@@ -268,7 +268,8 @@ test("GRAIN-04 GRAIN-05 noise turns into a year while the page scrolls, and a po
 	const noise = await spread();
 	await to(1);
 	const year = await spread();
-	expect(year.rows).toBeLessThan(noise.rows * 0.8);
+	// Noise is everywhere. In a year most of the light belongs to a few busy days.
+	expect(year.gathered).toBeGreaterThan(noise.gathered * 1.5);
 	expect(year.colour).toBeLessThan(40);
 	const box = (await page
 		.locator("svg[preserveAspectRatio='none']")

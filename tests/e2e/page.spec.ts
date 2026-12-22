@@ -250,13 +250,14 @@ test("STAGE-05 without WebGPU there is a picture of the glass in the right order
 	expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
 		500,
 	);
+	const folder = await page.evaluate(() => (innerHeight > innerWidth ? "/stage/tall" : "/stage"));
 	expect(await picture.evaluate((image: HTMLImageElement) => image.currentSrc)).toContain(
-		"/stage/head-sort-grep.avif",
+		`${folder}/head-sort-grep.avif`,
 	);
 	await page.getByRole("button", { name: /^head/u }).press("ArrowRight");
 	await expect
 		.poll(() => picture.evaluate((image: HTMLImageElement) => image.currentSrc))
-		.toContain("/stage/sort-head-grep.avif");
+		.toContain(`${folder}/sort-head-grep.avif`);
 });
 
 test("GRAIN-06 GRAIN-07 without WebGPU the finished year is there, with its facts in words", async ({

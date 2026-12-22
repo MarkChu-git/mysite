@@ -25,9 +25,13 @@ test("SHIP-03 axe finds text that is too dark, and a button without a name", asy
 	);
 });
 
-test("SHIP-03 the picture check finds a colour that has no business on the page", async ({
-	page,
+test("SHIP-03 the picture check finds a colour that has no business on the page", async ({ page }, {
+	config,
 }) => {
+	// This run makes the pictures that others are compared with, and must not take the spoilt one.
+	if (config.updateSnapshots === "all") {
+		return;
+	}
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await open(page);
 	await visitAll(page);

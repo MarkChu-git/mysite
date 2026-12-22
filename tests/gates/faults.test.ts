@@ -53,7 +53,11 @@ interface Result {
 	readonly output: string;
 }
 const run = async (cwd: string, command: string, args: readonly string[]): Promise<Result> => {
-	const child = spawn(command, args, { cwd, env: { ...process.env, NO_COLOR: "1" } });
+	const child = spawn(command, args, {
+		cwd,
+		// The commit that CI compares with is not in a copy of the repository.
+		env: { ...process.env, NO_COLOR: "1", BASE_SHA: "" },
+	});
 	let output = "";
 	child.stdout.on("data", (text: Buffer) => {
 		output += text.toString();
