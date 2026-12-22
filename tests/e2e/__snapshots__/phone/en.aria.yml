@@ -1,0 +1,105 @@
+- link "Skip to content":
+  - /url: "#main"
+- banner:
+  - navigation "Main":
+    - link "Writing":
+      - /url: "#writing"
+    - link "Contact":
+      - /url: "#contact"
+  - button "Sound off"
+  - link "中文":
+    - /url: /zh
+- main:
+  - heading "Mark Chu" [level=1]
+  - list "Commands, in the order they run":
+    - listitem:
+      - button "grep, step 1 of 3"
+      - combobox "Keep projects about":
+        - option "everything" [selected]
+        - option "AI"
+        - option "infrastructure"
+        - option "the web"
+        - option "study"
+    - listitem:
+      - button "sort, step 2 of 3"
+      - combobox "Sort by":
+        - option "most recent" [selected]
+        - option "name"
+    - listitem:
+      - button "head, step 3 of 3"
+      - combobox "Show the first":
+        - option "1"
+        - option "2"
+        - option "3"
+        - option "4" [selected]
+        - option "5"
+        - option "6"
+        - option "7"
+        - option "8"
+  - paragraph: I'm Mark Chu. I build tools for agents, and for the people who work with them.
+  - paragraph: Computer science, finance and product at Monash University.
+  - region "Projects":
+    - list:
+      - listitem:
+        - link /Blog Notes on building things Dec \d+/:
+          - /url: https://me.markchu.work
+          - text: ""
+          - time: /Dec \d+/
+      - listitem:
+        - link /typesafe-mcp An MCP server that checks an agent's decisions Dec \d+/:
+          - /url: https://github.com/MarkChu-git/typesafe-mcp
+          - text: ""
+          - time: /Dec \d+/
+      - listitem:
+        - link /Always-OnTrack Lets agents work with Monash's OnTrack, from the command line or over MCP Dec \d+/:
+          - /url: https://github.com/MarkChu-git/Always-Ontrack
+          - text: ""
+          - time: /Dec \d+/
+      - listitem:
+        - link /davloom WebDAV storage on Cloudflare or your own server Dec \d+/:
+          - /url: https://github.com/MarkChu-git/davloom
+          - text: ""
+          - time: /Dec \d+/
+    - status: 4 of 8 projects
+  - heading /\d+,\d+ grains of light, one for each contribution this year\./ [level=2]
+  - paragraph: /\d+ active days\. The brightest, November \d+, \d+, had \d+\./
+  - paragraph: /Public GitHub activity from December \d+, \d+ to December \d+, \d+\./
+  - heading "Writing" [level=2]
+  - list:
+    - listitem:
+      - link /Newest December \d+, \d+/:
+        - /url: https://me.markchu.work/posts/newest
+        - text: ""
+        - time: /December \d+, \d+/
+    - listitem:
+      - link /Middle November 2, \d+/:
+        - /url: https://me.markchu.work/posts/middle
+        - text: ""
+        - time: /November 2, \d+/
+    - listitem:
+      - link /Oldest October 1, \d+/:
+        - /url: https://me.markchu.work/posts/oldest
+        - text: ""
+        - time: /October 1, \d+/
+  - link "All posts":
+    - /url: https://me.markchu.work
+  - heading "Leave a wavelength." [level=2]
+  - paragraph: Pick a colour of light and add it to everyone else's. One a day, with no name and no account.
+  - slider "Wavelength in nanometres": /\d+/
+  - button /Leave \d+ nm/
+  - status: 3 visitors so far.
+- contentinfo:
+  - heading "Say hello." [level=2]
+  - link "markchu2022@gmail.com":
+    - /url: mailto:markchu2022@gmail.com
+  - list "Elsewhere":
+    - listitem:
+      - link "GitHub":
+        - /url: https://github.com/MarkChu-git
+    - listitem:
+      - link "LinkedIn":
+        - /url: https://www.linkedin.com/in/hanyang-chu-8836252a7
+    - listitem:
+      - link "Blog":
+        - /url: https://me.markchu.work
+  - paragraph: The light on this page is traced one ray at a time.

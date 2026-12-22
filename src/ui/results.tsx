@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 
 import { PROJECTS, type ProjectId } from "#/content/projects.ts";
-import { DEFAULT_PIPELINE, run, type Pipeline } from "#/domain/pipeline.ts";
+import { run, type Pipeline } from "#/domain/pipeline.ts";
 import { m } from "#/paraglide/messages.js";
 
 import { quietControl } from "./controls.ts";
@@ -72,8 +72,6 @@ export const Results = ({ pipeline, isInstant, onReset }: ResultsProps) => {
 	);
 };
 
-export const RESET = DEFAULT_PIPELINE;
-
 const NARROW = "@media (max-width: 44rem)";
 
 const styles = stylex.create({
@@ -81,7 +79,10 @@ const styles = stylex.create({
 	list: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: color.line },
 	row: {
 		display: "grid",
-		gridTemplateColumns: { default: "11.5rem minmax(0, 1fr) auto", [NARROW]: "minmax(0, 1fr) auto" },
+		gridTemplateColumns: {
+			default: "11.5rem minmax(0, 1fr) auto",
+			[NARROW]: "minmax(0, 1fr) auto",
+		},
 		columnGap: "1.5rem",
 		alignItems: "baseline",
 		paddingBlock: "0.8125rem",

@@ -6,7 +6,11 @@ import { wgslVitePlugin } from "@vgpu/wgsl/loader-vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
+import { fmt, lint } from "./config/quality.ts";
+
 export default defineConfig({
+	fmt,
+	lint,
 	resolve: { tsconfigPaths: true },
 	plugins: [
 		paraglideVitePlugin({
@@ -16,6 +20,14 @@ export default defineConfig({
 			emitTsDeclarations: true,
 			strategy: ["url", "baseLocale"],
 			urlPatterns: [
+				// The front page on its own, so that it has one address in each language.
+				{
+					pattern: "/",
+					localized: [
+						["zh", "/zh"],
+						["en", "/"],
+					],
+				},
 				{
 					pattern: "/:path(.*)?",
 					localized: [

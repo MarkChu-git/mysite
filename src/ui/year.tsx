@@ -2,12 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { useScroll } from "motion/react";
 import { useCallback, useEffect, useRef } from "react";
 
-import data from "#data/contributions.json";
 import { layout, summarise, type Grain } from "#/domain/contributions.ts";
 import { m } from "#/paraglide/messages.js";
 import type { Field } from "#/scene/grains/motion.ts";
 import type { GrainsRenderer } from "#/scene/grains/renderer.ts";
 import { useCanvas } from "#/scene/use-canvas.ts";
+import data from "#data/contributions.json";
 
 import { formatDay, formatMonth, formatNumber } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
@@ -35,19 +35,23 @@ export const Year = () => {
 	const start = useCallback(
 		async (canvas: HTMLCanvasElement, onLost: () => void) => {
 			const { createGrains } = await import("#/scene/grains/renderer.ts");
-			const field = (width: number, height: number): Field => ({
-				width,
-				height,
-				isTall: matchMedia(TALL).matches,
-				days: data.days.length,
-				reach: REACH,
-				box: {
-					left: box.current?.offsetLeft ?? 0,
-					top: box.current?.offsetTop ?? 0,
-					width: box.current?.offsetWidth ?? width,
-					height: box.current?.offsetHeight ?? height,
-				},
-			});
+			const field = (width: number, height: number): Field => {
+				const canvasBox = canvas.getBoundingClientRect();
+				const yearBox = box.current?.getBoundingClientRect() ?? canvasBox;
+				return {
+					width,
+					height,
+					isTall: matchMedia(TALL).matches,
+					days: data.days.length,
+					reach: REACH,
+					box: {
+						left: yearBox.left - canvasBox.left,
+						top: yearBox.top - canvasBox.top,
+						width: yearBox.width,
+						height: yearBox.height,
+					},
+				};
+			};
 			return createGrains(canvas, {
 				grains: GRAINS,
 				field,
@@ -57,7 +61,7 @@ export const Year = () => {
 		},
 		[scrollYProgress],
 	);
-	const { isLive, renderer } = useCanvas<GrainsRenderer>(host, { start });
+	const { isLive, isStill, renderer } = useCanvas<GrainsRenderer>(host, { start });
 
 	useEffect(() => {
 		const element = section.current;
@@ -81,7 +85,7 @@ export const Year = () => {
 	}, [renderer]);
 
 	return (
-		<section ref={section} {...stylex.props(styles.section)}>
+		<section ref={section} {...stylex.props(styles.section, isStill && styles.short)}>
 			<div {...stylex.props(styles.screen)}>
 				<div ref={host} {...stylex.props(styles.host, !isLive && styles.away)} />
 				<div {...stylex.props(page.column, styles.text)}>
@@ -95,27 +99,34 @@ export const Year = () => {
 							count: SUMMARY.busiest.count,
 						})}
 					</p>
+					<p {...stylex.props(type.small, type.quiet)}>
+						{m.grains_source({ from: formatDay(SUMMARY.from), to: formatDay(SUMMARY.to) })}
+					</p>
 				</div>
-				<div ref={box} aria-hidden="true" {...stylex.props(styles.box)}>
-					<svg
-						viewBox={`0 0 ${data.days.length - 1} ${ACROSS}`}
-						preserveAspectRatio="none"
-						{...stylex.props(styles.still, styles.wide, isLive && styles.away)}
-					>
-						<path d={WIDE_PATH} {...stylex.props(styles.dots)} />
-					</svg>
-					<svg
-						viewBox={`0 0 ${ACROSS} ${data.days.length - 1}`}
-						preserveAspectRatio="none"
-						{...stylex.props(styles.still, styles.tall, isLive && styles.away)}
-					>
-						<path d={TALL_PATH} {...stylex.props(styles.dots)} />
-					</svg>
+				<div aria-hidden="true" {...stylex.props(styles.time)}>
+					<span {...stylex.props(type.small, type.quiet, type.numbers, styles.start)}>
+						{formatMonth(SUMMARY.from)}
+					</span>
+					<div ref={box} {...stylex.props(styles.box)}>
+						<svg
+							viewBox={`0 0 ${data.days.length - 1} ${ACROSS}`}
+							preserveAspectRatio="none"
+							{...stylex.props(styles.still, styles.wide, isLive && styles.away)}
+						>
+							<path d={WIDE_PATH} {...stylex.props(styles.dots)} />
+						</svg>
+						<svg
+							viewBox={`0 0 ${ACROSS} ${data.days.length - 1}`}
+							preserveAspectRatio="none"
+							{...stylex.props(styles.still, styles.tall, isLive && styles.away)}
+						>
+							<path d={TALL_PATH} {...stylex.props(styles.dots)} />
+						</svg>
+					</div>
+					<span {...stylex.props(type.small, type.quiet, type.numbers, styles.end)}>
+						{formatMonth(SUMMARY.to)}
+					</span>
 				</div>
-				<p {...stylex.props(page.column, type.small, type.quiet, type.numbers, styles.ends)}>
-					<span>{formatMonth(SUMMARY.from)}</span>
-					<span>{formatMonth(SUMMARY.to)}</span>
-				</p>
 			</div>
 		</section>
 	);
@@ -124,7 +135,12 @@ export const Year = () => {
 const TALL_MEDIA = "@media (max-aspect-ratio: 1/1)";
 
 const styles = stylex.create({
-	section: { position: "relative", height: "190svh" },
+	// The extra height is what scrolling needs to turn the noise into a year.
+	section: {
+		position: "relative",
+		height: { default: "190svh", "@media (prefers-reduced-motion: reduce)": "auto" },
+	},
+	short: { height: "auto" },
 	screen: {
 		position: "sticky",
 		top: 0,
@@ -150,15 +166,25 @@ const styles = stylex.create({
 		pointerEvents: "none",
 	},
 	title: { maxWidth: "15em" },
-	box: {
-		position: "relative",
+	// Time runs to the right, and down the screen where there is more room that way.
+	time: {
+		display: "grid",
+		gridTemplateAreas: {
+			default: '"year year" "start end"',
+			[TALL_MEDIA]: '"start" "year" "end"',
+		},
+		gridTemplateRows: { default: "minmax(0, 1fr) auto", [TALL_MEDIA]: "auto minmax(0, 1fr) auto" },
+		gap: "1rem",
 		flexGrow: 1,
 		minHeight: 0,
 		width: "calc(100% - 2 * clamp(1.25rem, 4vw, 4rem))",
 		maxWidth: 1280,
 		marginInline: "auto",
-		marginBlock: "2.5rem 1rem",
+		paddingBlock: "2.5rem 2rem",
 	},
+	start: { gridArea: "start" },
+	end: { gridArea: "end", justifySelf: { default: "end", [TALL_MEDIA]: "start" } },
+	box: { gridArea: "year", position: "relative", minWidth: 0, minHeight: 0 },
 	still: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" },
 	wide: { display: { default: "block", [TALL_MEDIA]: "none" } },
 	tall: { display: { default: "none", [TALL_MEDIA]: "block" } },
@@ -167,11 +193,5 @@ const styles = stylex.create({
 		strokeWidth: 2,
 		strokeLinecap: "round",
 		vectorEffect: "non-scaling-stroke",
-	},
-	ends: {
-		position: "relative",
-		display: "flex",
-		justifyContent: "space-between",
-		paddingBlockEnd: "2rem",
 	},
 });

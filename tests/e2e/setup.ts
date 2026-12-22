@@ -1,0 +1,58 @@
+import { test as base, expect, type Page } from "@playwright/test";
+
+export { expect };
+
+const POSTS = {
+	posts: [
+		{ title: "Newest", href: "https://me.markchu.work/posts/newest", date: "2026-12-20" },
+		{ title: "Middle", href: "https://me.markchu.work/posts/middle", date: "2026-11-02" },
+		{ title: "Oldest", href: "https://me.markchu.work/posts/oldest", date: "2026-10-01" },
+	],
+};
+const SPECTRUM = {
+	total: 3,
+	counts: [
+		{ nm: 450, count: 1 },
+		{ nm: 610, count: 2 },
+	],
+};
+
+interface Fixtures {
+	/** The API's answers, which a test can change. */
+	readonly api: { writing: unknown; spectrum: unknown };
+	/** Everything that went wrong in the browser. The test fails if this is not empty at the end. */
+	readonly problems: string[];
+}
+
+/** A page with fixed answers from the API, which fails on any error or broken security policy. */
+export const test = base.extend<Fixtures>({
+	api: async ({}, use) => {
+		await use({ writing: POSTS, spectrum: SPECTRUM });
+	},
+	problems: async ({}, use) => {
+		const problems: string[] = [];
+		await use(problems);
+		expect(problems, "errors in the browser").toStrictEqual([]);
+	},
+	page: async ({ page, api, problems }, use) => {
+		page.on("pageerror", (error) => problems.push(`${error.name}: ${error.message}`));
+		page.on("console", (message) => {
+			// Chrome reports every answer above 399 here. Tests that expect one look at the page.
+			if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
+				problems.push(message.text());
+			}
+		});
+		await page.route("**/api/writing", (route) => route.fulfill({ json: api.writing }));
+		await page.route("**/api/spectrum", (route) => route.fulfill({ json: api.spectrum }));
+		await use(page);
+	},
+});
+
+/** Waits until React has taken over the first screen, so that clicks and keys count. */
+export const open = async (page: Page, path = "/") => {
+	await page.goto(path);
+	await page.waitForFunction(() => {
+		const button = document.querySelector("main ol button");
+		return button !== null && Object.keys(button).some((key) => key.startsWith("__reactProps"));
+	});
+};

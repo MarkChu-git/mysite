@@ -1,8 +1,8 @@
 /**
  * The glass pipeline: three commands, each used exactly once, applied from left to right.
  *
- * Everything here is pure and free of dependencies, so the page, the tests and the model checker all
- * run this same code.
+ * Everything here is pure and free of dependencies, so the page, the tests and the model checker
+ * all run this same code.
  */
 
 export const TOPICS = ["all", "ai", "infra", "web", "study"] as const;
@@ -56,12 +56,15 @@ export const head = <T extends Item>(items: readonly T[], count: number): readon
 
 const apply = <T extends Item>(items: readonly T[], pipeline: Pipeline, command: Command) => {
 	switch (command) {
-		case "grep":
+		case "grep": {
 			return grep(items, pipeline.grep);
-		case "sort":
+		}
+		case "sort": {
 			return sort(items, pipeline.sort);
-		case "head":
+		}
+		case "head": {
 			return head(items, pipeline.head);
+		}
 	}
 };
 
@@ -86,9 +89,12 @@ const isOrder = (value: readonly Command[]): value is Pipeline["order"] =>
 
 const argument = (pipeline: Pipeline, command: Command): string => String(pipeline[command]);
 
-/** `grep.all~sort.recent~head.4`: readable, and needs no escaping in a URL. */
+/** Between commands in an address. Forms, browsers and chat apps all leave it as it is. */
+const JOIN = "-";
+
+/** `grep.all-sort.recent-head.4` */
 export const encode = (pipeline: Pipeline): string =>
-	pipeline.order.map((command) => `${command}.${argument(pipeline, command)}`).join("~");
+	pipeline.order.map((command) => `${command}.${argument(pipeline, command)}`).join(JOIN);
 
 const parseCount = (value: string | undefined): number | undefined => {
 	const count = value !== undefined && /^\d$/u.test(value) ? Number(value) : 0;
@@ -100,8 +106,9 @@ export const decode = (text: unknown): Pipeline => {
 	if (typeof text !== "string") {
 		return DEFAULT_PIPELINE;
 	}
+	const written = text.split(JOIN);
 	const parts = new Map(
-		text.split("~").map((part): [string, string] => {
+		written.map((part): [string, string] => {
 			const [command = "", ...rest] = part.split(".");
 			return [command, rest.join(".")];
 		}),
@@ -112,7 +119,7 @@ export const decode = (text: unknown): Pipeline => {
 	const count = parseCount(parts.get("head"));
 	if (
 		parts.size !== COMMANDS.length ||
-		text.split("~").length !== COMMANDS.length ||
+		written.length !== COMMANDS.length ||
 		!isOrder(order) ||
 		!isOneOf(TOPICS, topic) ||
 		!isOneOf(SORT_KEYS, key) ||

@@ -10,3 +10,6 @@ export const LINKS = {
 	linkedin: "https://www.linkedin.com/in/hanyang-chu-8836252a7",
 	email: "markchu2022@gmail.com",
 } as const;
+
+/** Where the skip link leads. */
+export const MAIN = "main";

@@ -11,45 +11,49 @@ import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 const COUNT = 3;
+const PLACES = Array.from({ length: COUNT }, (_, index) => index);
 
-export const Writing = () => {
-	const posts = useAtomValue(postsAtom);
+const Posts = () => {
+	const latest = useAtomValue(postsAtom);
+	if (AsyncResult.isSuccess(latest)) {
+		return (
+			<ul {...stylex.props(styles.list)}>
+				{latest.value.posts.slice(0, COUNT).map(({ title, href, date }) => (
+					<li key={href}>
+						<a href={href} {...stylex.props(styles.row)}>
+							<span {...stylex.props(type.lead, styles.title)}>{title}</span>
+							<time dateTime={date} {...stylex.props(type.small, type.numbers, type.quiet)}>
+								{formatDay(date)}
+							</time>
+						</a>
+					</li>
+				))}
+			</ul>
+		);
+	}
+	if (AsyncResult.isFailure(latest)) {
+		return <p {...stylex.props(type.lead, type.quiet)}>{m.writing_away()}</p>;
+	}
 	return (
-		<section id="writing" {...stylex.props(page.column, styles.section)}>
-			<h2 {...stylex.props(type.statement)}>{m.writing_title()}</h2>
-			<div {...stylex.props(styles.posts)}>
-				{AsyncResult.matchWithWaiting(posts, {
-					onWaiting: () => (
-						<ul aria-busy="true" aria-label={m.writing_loading()} {...stylex.props(styles.list)}>
-							{Array.from({ length: COUNT }, (_, index) => (
-								<li key={index} aria-hidden="true" {...stylex.props(styles.row, styles.empty)} />
-							))}
-						</ul>
-					),
-					onSuccess: ({ value }) => (
-						<ul {...stylex.props(styles.list)}>
-							{value.posts.slice(0, COUNT).map(({ title, href, date }) => (
-								<li key={href}>
-									<a href={href} {...stylex.props(styles.row)}>
-										<span {...stylex.props(type.lead, styles.title)}>{title}</span>
-										<time dateTime={date} {...stylex.props(type.small, type.numbers, type.quiet)}>
-											{formatDay(date)}
-										</time>
-									</a>
-								</li>
-							))}
-						</ul>
-					),
-					onError: () => <p {...stylex.props(type.lead, type.quiet)}>{m.writing_away()}</p>,
-					onDefect: () => <p {...stylex.props(type.lead, type.quiet)}>{m.writing_away()}</p>,
-				})}
-				<a href={LINKS.blog} {...stylex.props(styles.all)}>
-					{m.writing_all()}
-				</a>
-			</div>
-		</section>
+		<ul aria-busy="true" aria-label={m.writing_loading()} {...stylex.props(styles.list)}>
+			{PLACES.map((place) => (
+				<li key={place} aria-hidden="true" {...stylex.props(styles.row, styles.empty)} />
+			))}
+		</ul>
 	);
 };
+
+export const Writing = () => (
+	<section id="writing" {...stylex.props(page.column, styles.section)}>
+		<h2 {...stylex.props(type.statement)}>{m.writing_title()}</h2>
+		<div {...stylex.props(styles.posts)}>
+			<Posts />
+			<a href={LINKS.blog} {...stylex.props(styles.all)}>
+				{m.writing_all()}
+			</a>
+		</div>
+	</section>
+);
 
 const NARROW = "@media (max-width: 60rem)";
 

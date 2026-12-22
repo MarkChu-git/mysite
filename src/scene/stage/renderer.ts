@@ -119,7 +119,10 @@ export const createStage = async (
 
 		const resize = () => {
 			const [width, height] = output.size;
-			const size = [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))] as const;
+			const size = [
+				Math.max(1, Math.round(width * scale)),
+				Math.max(1, Math.round(height * scale)),
+			] as const;
 			for (const each of [scene, kept, next]) {
 				each.resize([...size]);
 			}
@@ -159,7 +162,12 @@ export const createStage = async (
 				linear_sampler: linear,
 			});
 			passes.present.set({
-				params: { glow: GLOW * easeOut(age / LIGHT_SECONDS), seed: count % 61, padding: [0, 0] },
+				params: {
+					glow: GLOW * easeOut(age / LIGHT_SECONDS),
+					seed: count % 61,
+					fade: 0.28,
+					padding: 0,
+				},
 				scene_texture: next,
 				glow_texture: glowA,
 				linear_sampler: linear,
@@ -200,7 +208,11 @@ export const createStage = async (
 					// Seen from the resting camera, the word is exactly where the page has its title.
 					word_at: [0, -word.drop * WALL_SCALE - CAMERA_Y * (WALL_SCALE - 1)],
 					prism: place(layout.prism, 0.3 + Math.sin(seconds * 0.31) * 0.14 + camera.x * 0.5, 0),
-					reeds: place(layout.reeds, -0.1 + Math.sin(seconds * 0.23 + 1) * 0.07 - camera.x * 0.25, 1),
+					reeds: place(
+						layout.reeds,
+						-0.1 + Math.sin(seconds * 0.23 + 1) * 0.07 - camera.x * 0.25,
+						1,
+					),
 					lens: place(layout.lens, 0, 2),
 				},
 			});
@@ -269,6 +281,7 @@ export const createStage = async (
 					if (count >= STILL_FRAMES) {
 						loop?.stop();
 						loop = undefined;
+						canvas.dataset["rest"] = "";
 					}
 				});
 			},

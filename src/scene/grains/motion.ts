@@ -61,7 +61,13 @@ const smooth = (t: number): number => {
 export interface Grains {
 	readonly data: Float32Array<ArrayBuffer>;
 	/** Moves everything on by `seconds`. `order` is 0 for noise and 1 for the finished year. */
-	readonly step: (field: Field, order: number, pointer: Pointer, seconds: number, time: number) => void;
+	readonly step: (
+		field: Field,
+		order: number,
+		pointer: Pointer,
+		seconds: number,
+		time: number,
+	) => void;
 }
 
 export const makeGrains = (grains: readonly Grain[]): Grains => {
@@ -88,7 +94,8 @@ export const makeGrains = (grains: readonly Grain[]): Grains => {
 					Math.sin(time * 0.35 + index) * drift;
 				const y =
 					homeY * settled +
-					(noise(index, 2) * 1.1 - 0.05) * field.height * loose +
+					// Starts under the text, which stays easy to read.
+					(0.28 + noise(index, 2) * 0.8) * field.height * loose +
 					Math.cos(time * 0.29 + index * 1.7) * drift;
 
 				let pushX = push[pair] ?? 0;

@@ -40,14 +40,18 @@ const PHASES: Readonly<
 
 export const next = (canvas: Canvas, event: CanvasEvent): Canvas => {
 	switch (event.type) {
-		case "screen":
+		case "screen": {
 			return { ...canvas, onScreen: event.on };
-		case "page":
+		}
+		case "page": {
 			return { ...canvas, pageShown: event.shown };
-		case "motion":
+		}
+		case "motion": {
 			return { ...canvas, calm: event.calm };
-		default:
+		}
+		default: {
 			return { ...canvas, phase: PHASES[event.type][canvas.phase] ?? canvas.phase };
+		}
 	}
 };
 

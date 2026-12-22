@@ -2,12 +2,12 @@ import { D1Client } from "@effect/sql-d1";
 import { ByteSize, Effect, Layer, Logger } from "effect";
 import {
 	FetchHttpClient,
+	type HttpClient,
 	HttpRouter,
 	HttpServer,
 	HttpServerRequest,
 	HttpServerResponse,
 } from "effect/http";
-import type { HttpClient } from "effect/http";
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
 import { Api } from "./contract.ts";
@@ -43,6 +43,7 @@ const Routes = Layer.mergeAll(
 const Logs = Logger.layer([Logger.consoleJson]);
 
 const Store = (bindings: Bindings) =>
+	// oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- the runtime makes it
 	SpectrumStore.layer.pipe(Layer.provide(D1Client.layer({ db: bindings.DB })), Layer.orDie);
 
 export interface App {
@@ -69,8 +70,8 @@ export const makeApp = (
 		{ disableLogger: true },
 	);
 	return {
-		fetch: async (request) => handler(request),
-		forget: async () =>
+		fetch: (request) => handler(request),
+		forget: () =>
 			SpectrumStore.pipe(
 				Effect.flatMap((store) => store.forget),
 				Effect.provide([Store(bindings), Logs]),

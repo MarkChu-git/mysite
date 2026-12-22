@@ -4,7 +4,9 @@
 struct Present {
   glow: f32,
   seed: f32,
-  padding: vec2f,
+  // How much of the lower edge fades into the page.
+  fade: f32,
+  padding: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Present;
@@ -25,7 +27,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
   let glow = textureSampleLevel(glow_texture, linear_sampler, uv, 0.0).rgb;
   let light = pow(aces(scene + glow * params.glow), vec3f(1.0 / 2.2));
   let edge = smoothstep(0.0, 0.03, uv.x) * smoothstep(1.0, 0.97, uv.x)
-    * smoothstep(0.0, 0.10, uv.y) * smoothstep(1.0, 0.72, uv.y);
+    * smoothstep(0.0, 0.10, uv.y) * smoothstep(1.0, 1.0 - params.fade, uv.y);
   let grain = fract(sin(dot(uv * 911.0 + params.seed, vec2f(12.9898, 78.233))) * 43758.5453) - 0.5;
   let shown = 1.0 - (1.0 - PAGE) * (1.0 - light * mix(0.0, 1.0, edge));
   return vec4f(shown + grain * 0.008 * edge, 1.0);

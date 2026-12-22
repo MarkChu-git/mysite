@@ -6,8 +6,8 @@ import { DEFAULT_PIPELINE, encode, type Pipeline } from "#/domain/pipeline.ts";
 import { m } from "#/paraglide/messages.js";
 
 import { Commands } from "./commands.tsx";
+import { playGlass } from "./player.ts";
 import { Results } from "./results.tsx";
-import { playGlass } from "./sound.tsx";
 import { Stage } from "./stage.tsx";
 import { page, type } from "./type.ts";
 
@@ -64,7 +64,8 @@ export const Hero = ({ pipeline, onChange }: HeroProps) => {
 };
 
 const styles = stylex.create({
-	stage: { position: "relative", isolation: "isolate" },
+	// The picture is wider than the page, so that its light does not end at an edge.
+	stage: { position: "relative", isolation: "isolate", overflowX: "clip" },
 	below: {
 		display: "grid",
 		gridTemplateColumns: {

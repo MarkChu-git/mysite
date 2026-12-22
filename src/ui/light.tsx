@@ -10,6 +10,7 @@ import {
 	canSend,
 	firstSubmission,
 	nextSubmission,
+	surelyKept,
 	withPending,
 	type Counts,
 	type Problem,
@@ -44,7 +45,8 @@ export const Light = () => {
 	const leave = useAtomSet(leaveAtom, { mode: "promiseExit" });
 	const [answer, setAnswer] = useState<Counts>();
 	const [submission, send] = useReducer(nextSubmission, FIRST_PICK, firstSubmission);
-	const { pick, sending, kept, problem } = submission;
+	const { pick, sending, problem } = submission;
+	const kept = surelyKept(submission);
 	const known = answer ?? Option.getOrUndefined(AsyncResult.value(loaded));
 	const spectrum = withPending(known ?? NOTHING, submission);
 	const bins = toBins(spectrum.counts);
@@ -62,8 +64,7 @@ export const Light = () => {
 			return;
 		}
 		const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
-		const isBusy =
-			typeof error === "object" && error !== null && "_tag" in error && error._tag === "TooManyRequests";
+		const isBusy = error !== undefined && "_tag" in error && error._tag === "TooManyRequests";
 		send({ type: "refused", problem: isBusy ? "busy" : "failed" });
 	};
 
@@ -171,7 +172,8 @@ const styles = stylex.create({
 		width: 2,
 		marginInlineStart: -1,
 		backgroundColor: "currentColor",
-		boxShadow: "0 0 10px 1px currentColor, 0 0 44px 4px color-mix(in srgb, currentColor 45%, transparent)",
+		boxShadow:
+			"0 0 10px 1px currentColor, 0 0 44px 4px color-mix(in srgb, currentColor 45%, transparent)",
 		transitionProperty: "opacity",
 		transitionDuration: "600ms",
 		transitionTimingFunction: ease.out,

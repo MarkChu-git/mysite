@@ -24,7 +24,7 @@ interface Options<R extends Renderer> {
 
 /** Waits until the page has shown its text and has nothing urgent to do. */
 const whenIdle = (run: () => void): (() => void) => {
-	if ("requestIdleCallback" in window) {
+	if ("requestIdleCallback" in globalThis) {
 		const id = requestIdleCallback(run, { timeout: 1200 });
 		return () => {
 			cancelIdleCallback(id);
@@ -54,11 +54,11 @@ export const useCanvas = <R extends Renderer>(
 	useEffect(() => {
 		const element = host.current;
 		if (!element) {
-			return undefined;
+			return;
 		}
 		if (!("gpu" in navigator)) {
 			setIsStill(true);
-			return undefined;
+			return;
 		}
 		let machine = FIRST;
 		let cancelIdle: (() => void) | undefined;
@@ -129,6 +129,7 @@ export const useCanvas = <R extends Renderer>(
 		screen.observe(element);
 		document.addEventListener("visibilitychange", onPage);
 		motion.addEventListener("change", onMotion);
+		// oxlint-disable-next-line consistent-return -- nothing was started above, so nothing to undo
 		return () => {
 			cancelIdle?.();
 			screen.disconnect();

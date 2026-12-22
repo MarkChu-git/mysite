@@ -1,0 +1,101 @@
+/**
+ * Photographs the optical table for visitors whose browser cannot draw it, and for link previews.
+ *
+ * Run it against a built site after a change to the shader: `bun scripts/render-stills.ts <url>`.
+ */
+import { chromium } from "@playwright/test";
+import sharp from "sharp";
+
+import { COMMANDS, DEFAULT_PIPELINE, encode, reorder } from "../src/domain/pipeline.ts";
+
+const site = process.argv[2] ?? "http://localhost:5200";
+const [grep, sort, head] = COMMANDS;
+const ORDERS = [
+	[grep, sort, head],
+	[grep, head, sort],
+	[sort, grep, head],
+	[sort, head, grep],
+	[head, grep, sort],
+	[head, sort, grep],
+] as const;
+
+/** Only the picture: the page around it is hidden, and the picture fills the window. */
+const ONLY_PICTURE = `
+	header, footer, main > :not(:first-child), main > :first-child > :not(div) { visibility: hidden !important; }
+	main > :first-child > ol { opacity: 0; }
+`;
+
+const SHAPES = {
+	wide: { width: 1890, height: 900, em: 270, tall: 2.25, scale: 1 },
+	tall: { width: 860, height: 900, em: 216, tall: 3.1, scale: 1.5 },
+} as const;
+
+const browser = await chromium.launch({
+	...(process.env["CHROMIUM_PATH"] !== undefined && {
+		executablePath: process.env["CHROMIUM_PATH"],
+	}),
+	args: [
+		"--enable-unsafe-webgpu",
+		"--enable-features=Vulkan",
+		"--use-vulkan=swiftshader",
+		"--use-angle=vulkan",
+		"--use-webgpu-adapter=swiftshader",
+		"--ignore-gpu-blocklist",
+	],
+});
+
+const photograph = async (
+	order: (typeof ORDERS)[number],
+	{ width, height, scale }: { width: number; height: number; scale: number },
+	style = "",
+): Promise<{ picture: Buffer; top: number }> => {
+	const context = await browser.newContext({
+		viewport: { width, height },
+		deviceScaleFactor: scale,
+		reducedMotion: "reduce",
+		bypassCSP: true,
+	});
+	const page = await context.newPage();
+	await page.goto(`${site}/?p=${encode(reorder(DEFAULT_PIPELINE, order))}`);
+	await page.addStyleTag({ content: ONLY_PICTURE + style });
+	// The picture is smoothed over a number of frames, and software rendering is slow.
+	await page.locator("main canvas[data-rest]").waitFor({ timeout: 120_000 });
+	await page.waitForTimeout(1500);
+	const box = await page.locator("main canvas").first().boundingBox();
+	const picture = await page.screenshot({ timeout: 90_000 });
+	await context.close();
+	return { picture, top: box?.y ?? 0 };
+};
+
+const only = process.argv[3];
+for (const [name, shape] of Object.entries(SHAPES)) {
+	for (const order of ORDERS) {
+		const file = `${order.join("-")}-${name}`;
+		if (only !== undefined && !file.includes(only)) {
+			continue;
+		}
+		const { picture, top } = await photograph(order, shape);
+		await sharp(picture)
+			.extract({
+				left: 0,
+				top: Math.round(Math.max(0, top) * shape.scale),
+				width: shape.width * shape.scale,
+				height: Math.round((shape.em * shape.tall + Math.min(0, top)) * shape.scale),
+			})
+			.extend({ top: Math.round(Math.max(0, -top) * shape.scale), background: "#080808" })
+			.avif({ quality: 58, effort: 6 })
+			.toFile(`public/stage/${file}.avif`);
+		console.log(file);
+	}
+}
+
+if (only === undefined || only === "share") {
+	const { picture } = await photograph(
+		ORDERS[0],
+		{ width: 1200, height: 630, scale: 1 },
+		":root { --em: 236px !important; } header { height: 5.5rem !important; }",
+	);
+	await sharp(picture).jpeg({ quality: 88, mozjpeg: true }).toFile("public/share.jpg");
+	console.log("share");
+}
+await browser.close();

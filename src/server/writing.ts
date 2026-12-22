@@ -1,6 +1,7 @@
 import { Clock, Context, Effect, Layer, Ref, Schedule, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { XMLParser } from "fast-xml-parser";
+import { SyntaxValidator } from "fast-xml-validator";
 
 import { Post } from "./contract.ts";
 
@@ -21,7 +22,9 @@ const parser = new XMLParser({
 });
 
 const Feed = Schema.Struct({
-	rss: Schema.Struct({ channel: Schema.Struct({ item: Schema.optionalKey(Schema.Array(Schema.Unknown)) }) }),
+	rss: Schema.Struct({
+		channel: Schema.Struct({ item: Schema.optionalKey(Schema.Array(Schema.Unknown)) }),
+	}),
 });
 const Item = Schema.Struct({
 	title: Schema.String.check(Schema.isPattern(/^[^<>]*\S[^<>]*$/u)),
@@ -36,6 +39,8 @@ const isPost = Schema.is(Post);
 export const parseFeed = (xml: string): readonly Post[] | undefined => {
 	let feed: unknown;
 	try {
+		// The parser alone would read half a feed as a feed without posts.
+		SyntaxValidator.validate(xml);
 		feed = parser.parse(xml);
 	} catch {
 		return undefined;
@@ -45,7 +50,7 @@ export const parseFeed = (xml: string): readonly Post[] | undefined => {
 	}
 	return (feed.rss.channel.item ?? [])
 		.filter(isItem)
-		.map((item) => ({ ...item, time: Date.parse(item.pubDate) }))
+		.map(({ title, link, pubDate }) => ({ title, link, time: Date.parse(pubDate) }))
 		.filter(({ time }) => !Number.isNaN(time))
 		.toSorted((a, b) => b.time - a.time)
 		.map(({ title, link, time }) => ({
@@ -65,8 +70,8 @@ interface Kept {
 /**
  * The blog's latest posts.
  *
- * Kept in memory for five minutes. When the blog fails, the last good answer is used if there is one.
- * Each request that finds nothing kept asks the blog itself: Workers must not wait for another
+ * Kept in memory for five minutes. When the blog fails, the last good answer is used if there is
+ * one. Each request that finds nothing kept asks the blog itself: Workers must not wait for another
  * request's work.
  */
 export class Writing extends Context.Service<

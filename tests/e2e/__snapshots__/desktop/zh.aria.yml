@@ -1,0 +1,105 @@
+- link "跳到正文":
+  - /url: "#main"
+- banner:
+  - navigation "主导航":
+    - link "文章":
+      - /url: "#writing"
+    - link "联系":
+      - /url: "#contact"
+  - button "声音已关"
+  - link "English":
+    - /url: /
+- main:
+  - heading "Mark Chu" [level=1]
+  - list "命令，按执行顺序排列":
+    - listitem:
+      - button "grep，第 1 步，共 3 步"
+      - combobox "只看主题":
+        - option "全部" [selected]
+        - option "AI"
+        - option "基础设施"
+        - option "网页"
+        - option "学习"
+    - listitem:
+      - button "sort，第 2 步，共 3 步"
+      - combobox "排序方式":
+        - option "最近更新" [selected]
+        - option "名称"
+    - listitem:
+      - button "head，第 3 步，共 3 步"
+      - combobox "显示前几个":
+        - option "1"
+        - option "2"
+        - option "3"
+        - option "4" [selected]
+        - option "5"
+        - option "6"
+        - option "7"
+        - option "8"
+  - paragraph: 我是 Mark Chu。我给 agent 做工具，也给和 agent 一起工作的人做工具。
+  - paragraph: 在 Monash 大学读计算机、金融与产品。
+  - region "项目":
+    - list:
+      - listitem:
+        - link /Blog 记录做东西的过程 \d+年\d+月/:
+          - /url: https://me.markchu.work
+          - text: ""
+          - time: /\d+年\d+月/
+      - listitem:
+        - link /typesafe-mcp 检查 agent 决策的 MCP 服务 \d+年\d+月/:
+          - /url: https://github.com/MarkChu-git/typesafe-mcp
+          - text: ""
+          - time: /\d+年\d+月/
+      - listitem:
+        - link /Always-OnTrack 让 agent 通过命令行或 MCP 使用 Monash 的 OnTrack \d+年\d+月/:
+          - /url: https://github.com/MarkChu-git/Always-Ontrack
+          - text: ""
+          - time: /\d+年\d+月/
+      - listitem:
+        - link /davloom WebDAV 存储，可以跑在 Cloudflare 或自己的服务器上 \d+年\d+月/:
+          - /url: https://github.com/MarkChu-git/davloom
+          - text: ""
+          - time: /\d+年\d+月/
+    - status: 8 个项目中的 4 个
+  - heading /\d+,\d+ 粒光，每一粒是今年的一次贡献。/ [level=2]
+  - paragraph: /\d+ 天有贡献。最亮的一天是 \d+年\d+月\d+日，有 \d+ 次。/
+  - paragraph: /数据来自 \d+年\d+月\d+日 至 \d+年\d+月\d+日 的公开 GitHub 活动。/
+  - heading "文章" [level=2]
+  - list:
+    - listitem:
+      - link /Newest \d+年\d+月\d+日/:
+        - /url: https://me.markchu.work/posts/newest
+        - text: ""
+        - time: /\d+年\d+月\d+日/
+    - listitem:
+      - link /Middle \d+年\d+月2日/:
+        - /url: https://me.markchu.work/posts/middle
+        - text: ""
+        - time: /\d+年\d+月2日/
+    - listitem:
+      - link /Oldest \d+年\d+月1日/:
+        - /url: https://me.markchu.work/posts/oldest
+        - text: ""
+        - time: /\d+年\d+月1日/
+  - link "全部文章":
+    - /url: https://me.markchu.work
+  - heading "留下一个波长。" [level=2]
+  - paragraph: 选一种颜色的光，和所有人的光放在一起。每天一次，不用名字，也不用注册。
+  - slider "波长（纳米）": /\d+/
+  - button /留下 \d+ nm/
+  - status: 到现在有 3 位访客留下了光。
+- contentinfo:
+  - heading "打个招呼吧。" [level=2]
+  - link "markchu2022@gmail.com":
+    - /url: mailto:markchu2022@gmail.com
+  - list "其他地方":
+    - listitem:
+      - link "GitHub":
+        - /url: https://github.com/MarkChu-git
+    - listitem:
+      - link "LinkedIn":
+        - /url: https://www.linkedin.com/in/hanyang-chu-8836252a7
+    - listitem:
+      - link "Blog":
+        - /url: https://me.markchu.work
+  - paragraph: 这个页面上的光，是一条一条追踪出来的。

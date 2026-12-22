@@ -17,9 +17,8 @@ import {
 import { m } from "#/paraglide/messages.js";
 
 import { color, ease, font } from "./tokens.stylex.ts";
-import { type } from "./type.ts";
 
-export const TOPIC_NAMES: Readonly<Record<Topic, () => string>> = {
+const TOPIC_NAMES: Readonly<Record<Topic, () => string>> = {
 	all: m.topic_all,
 	ai: m.topic_ai,
 	infra: m.topic_infra,
@@ -76,8 +75,8 @@ interface CommandsProps {
 
 export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 	const helpId = useId();
-	const choices: Readonly<Record<Command, () => ReactNode>> = {
-		grep: () => (
+	const choices: Readonly<Record<Command, ReactNode>> = {
+		grep: (
 			<Choice
 				label={m.grep_label()}
 				value={pipeline.grep}
@@ -87,7 +86,7 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 				}}
 			/>
 		),
-		sort: () => (
+		sort: (
 			<Choice
 				label={m.sort_label()}
 				value={pipeline.sort}
@@ -97,7 +96,7 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 				}}
 			/>
 		),
-		head: () => (
+		head: (
 			<Choice
 				label={m.head_label()}
 				value={pipeline.head}
@@ -153,7 +152,7 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 							>
 								{command}
 							</button>
-							{choices[command]()}
+							{choices[command]}
 						</span>
 					</Reorder.Item>
 				))}
@@ -162,14 +161,18 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 	);
 };
 
-const TALL = "@media (max-aspect-ratio: 1/1)";
+/** Where a command and its menu do not fit side by side under one glass. */
+const TIGHT = "@media (max-width: 52rem), (max-height: 35rem), (max-aspect-ratio: 1/1)";
 
 const styles = stylex.create({
 	group: {
 		position: "relative",
 		display: "flex",
 		justifyContent: "center",
-		height: "calc(var(--em) * var(--stage-height) + 3.5rem)",
+		height: {
+			default: "calc(var(--em) * var(--stage-height) + 3.5rem)",
+			[TIGHT]: "calc(var(--em) * var(--stage-height) + 4.5rem)",
+		},
 	},
 	item: {
 		display: "flex",
@@ -184,8 +187,8 @@ const styles = stylex.create({
 	},
 	words: {
 		display: "flex",
-		flexDirection: { default: "row", [TALL]: "column" },
-		alignItems: { default: "baseline", [TALL]: "center" },
+		flexDirection: { default: "row", [TIGHT]: "column" },
+		alignItems: { default: "baseline", [TIGHT]: "center" },
 		columnGap: "0.5rem",
 		minHeight: "2.75rem",
 	},
@@ -193,7 +196,7 @@ const styles = stylex.create({
 		fontFamily: font.mono,
 		fontSize: "1rem",
 		fontWeight: 500,
-		minHeight: { default: "2.75rem", [TALL]: "1.75rem" },
+		minHeight: { default: "2.75rem", [TIGHT]: "1.75rem" },
 		cursor: "inherit",
 		borderRadius: 4,
 	},
@@ -213,7 +216,7 @@ const styles = stylex.create({
 		minHeight: "2.75rem",
 		paddingInlineEnd: "1rem",
 		borderRadius: 4,
-		textAlign: { default: "start", [TALL]: "center" },
+		textAlign: { default: "start", [TIGHT]: "center" },
 		cursor: "pointer",
 		fontSize: "1rem",
 		textOverflow: "ellipsis",

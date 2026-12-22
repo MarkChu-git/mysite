@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+	FIRST,
+	isMoving,
+	isWanted,
+	next,
+	type Canvas,
+	type CanvasEvent,
+} from "#/scene/lifecycle.ts";
+
+const after = (...events: readonly CanvasEvent[]): Canvas => events.reduce(next, FIRST);
+const LIVE = [{ type: "start" }, { type: "started" }, { type: "screen", on: true }] as const;
+
+describe("the life of a canvas", () => {
+	it("moves only when live, on screen, on a visible page and welcome", () => {
+		expect(isMoving(after(...LIVE))).toBe(true);
+	});
+
+	it.each([
+		["STAGE-07 off screen", { type: "screen", on: false }],
+		["STAGE-08 calm", { type: "motion", calm: true }],
+		["on a hidden page", { type: "page", shown: false }],
+		["STAGE-06 lost", { type: "lost" }],
+		["after it left", { type: "leave" }],
+	] as const)("%s it stops", (_case, event) => {
+		expect(isMoving(after(...LIVE, event))).toBe(false);
+	});
+
+	it.each([
+		["waiting", [], false],
+		["starting", [{ type: "start" }], true],
+		["live", [{ type: "start" }, { type: "started" }], true],
+		["failed", [{ type: "start" }, { type: "failed" }], false],
+		["failed", [{ type: "start" }, { type: "lost" }], false],
+		["failed", [{ type: "start" }, { type: "started" }, { type: "failed" }], false],
+		["gone", [{ type: "start" }, { type: "leave" }], false],
+		["gone", [{ type: "leave" }], false],
+		["gone", [{ type: "start" }, { type: "failed" }, { type: "leave" }], false],
+	] as const)("STAGE-09 is %s after %j", (phase, events, wanted) => {
+		const canvas = after(...events);
+		expect(canvas.phase).toBe(phase);
+		expect(isWanted(canvas)).toBe(wanted);
+	});
+
+	it("STAGE-09 never comes back once gone", () => {
+		const gone = after({ type: "start" }, { type: "leave" });
+		for (const type of ["start", "started", "failed", "lost", "leave"] as const) {
+			expect(next(gone, { type }).phase, type).toBe("gone");
+		}
+	});
+
+	it("cannot start twice, or be live before it starts", () => {
+		expect(after({ type: "started" }).phase).toBe("waiting");
+		expect(after({ type: "start" }, { type: "started" }, { type: "start" }).phase).toBe("live");
+	});
+
+	it("moves again when all is well again", () => {
+		expect(
+			isMoving(after(...LIVE, { type: "page", shown: false }, { type: "page", shown: true })),
+		).toBe(true);
+	});
+});

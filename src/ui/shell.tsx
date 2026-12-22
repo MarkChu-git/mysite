@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { LINKS } from "#/content/site.ts";
+import { LINKS, MAIN } from "#/content/site.ts";
 import { m } from "#/paraglide/messages.js";
 import { getLocale } from "#/paraglide/runtime.js";
 
@@ -9,8 +9,6 @@ import { quietControl } from "./controls.ts";
 import { SoundToggle } from "./sound.tsx";
 import { color } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
-
-export const MAIN = "main";
 
 interface HeaderProps {
 	/** The same page in the other language. */
@@ -102,6 +100,8 @@ const styles = stylex.create({
 		paddingBlockEnd: "2rem",
 	},
 	email: {
+		// The longest word on the page, kept on one line down to the narrowest phone.
+		fontSize: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 7.2vw)",
 		color: { default: color.quiet, ":hover": color.text, ":focus-visible": color.text },
 		overflowWrap: "anywhere",
 		transitionProperty: "color",

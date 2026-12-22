@@ -8,7 +8,7 @@ export class Limiter extends Context.Service<
 	static readonly fromBinding = (binding: RateLimit): Layer.Layer<Limiter> =>
 		Layer.succeed(Limiter, {
 			allows: (key) =>
-				Effect.tryPromise(async () => binding.limit({ key })).pipe(
+				Effect.tryPromise(() => binding.limit({ key })).pipe(
 					Effect.map(({ success }) => success),
 					// A broken limiter must not close the site.
 					Effect.tapError((error) => Effect.logError("The rate limiter failed", error)),

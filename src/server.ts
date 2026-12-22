@@ -17,8 +17,8 @@ const appFor = (env: Bindings): App => {
 	return app;
 };
 
-const page = async (request: Request, nonce: string): Promise<Response> =>
-	paraglideMiddleware(request, async () => handler.fetch(request, { context: { nonce } }));
+const page = (request: Request, nonce: string): Promise<Response> =>
+	paraglideMiddleware(request, () => handler.fetch(request, { context: { nonce } }));
 
 export default {
 	fetch: async (request, env) => {
@@ -27,5 +27,5 @@ export default {
 		const isApi = pathname === "/api" || pathname.startsWith("/api/");
 		return secure(await (isApi ? appFor(env).fetch(request) : page(request, nonce)), nonce);
 	},
-	scheduled: async (_event, env) => appFor(env).forget(),
+	scheduled: (_event, env) => appFor(env).forget(),
 } satisfies ExportedHandler<Bindings>;

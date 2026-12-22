@@ -50,13 +50,8 @@
 	"light_left": "Your {nm} nm is up there. Pick another to change it.",
 	"light_total": [
 		{
-			"declarations": [
-				"input total",
-				"local n = total: plural"
-			],
-			"selectors": [
-				"n"
-			],
+			"declarations": ["input total", "local n = total: plural"],
+			"selectors": ["n"],
 			"match": {
 				"n=one": "{total} visitor so far.",
 				"n=other": "{total} visitors so far."

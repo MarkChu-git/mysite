@@ -13,8 +13,10 @@ export interface Submission {
 	readonly pick: number;
 	/** What is on its way to the server. */
 	readonly sending: number | undefined;
-	/** What the server has confirmed. */
+	/** What the server confirmed last. */
 	readonly kept: number | undefined;
+	/** A later request may have replaced `kept`: its answer never came. */
+	readonly isUnsure: boolean;
 	readonly problem: Problem | undefined;
 }
 
@@ -28,27 +30,42 @@ export const firstSubmission = (pick: number): Submission => ({
 	pick,
 	sending: undefined,
 	kept: undefined,
+	isUnsure: false,
 	problem: undefined,
 });
 
+/** What the page may say is kept. */
+export const surelyKept = ({ kept, isUnsure }: Submission): number | undefined =>
+	isUnsure ? undefined : kept;
+
 /** One request at a time, and none for light that is already kept. */
-export const canSend = ({ pick, sending, kept }: Submission): boolean =>
-	sending === undefined && pick !== kept;
+export const canSend = (state: Submission): boolean =>
+	state.sending === undefined && state.pick !== surelyKept(state);
 
 export const nextSubmission = (state: Submission, event: SubmissionEvent): Submission => {
 	switch (event.type) {
-		case "pick":
+		case "pick": {
 			return { ...state, pick: event.nm, problem: undefined };
-		case "send":
+		}
+		case "send": {
 			return canSend(state) ? { ...state, sending: state.pick, problem: undefined } : state;
-		case "kept":
+		}
+		case "kept": {
 			return state.sending === undefined
 				? state
-				: { ...state, sending: undefined, kept: state.sending };
-		case "refused":
+				: { ...state, sending: undefined, kept: state.sending, isUnsure: false };
+		}
+		case "refused": {
 			return state.sending === undefined
 				? state
-				: { ...state, sending: undefined, problem: event.problem };
+				: {
+						...state,
+						sending: undefined,
+						// A limit is a clear no. Anything else can happen after the light was kept.
+						isUnsure: state.isUnsure || event.problem === "failed",
+						problem: event.problem,
+					};
+		}
 	}
 };
 

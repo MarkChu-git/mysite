@@ -1,8 +1,8 @@
+import { Effect } from "effect";
+import { FetchHttpClient } from "effect/http";
 /** The browser's side of the API contract. Requests, answers and errors all have their types. */
 import { AtomHttpApi } from "effect/reactivity";
 import * as Atom from "effect/reactivity/Atom";
-import { Effect } from "effect";
-import { FetchHttpClient } from "effect/http";
 
 import { Api } from "#/server/contract.ts";
 

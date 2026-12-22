@@ -3,11 +3,11 @@
 	<url>
 		<loc>https://markchu.work/</loc>
 		<xhtml:link rel="alternate" hreflang="en" href="https://markchu.work/" />
-		<xhtml:link rel="alternate" hreflang="zh" href="https://markchu.work/zh/" />
+		<xhtml:link rel="alternate" hreflang="zh" href="https://markchu.work/zh" />
 	</url>
 	<url>
-		<loc>https://markchu.work/zh/</loc>
+		<loc>https://markchu.work/zh</loc>
 		<xhtml:link rel="alternate" hreflang="en" href="https://markchu.work/" />
-		<xhtml:link rel="alternate" hreflang="zh" href="https://markchu.work/zh/" />
+		<xhtml:link rel="alternate" hreflang="zh" href="https://markchu.work/zh" />
 	</url>
 </urlset>

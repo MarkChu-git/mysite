@@ -1,8 +1,8 @@
 /**
  * The contract of the public API.
  *
- * The server, the browser client and `openapi.json` all come from this file. It holds no server code,
- * so the browser can import it.
+ * The server, the browser client and `openapi.json` all come from this file. It holds no server
+ * code, so the browser can import it.
  */
 import { Schema } from "effect";
 import {
@@ -19,7 +19,10 @@ import { NM_MAX, NM_MIN } from "#/domain/spectrum.ts";
 
 export const Wavelength = Schema.Int.check(
 	Schema.isBetween({ minimum: NM_MIN, maximum: NM_MAX }),
-).annotate({ identifier: "Wavelength", description: "A wavelength of visible light, in nanometres" });
+).annotate({
+	identifier: "Wavelength",
+	description: "A wavelength of visible light, in nanometres",
+});
 
 const Count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 

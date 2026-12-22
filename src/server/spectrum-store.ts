@@ -16,7 +16,7 @@ const toHex = (bytes: ArrayBuffer): string =>
 /** An address becomes a name that holds for one day and cannot be turned back once the salt is gone. */
 export const visitorName = (salt: string, address: string): Effect.Effect<string> =>
 	Effect.map(
-		Effect.promise(async () =>
+		Effect.promise(() =>
 			crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${address}`)),
 		),
 		toHex,
@@ -35,8 +35,8 @@ const toSpectrum = (counts: readonly Row[]): Spectrum => ({
 /**
  * One wavelength per visitor per day, and a count of each wavelength for good.
  *
- * Every write is one atomic batch, so the counts always equal the visits. `formal/visits.tla.ts` proves
- * the protocol and `tests/model/spectrum.tear.ts` drives this code against it.
+ * Every write is one atomic batch, so the counts always equal the visits. `formal/visits.tla.ts`
+ * proves the protocol and `tests/model/spectrum.tear.ts` drives this code against it.
  */
 export class SpectrumStore extends Context.Service<
 	SpectrumStore,
@@ -66,13 +66,13 @@ export class SpectrumStore extends Context.Service<
 			const leave = Effect.fn("SpectrumStore.leave")(function* (address: string, nm: number) {
 				const day = yield* today;
 				const visitor = yield* visitorName(yield* saltFor(day), address);
-				const [, , , rows] = yield* sql.batch([
+				const results = yield* sql.batch([
 					sql`UPDATE spectrum SET count = count - 1 WHERE nm = (SELECT nm FROM visit WHERE visitor = ${visitor})`,
 					sql`INSERT INTO spectrum (nm, count) VALUES (${nm}, 1) ON CONFLICT (nm) DO UPDATE SET count = count + 1`,
 					sql`INSERT INTO visit (visitor, day, nm) VALUES (${visitor}, ${day}, ${nm}) ON CONFLICT (visitor) DO UPDATE SET nm = excluded.nm`,
 					counts,
 				] as const);
-				return toSpectrum(rows);
+				return toSpectrum(results[3]);
 			});
 
 			const forget = Effect.gen(function* () {

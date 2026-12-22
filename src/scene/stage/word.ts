@@ -86,11 +86,9 @@ export const makeWord = (gpu: Gpu, lines: readonly string[], family: string, em:
 		usage: ["texture_binding", "copy_dst", "render_attachment"],
 		label: "word",
 	});
-	gpu.gpu.queue.writeTexture(
-		{ texture: drawn.gpu },
-		image.data,
-		{ bytesPerRow: width * 4 },
-		[width, height],
-	);
+	gpu.gpu.queue.writeTexture({ texture: drawn.gpu }, image.data, { bytesPerRow: width * 4 }, [
+		width,
+		height,
+	]);
 	return { texture: drawn, half: [across / 2, down / 2], drop: (up - down100) / 200 - CAPITAL / 2 };
 };

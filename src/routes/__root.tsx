@@ -7,11 +7,11 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { LINKS, NAME, SITE_URL } from "#/content/site.ts";
+import { LINKS, MAIN, NAME, SITE_URL } from "#/content/site.ts";
 import { m } from "#/paraglide/messages.js";
 import { getLocale, localizeHref } from "#/paraglide/runtime.js";
 import { Missing } from "#/ui/missing.tsx";
-import { Footer, Header, MAIN, SkipLink } from "#/ui/shell.tsx";
+import { Footer, Header, SkipLink } from "#/ui/shell.tsx";
 
 import "../styles/global.css";
 
@@ -29,7 +29,7 @@ export const Route = createRootRoute({
 			{ property: "og:title", content: m.page_title() },
 			{ property: "og:description", content: m.page_description() },
 			{ property: "og:url", content: address(getLocale()) },
-			{ property: "og:image", content: `${SITE_URL}/share.png` },
+			{ property: "og:image", content: `${SITE_URL}/share.jpg` },
 			{ property: "og:image:width", content: "1200" },
 			{ property: "og:image:height", content: "630" },
 			{ property: "og:image:alt", content: NAME },

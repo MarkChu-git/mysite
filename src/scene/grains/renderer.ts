@@ -1,4 +1,17 @@
-import { clock, draw, effect, frame, frameLoop, init, sampler, storage, surface, target, type Frame, type FrameLoopHandle } from "vgpu";
+import {
+	clock,
+	draw,
+	effect,
+	frame,
+	frameLoop,
+	init,
+	sampler,
+	storage,
+	surface,
+	target,
+	type Frame,
+	type FrameLoopHandle,
+} from "vgpu";
 
 import type { Grain } from "#/domain/contributions.ts";
 
@@ -36,7 +49,12 @@ export const createGrains = async (
 		const grains = makeGrains(options.grains);
 		const pixels = new Float32Array(grains.data.length);
 		const buffer = storage(gpu, grains.data.byteLength, "read");
-		const scene = target(gpu, { size: [1, 1], format: HDR, clearColor: [0, 0, 0, 1], label: "grains-scene" });
+		const scene = target(gpu, {
+			size: [1, 1],
+			format: HDR,
+			clearColor: [0, 0, 0, 1],
+			label: "grains-scene",
+		});
 		const glowA = target(gpu, { size: [1, 1], format: HDR, label: "grains-glow-a" });
 		const glowB = target(gpu, { size: [1, 1], format: HDR, label: "grains-glow-b" });
 		const sparks = draw(gpu, {
@@ -49,8 +67,12 @@ export const createGrains = async (
 			set: { grains: buffer, view: { size: [1, 1], light: 1, padding: 0 } },
 		});
 		const extract = effect(gpu, extractShader, { label: "grains-extract" });
-		const across = effect(gpu, blurShader, { label: "grains-blur-x" });
-		const down = effect(gpu, blurShader, { label: "grains-blur-y" });
+		// Two rounds of blur: a small one that hides the steps of the large one.
+		const blurs = [1, 2.4].map((reach) => ({
+			reach,
+			across: effect(gpu, blurShader, { label: "grains-blur-x" }),
+			down: effect(gpu, blurShader, { label: "grains-blur-y" }),
+		}));
 		const present = effect(gpu, presentShader, { label: "grains-present" });
 		const time = clock(gpu);
 		let pointer: Pointer = { x: 0, y: 0, isIn: false };
@@ -67,18 +89,20 @@ export const createGrains = async (
 				source: scene,
 				linear_sampler: linear,
 			});
-			across.set({
-				params: { direction: [glowA.texelSize[0] * 1.4, 0], padding: [0, 0] },
-				source: glowA,
-				linear_sampler: linear,
-			});
-			down.set({
-				params: { direction: [0, glowB.texelSize[1] * 1.4], padding: [0, 0] },
-				source: glowB,
-				linear_sampler: linear,
-			});
+			for (const { reach, across, down } of blurs) {
+				across.set({
+					params: { direction: [glowA.texelSize[0] * reach, 0], padding: [0, 0] },
+					source: glowA,
+					linear_sampler: linear,
+				});
+				down.set({
+					params: { direction: [0, glowB.texelSize[1] * reach], padding: [0, 0] },
+					source: glowB,
+					linear_sampler: linear,
+				});
+			}
 			present.set({
-				params: { glow: GLOW, seed: 0, padding: [0, 0] },
+				params: { glow: GLOW, seed: 0, fade: 0.03, padding: 0 },
 				scene_texture: scene,
 				glow_texture: glowA,
 				linear_sampler: linear,
@@ -97,8 +121,10 @@ export const createGrains = async (
 			buffer.write(pixels);
 			current.pass(scene, sparks);
 			current.pass(glowA, extract);
-			current.pass(glowB, across);
-			current.pass(glowA, down);
+			for (const { across, down } of blurs) {
+				current.pass(glowB, across);
+				current.pass(glowA, down);
+			}
 			current.pass(output, present);
 		};
 
@@ -107,8 +133,7 @@ export const createGrains = async (
 		await Promise.all([
 			sparks.compile(scene),
 			extract.compile(glowA),
-			across.compile(glowB),
-			down.compile(glowA),
+			...blurs.flatMap(({ across, down }) => [across.compile(glowB), down.compile(glowA)]),
 			present.compile({ colors: [output.format] }),
 		]);
 

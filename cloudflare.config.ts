@@ -7,18 +7,18 @@ export default defineConfig(({ mode }) => {
 	// Without an ID, the first deployment creates the database by name.
 	const id = process.env["D1_DATABASE_ID"] ?? (mode === "production" ? undefined : LOCAL_DATABASE);
 	return {
-	worker: {
-		name: "mysite",
-		compatibilityDate: "2026-12-01",
-		compatibilityFlags: ["nodejs_compat"],
-		entrypoint: "./src/server.ts",
-		observability: { logs: { enabled: true }, traces: { enabled: true } },
-		// Forgets old visitors, a little after midnight UTC.
-		triggers: [triggers.scheduled({ schedule: "17 0 * * *" })],
-		env: {
-			DB: bindings.d1({ name: "mysite", ...(id !== undefined && { id }) }),
-			LIMITER: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
+		worker: {
+			name: "mysite",
+			compatibilityDate: "2026-12-01",
+			compatibilityFlags: ["nodejs_compat"],
+			entrypoint: "./src/server.ts",
+			observability: { logs: { enabled: true }, traces: { enabled: true } },
+			// Forgets old visitors, a little after midnight UTC.
+			triggers: [triggers.scheduled({ schedule: "17 0 * * *" })],
+			env: {
+				DB: bindings.d1({ name: "mysite", ...(id !== undefined && { id }) }),
+				LIMITER: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
+			},
 		},
-	},
-};
+	};
 });
