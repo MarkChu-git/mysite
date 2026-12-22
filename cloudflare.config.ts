@@ -1,12 +1,24 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 
-export default defineConfig({
+/** Names the database that `cf dev` and the tests keep on this machine. It exists nowhere else. */
+const LOCAL_DATABASE = "00000000-0000-4000-8000-000000000001";
+
+export default defineConfig(({ mode }) => {
+	// Without an ID, the first deployment creates the database by name.
+	const id = process.env["D1_DATABASE_ID"] ?? (mode === "production" ? undefined : LOCAL_DATABASE);
+	return {
 	worker: {
 		name: "mysite",
 		compatibilityDate: "2026-12-01",
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "./src/server.ts",
-		observability: { enabled: true },
-		env: { DB: bindings.d1({ name: "mysite" }) },
+		observability: { logs: { enabled: true }, traces: { enabled: true } },
+		// Forgets old visitors, a little after midnight UTC.
+		triggers: [triggers.scheduled({ schedule: "17 0 * * *" })],
+		env: {
+			DB: bindings.d1({ name: "mysite", ...(id !== undefined && { id }) }),
+			LIMITER: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
+		},
 	},
+};
 });

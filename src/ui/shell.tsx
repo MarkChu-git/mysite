@@ -1,0 +1,119 @@
+import * as stylex from "@stylexjs/stylex";
+import type { ReactNode } from "react";
+
+import { LINKS } from "#/content/site.ts";
+import { m } from "#/paraglide/messages.js";
+import { getLocale } from "#/paraglide/runtime.js";
+
+import { quietControl } from "./controls.ts";
+import { SoundToggle } from "./sound.tsx";
+import { color } from "./tokens.stylex.ts";
+import { page, type } from "./type.ts";
+
+export const MAIN = "main";
+
+interface HeaderProps {
+	/** The same page in the other language. */
+	readonly otherLanguage: string;
+}
+
+export const Header = ({ otherLanguage }: HeaderProps) => (
+	<header {...stylex.props(page.column, styles.header)}>
+		<nav aria-label={m.nav_label()} {...stylex.props(styles.group)}>
+			<a href="#writing" {...stylex.props(quietControl.link)}>
+				{m.nav_writing()}
+			</a>
+			<a href="#contact" {...stylex.props(quietControl.link)}>
+				{m.nav_contact()}
+			</a>
+		</nav>
+		<div {...stylex.props(styles.group)}>
+			<SoundToggle />
+			<a
+				href={otherLanguage}
+				hrefLang={getLocale() === "en" ? "zh" : "en"}
+				lang={getLocale() === "en" ? "zh" : "en"}
+				{...stylex.props(quietControl.link)}
+			>
+				{m.other_language()}
+			</a>
+		</div>
+	</header>
+);
+
+export const SkipLink = (): ReactNode => (
+	<a href={`#${MAIN}`} {...stylex.props(styles.skip)}>
+		{m.skip_to_content()}
+	</a>
+);
+
+export const Footer = () => (
+	<footer id="contact" {...stylex.props(page.column, styles.footer)}>
+		<h2 {...stylex.props(type.statement)}>{m.contact_title()}</h2>
+		<a href={`mailto:${LINKS.email}`} {...stylex.props(type.statement, styles.email)}>
+			{LINKS.email}
+		</a>
+		<div {...stylex.props(styles.end)}>
+			<ul aria-label={m.contact_links()} {...stylex.props(styles.group)}>
+				{(
+					[
+						["GitHub", LINKS.github],
+						["LinkedIn", LINKS.linkedin],
+						["Blog", LINKS.blog],
+					] as const
+				).map(([name, href]) => (
+					<li key={name}>
+						<a href={href} {...stylex.props(quietControl.link)}>
+							{name}
+						</a>
+					</li>
+				))}
+			</ul>
+			<p {...stylex.props(type.small, type.quiet)}>{m.made()}</p>
+		</div>
+	</footer>
+);
+
+const styles = stylex.create({
+	header: {
+		position: "relative",
+		zIndex: 2,
+		display: "flex",
+		justifyContent: "space-between",
+		alignItems: "center",
+		height: "4rem",
+	},
+	group: { display: "flex", flexWrap: "wrap", columnGap: "1.5rem" },
+	skip: {
+		position: "absolute",
+		zIndex: 3,
+		left: "1rem",
+		top: { default: "-4rem", ":focus": "0.75rem" },
+		paddingInline: "1rem",
+		paddingBlock: "0.625rem",
+		borderRadius: 999,
+		color: color.page,
+		backgroundColor: color.text,
+	},
+	footer: {
+		display: "grid",
+		justifyItems: "start",
+		paddingBlockStart: "clamp(5rem, 16svh, 10rem)",
+		paddingBlockEnd: "2rem",
+	},
+	email: {
+		color: { default: color.quiet, ":hover": color.text, ":focus-visible": color.text },
+		overflowWrap: "anywhere",
+		transitionProperty: "color",
+		transitionDuration: "240ms",
+	},
+	end: {
+		display: "flex",
+		flexWrap: "wrap",
+		justifyContent: "space-between",
+		alignItems: "center",
+		gap: "0.5rem 2rem",
+		width: "100%",
+		marginBlockStart: "clamp(4rem, 14svh, 9rem)",
+	},
+});

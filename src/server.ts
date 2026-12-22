@@ -1,2 +1,31 @@
 import handler from "@tanstack/react-start/server-entry";
-export default { fetch: (request: Request) => handler.fetch(request) };
+
+import { paraglideMiddleware } from "./paraglide/server.js";
+import { makeApp, type App, type Bindings } from "./server/app.ts";
+import { makeNonce, secure } from "./server/security.ts";
+
+/** One application per set of bindings, which in production means one per isolate. */
+const apps = new WeakMap<D1Database, App>();
+
+const appFor = (env: Bindings): App => {
+	const existing = apps.get(env.DB);
+	if (existing) {
+		return existing;
+	}
+	const app = makeApp(env);
+	apps.set(env.DB, app);
+	return app;
+};
+
+const page = async (request: Request, nonce: string): Promise<Response> =>
+	paraglideMiddleware(request, async () => handler.fetch(request, { context: { nonce } }));
+
+export default {
+	fetch: async (request, env) => {
+		const nonce = makeNonce();
+		const { pathname } = new URL(request.url);
+		const isApi = pathname === "/api" || pathname.startsWith("/api/");
+		return secure(await (isApi ? appFor(env).fetch(request) : page(request, nonce)), nonce);
+	},
+	scheduled: async (_event, env) => appFor(env).forget(),
+} satisfies ExportedHandler<Bindings>;

@@ -1,5 +1,32 @@
-import * as stylex from "@stylexjs/stylex";
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-const s = stylex.create({ h: { fontSize: 80, color: { default: "tomato", ":hover": "teal" } } });
-export const Route = createFileRoute("/")({ component: () => { const [n, set] = useState("ssr"); useEffect(() => set("hydrated"), []); return <h1 {...stylex.props(s.h)}>Spike {n}</h1>; } });
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+
+import { decode, encode, isDefault } from "#/domain/pipeline.ts";
+import { Below } from "#/ui/below.tsx";
+import { Hero } from "#/ui/hero.tsx";
+
+export const Route = createFileRoute("/")({
+	validateSearch: ({ p }): { readonly p?: string } => {
+		const pipeline = decode(p);
+		return isDefault(pipeline) ? {} : { p: encode(pipeline) };
+	},
+	component: Home,
+});
+
+function Home() {
+	const { p } = Route.useSearch();
+	const navigate = useNavigate({ from: "/" });
+	return (
+		<>
+			<Hero
+				pipeline={decode(p)}
+				onChange={(pipeline) => {
+					void navigate({
+						search: isDefault(pipeline) ? {} : { p: encode(pipeline) },
+						resetScroll: false,
+					});
+				}}
+			/>
+			<Below />
+		</>
+	);
+}

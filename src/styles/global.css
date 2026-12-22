@@ -1,1 +1,88 @@
-@layer reset, base; @stylex;
+@import "@fontsource-variable/mona-sans/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
+
+@layer reset, base;
+
+@layer reset {
+	*,
+	::before,
+	::after {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+
+	ol,
+	ul {
+		list-style: none;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	button,
+	select,
+	input {
+		font: inherit;
+		color: inherit;
+		letter-spacing: inherit;
+		background: none;
+		border: 0;
+		border-radius: 0;
+	}
+
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+
+	canvas,
+	img,
+	svg {
+		display: block;
+	}
+}
+
+@layer base {
+	:root {
+		/* The size of the name in the picture. Everything on the optical table is measured in it. */
+		--em: min(20vw, 30svh);
+		--slot: calc(var(--em) * 1.2);
+		--stage-height: 1.5;
+		color-scheme: dark;
+		background: #080808;
+		-webkit-text-size-adjust: 100%;
+	}
+
+	@media (max-aspect-ratio: 1/1) {
+		:root {
+			--em: min(41vw, 24svh);
+			--slot: calc(var(--em) * 0.78);
+		}
+	}
+
+	body {
+		overflow-x: clip;
+		color: #f4f4f2;
+		background: #080808;
+		font-family:
+			"Mona Sans Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei",
+			system-ui, sans-serif;
+		font-size: 1rem;
+		line-height: 1.5;
+		font-optical-sizing: auto;
+		-webkit-font-smoothing: antialiased;
+		text-rendering: optimizeLegibility;
+	}
+
+	:focus-visible {
+		outline: 2px solid #f4f4f2;
+		outline-offset: 4px;
+	}
+
+	::selection {
+		color: #080808;
+		background: #f4f4f2;
+	}
+}

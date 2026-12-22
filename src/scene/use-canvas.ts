@@ -1,0 +1,130 @@
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+
+import { FIRST, isMoving, isWanted, next, showsStill, type CanvasEvent } from "./lifecycle.ts";
+
+export interface Renderer {
+	readonly play: () => void;
+	readonly pause: () => void;
+	/** Draws the picture once, at rest. */
+	readonly still: () => void;
+	readonly dispose: () => void;
+}
+
+interface Options<R extends Renderer> {
+	/** Loads the graphics code and starts it. It is not called before the canvas is near the screen. */
+	readonly start: (canvas: HTMLCanvasElement, onLost: () => void) => Promise<R>;
+}
+
+/** Waits until the page has shown its text and has nothing urgent to do. */
+const whenIdle = (run: () => void): (() => void) => {
+	if ("requestIdleCallback" in window) {
+		const id = requestIdleCallback(run, { timeout: 1200 });
+		return () => {
+			cancelIdleCallback(id);
+		};
+	}
+	const id = setTimeout(run, 200);
+	return () => {
+		clearTimeout(id);
+	};
+};
+
+/**
+ * Runs a renderer in a canvas inside `host`, and keeps to the machine in `lifecycle.ts`.
+ *
+ * Each run gets a canvas of its own, because a canvas cannot move from one graphics device to
+ * another.
+ */
+export const useCanvas = <R extends Renderer>(
+	host: RefObject<HTMLElement | null>,
+	{ start }: Options<R>,
+): { readonly isLive: boolean; readonly renderer: RefObject<R | null> } => {
+	const [isLive, setIsLive] = useState(false);
+	const renderer = useRef<R>(null);
+	const begin = useEffectEvent(start);
+
+	useEffect(() => {
+		const element = host.current;
+		if (!element || !("gpu" in navigator)) {
+			return undefined;
+		}
+		let machine = FIRST;
+		let cancelIdle: (() => void) | undefined;
+		const canvas = document.createElement("canvas");
+		canvas.ariaHidden = "true";
+		canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+		element.appendChild(canvas);
+
+		const release = () => {
+			renderer.current?.dispose();
+			renderer.current = null;
+		};
+
+		const send = (event: CanvasEvent) => {
+			machine = next(machine, event);
+			setIsLive(!showsStill(machine));
+			if (!isWanted(machine)) {
+				release();
+			} else if (isMoving(machine)) {
+				renderer.current?.play();
+			} else {
+				renderer.current?.pause();
+				if (machine.calm && machine.phase === "live") {
+					renderer.current?.still();
+				}
+			}
+		};
+
+		const load = async () => {
+			send({ type: "start" });
+			try {
+				const made = await begin(canvas, () => {
+					send({ type: "lost" });
+				});
+				if (!isWanted(machine)) {
+					made.dispose();
+					return;
+				}
+				renderer.current = made;
+				send({ type: "started" });
+			} catch {
+				// No device, or a driver that refuses the shaders. The still picture stays.
+				send({ type: "failed" });
+			}
+		};
+
+		const screen = new IntersectionObserver(
+			([entry]) => {
+				const on = entry?.isIntersecting ?? false;
+				if (on && machine.phase === "waiting") {
+					cancelIdle ??= whenIdle(() => void load());
+				}
+				send({ type: "screen", on });
+			},
+			{ rootMargin: "25%" },
+		);
+		const onPage = () => {
+			send({ type: "page", shown: document.visibilityState === "visible" });
+		};
+		const motion = matchMedia("(prefers-reduced-motion: reduce)");
+		const onMotion = () => {
+			send({ type: "motion", calm: motion.matches });
+		};
+
+		onPage();
+		onMotion();
+		screen.observe(element);
+		document.addEventListener("visibilitychange", onPage);
+		motion.addEventListener("change", onMotion);
+		return () => {
+			cancelIdle?.();
+			screen.disconnect();
+			document.removeEventListener("visibilitychange", onPage);
+			motion.removeEventListener("change", onMotion);
+			send({ type: "leave" });
+			canvas.remove();
+		};
+	}, [host]);
+
+	return { isLive, renderer };
+};

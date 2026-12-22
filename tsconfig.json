@@ -17,7 +17,8 @@
 		"skipLibCheck": true,
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
-		"paths": { "#/*": ["./src/*"] }
+		"resolveJsonModule": true,
+		"paths": { "#/*": ["./src/*"], "#data/*": ["./data/*"] }
 	},
 	"include": ["src", "tests", "scripts", "config", "*.ts"]
 }

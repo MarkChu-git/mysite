@@ -1,0 +1,228 @@
+import * as stylex from "@stylexjs/stylex";
+import { Reorder } from "motion/react";
+import { useId, type KeyboardEvent, type ReactNode } from "react";
+
+import {
+	HEAD_MAX,
+	HEAD_MIN,
+	move,
+	reorder,
+	SORT_KEYS,
+	TOPICS,
+	type Command,
+	type Pipeline,
+	type SortKey,
+	type Topic,
+} from "#/domain/pipeline.ts";
+import { m } from "#/paraglide/messages.js";
+
+import { color, ease, font } from "./tokens.stylex.ts";
+import { type } from "./type.ts";
+
+export const TOPIC_NAMES: Readonly<Record<Topic, () => string>> = {
+	all: m.topic_all,
+	ai: m.topic_ai,
+	infra: m.topic_infra,
+	web: m.topic_web,
+	study: m.topic_study,
+};
+
+const SORT_NAMES: Readonly<Record<SortKey, () => string>> = {
+	recent: m.sort_recent,
+	name: m.sort_name,
+};
+
+const COUNTS = Array.from({ length: HEAD_MAX - HEAD_MIN + 1 }, (_, index) => index + HEAD_MIN);
+
+interface ChoiceProps<T extends string | number> {
+	readonly label: string;
+	readonly value: T;
+	readonly options: readonly { readonly value: T; readonly name: string }[];
+	readonly onPick: (value: T) => void;
+}
+
+/** The browser's own menu, set as a word in the command. */
+const Choice = <T extends string | number>({ label, value, options, onPick }: ChoiceProps<T>) => (
+	<span {...stylex.props(styles.choice)}>
+		<select
+			aria-label={label}
+			value={value}
+			onChange={({ currentTarget }) => {
+				const picked = options[currentTarget.selectedIndex];
+				if (picked) {
+					onPick(picked.value);
+				}
+			}}
+			{...stylex.props(styles.select)}
+		>
+			{options.map((option) => (
+				<option key={option.value} value={option.value} {...stylex.props(styles.option)}>
+					{option.name}
+				</option>
+			))}
+		</select>
+		<svg viewBox="0 0 10 6" aria-hidden="true" {...stylex.props(styles.chevron)}>
+			<path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" />
+		</svg>
+	</span>
+);
+
+interface CommandsProps {
+	readonly pipeline: Pipeline;
+	/** Called while glass is dragged, before the visitor has let go. */
+	readonly onPreview: (pipeline: Pipeline) => void;
+	readonly onCommit: (pipeline: Pipeline, by: "hand" | "keyboard") => void;
+}
+
+export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
+	const helpId = useId();
+	const choices: Readonly<Record<Command, () => ReactNode>> = {
+		grep: () => (
+			<Choice
+				label={m.grep_label()}
+				value={pipeline.grep}
+				options={TOPICS.map((value) => ({ value, name: TOPIC_NAMES[value]() }))}
+				onPick={(grep) => {
+					onCommit({ ...pipeline, grep }, "hand");
+				}}
+			/>
+		),
+		sort: () => (
+			<Choice
+				label={m.sort_label()}
+				value={pipeline.sort}
+				options={SORT_KEYS.map((value) => ({ value, name: SORT_NAMES[value]() }))}
+				onPick={(sort) => {
+					onCommit({ ...pipeline, sort }, "hand");
+				}}
+			/>
+		),
+		head: () => (
+			<Choice
+				label={m.head_label()}
+				value={pipeline.head}
+				options={COUNTS.map((value) => ({ value, name: String(value) }))}
+				onPick={(head) => {
+					onCommit({ ...pipeline, head }, "hand");
+				}}
+			/>
+		),
+	};
+
+	const onKeyDown = (command: Command) => (event: KeyboardEvent) => {
+		const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+		if (by !== undefined) {
+			event.preventDefault();
+			onCommit(move(pipeline, command, by), "keyboard");
+		}
+	};
+
+	return (
+		<>
+			<p id={helpId} hidden>
+				{m.commands_help()}
+			</p>
+			<Reorder.Group
+				as="ol"
+				axis="x"
+				values={[...pipeline.order]}
+				onReorder={(order) => {
+					onPreview(reorder(pipeline, order));
+				}}
+				aria-label={m.commands_label()}
+				{...stylex.props(styles.group)}
+			>
+				{pipeline.order.map((command, index) => (
+					<Reorder.Item
+						key={command}
+						value={command}
+						data-stage={command}
+						onDragEnd={() => {
+							onCommit(pipeline, "hand");
+						}}
+						transition={{ type: "spring", stiffness: 320, damping: 34 }}
+						{...stylex.props(styles.item)}
+					>
+						<span {...stylex.props(styles.words)}>
+							<button
+								type="button"
+								aria-label={m.move_label({ command, step: index + 1 })}
+								aria-describedby={helpId}
+								onKeyDown={onKeyDown(command)}
+								{...stylex.props(styles.command)}
+							>
+								{command}
+							</button>
+							{choices[command]()}
+						</span>
+					</Reorder.Item>
+				))}
+			</Reorder.Group>
+		</>
+	);
+};
+
+const TALL = "@media (max-aspect-ratio: 1/1)";
+
+const styles = stylex.create({
+	group: {
+		position: "relative",
+		display: "flex",
+		justifyContent: "center",
+		height: "calc(var(--em) * var(--stage-height) + 3.5rem)",
+	},
+	item: {
+		display: "flex",
+		alignItems: "flex-end",
+		justifyContent: "center",
+		width: "var(--slot)",
+		cursor: { default: "grab", ":active": "grabbing" },
+		// Up and down still scrolls the page.
+		touchAction: "pan-y",
+		userSelect: "none",
+		WebkitUserSelect: "none",
+	},
+	words: {
+		display: "flex",
+		flexDirection: { default: "row", [TALL]: "column" },
+		alignItems: { default: "baseline", [TALL]: "center" },
+		columnGap: "0.5rem",
+		minHeight: "2.75rem",
+	},
+	command: {
+		fontFamily: font.mono,
+		fontSize: "1rem",
+		fontWeight: 500,
+		minHeight: { default: "2.75rem", [TALL]: "1.75rem" },
+		cursor: "inherit",
+		borderRadius: 4,
+	},
+	choice: {
+		position: "relative",
+		display: "inline-flex",
+		alignItems: "center",
+		color: { default: color.quiet, ":hover": color.text, ":focus-within": color.text },
+		transitionProperty: "color",
+		transitionDuration: "160ms",
+		transitionTimingFunction: ease.out,
+	},
+	select: {
+		appearance: "none",
+		fieldSizing: "content",
+		maxWidth: "9rem",
+		minHeight: "2.75rem",
+		paddingInlineEnd: "1rem",
+		borderRadius: 4,
+		textAlign: { default: "start", [TALL]: "center" },
+		cursor: "pointer",
+		fontSize: "1rem",
+		textOverflow: "ellipsis",
+	},
+	option: { color: color.text, backgroundColor: color.raised },
+	chevron: {
+		position: "absolute",
+		insetInlineEnd: 0,
+		width: "0.625rem",
+		pointerEvents: "none",
+	},
+});
