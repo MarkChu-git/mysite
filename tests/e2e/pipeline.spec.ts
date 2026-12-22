@@ -133,6 +133,20 @@ test("PIPE-12 a result cut short by the order says so", async ({ page }) => {
 	);
 });
 
+test("what is below stays when the projects change", async ({ page }) => {
+	await open(page);
+	const heights = () =>
+		page
+			.locator("main > div")
+			.evaluateAll((parts) => parts.slice(-3).map((part) => part.getBoundingClientRect().height));
+	const before = await heights();
+	expect(Math.min(...before)).toBeGreaterThan(200);
+	await page.getByLabel("Keep projects about").selectOption("infra");
+	await expect(page).toHaveURL(/grep\.infra/u);
+	await page.waitForTimeout(500);
+	expect(await heights()).toStrictEqual(before);
+});
+
 test("many quick changes end in a consistent page", async ({ page }) => {
 	await open(page);
 	await command(page, "grep").focus();
@@ -148,4 +162,19 @@ test("many quick changes end in a consistent page", async ({ page }) => {
 	}
 	await expect.poll(() => order(page)).toStrictEqual(["grep", "sort", "head"]);
 	expect(await projects(page)).toHaveLength(4);
+});
+
+test("PIPE-13 one press shows every project, and one more goes back", async ({ page }) => {
+	await open(page, "/?p=sort.name-grep.ai-head.2");
+	const rows = page.getByRole("region", { name: "Projects" }).getByRole("listitem");
+	const all = 7;
+	await expect(rows).toHaveCount(2);
+	await page.getByRole("button", { name: "Show all" }).click();
+	await expect(rows).toHaveCount(all);
+	await expect(page).toHaveURL(/p=sort\.name-grep\.all-head\.8/u);
+	const fewer = page.getByRole("button", { name: "Show fewer" });
+	await expect(fewer).toBeFocused();
+	await fewer.press("Enter");
+	await expect(rows).toHaveCount(4);
+	await expect(page).toHaveURL(/p=sort\.name-grep\.all-head\.4/u);
 });

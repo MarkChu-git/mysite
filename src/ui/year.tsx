@@ -188,6 +188,7 @@ const styles = stylex.create({
 	text: {
 		position: "relative",
 		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr)",
 		gap: "1rem",
 		paddingBlockStart: "clamp(3.5rem, 11svh, 7rem)",
 		pointerEvents: "none",
@@ -218,19 +219,19 @@ const styles = stylex.create({
 		minHeight: 0,
 	},
 	axis: { position: "relative", gridColumn: 1, gridRow: { default: 2, [TALL_MEDIA]: 1 } },
-	// Where there is room for it: above the brightest day.
+	// Where the brightest day ends.
 	most: {
-		display: { default: "block", [TALL_MEDIA]: "none" },
 		position: "absolute",
-		bottom: "calc(100% + 0.75rem)",
-		left: "var(--at)",
-		transform: "translateX(-50%)",
-		fontSize: "0.8125rem",
+		top: { default: "auto", [TALL_MEDIA]: "var(--at)" },
+		bottom: { default: "calc(100% + 0.75rem)", [TALL_MEDIA]: "auto" },
+		left: { default: "var(--at)", [TALL_MEDIA]: "calc(100% + 0.625rem)" },
+		transform: { default: "translateX(-50%)", [TALL_MEDIA]: "translateY(-50%)" },
+		fontSize: "min(0.8125rem, 4.5vw)",
 		lineHeight: 1,
 	},
 	month: {
 		position: "absolute",
-		fontSize: "0.8125rem",
+		fontSize: "min(0.8125rem, 4.5vw)",
 		lineHeight: 1,
 		left: { default: "var(--at)", [TALL_MEDIA]: 0 },
 		top: { default: 0, [TALL_MEDIA]: "var(--at)" },

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { MotionConfig } from "motion/react";
 import { useState } from "react";
 
-import { DEFAULT_PIPELINE, encode, type Pipeline } from "#/domain/pipeline.ts";
+import { encode, type Pipeline } from "#/domain/pipeline.ts";
 import { m } from "#/paraglide/messages.js";
 
 import { Commands } from "./commands.tsx";
@@ -57,8 +57,8 @@ export const Hero = ({ pipeline, onChange }: HeroProps) => {
 				<Results
 					pipeline={shown.pipeline}
 					isInstant={shown.isInstant}
-					onReset={() => {
-						commit(DEFAULT_PIPELINE);
+					onChange={(next) => {
+						commit(next);
 					}}
 				/>
 			</div>

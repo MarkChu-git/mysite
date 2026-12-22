@@ -149,6 +149,8 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 						key={command}
 						value={command}
 						data-stage={command}
+						// The button inside takes the keyboard.
+						tabIndex={-1}
 						onDragEnd={() => {
 							onCommit(pipeline, "hand");
 						}}
@@ -181,7 +183,7 @@ const styles = stylex.create({
 	stage: { position: "relative" },
 	pipe: {
 		position: "absolute",
-		bottom: { default: "0.625rem", [TIGHT]: "2.875rem" },
+		bottom: { default: "0.625rem", [TIGHT]: "2.25rem" },
 		width: "2ch",
 		marginInlineStart: "-1ch",
 		textAlign: "center",
@@ -223,7 +225,7 @@ const styles = stylex.create({
 	},
 	command: {
 		fontFamily: font.mono,
-		fontSize: "1rem",
+		fontSize: "min(1rem, 5.5vw)",
 		fontWeight: 500,
 		minHeight: { default: "2.75rem", [TIGHT]: "1.75rem" },
 		cursor: "inherit",
@@ -231,6 +233,8 @@ const styles = stylex.create({
 	},
 	choice: {
 		position: "relative",
+		// The word and its choice are one thing.
+		marginBlockStart: { default: 0, [TIGHT]: "-0.625rem" },
 		display: "inline-flex",
 		alignItems: "center",
 		color: {
@@ -245,20 +249,21 @@ const styles = stylex.create({
 	select: {
 		appearance: "none",
 		fieldSizing: "content",
-		maxWidth: "9rem",
+		// Three have to fit beside each other, whatever the size of text.
+		maxWidth: { default: "9rem", [TIGHT]: "var(--slot)" },
 		minHeight: "2.75rem",
-		paddingInlineEnd: "1rem",
+		paddingInlineEnd: "min(1rem, 4.5vw)",
 		borderRadius: 4,
 		textAlign: { default: "start", [TIGHT]: "center" },
 		cursor: "pointer",
-		fontSize: "1rem",
+		fontSize: "min(1rem, 5vw)",
 		textOverflow: "ellipsis",
 	},
 	option: { color: color.text, backgroundColor: color.raised },
 	chevron: {
 		position: "absolute",
 		insetInlineEnd: 0,
-		width: "0.625rem",
+		width: "min(0.625rem, 3vw)",
 		pointerEvents: "none",
 	},
 });

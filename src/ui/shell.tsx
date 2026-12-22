@@ -53,7 +53,9 @@ export const Footer = () => (
 			lang="en"
 			{...stylex.props(type.statement, styles.line, styles.email)}
 		>
-			{LINKS.email}
+			{/* Where it breaks if it has to. */}
+			{LINKS.email.split("@")[0]}
+			<wbr />@{LINKS.email.split("@")[1]}
 		</a>
 		<div {...stylex.props(styles.end)}>
 			<ul aria-label={m.contact_links()} {...stylex.props(styles.group)}>
@@ -76,6 +78,9 @@ export const Footer = () => (
 	</footer>
 );
 
+/** A phone whose owner has made text much larger: this is measured in the browser's own text size. */
+const LARGE = "@media (max-width: 19rem)";
+
 const styles = stylex.create({
 	header: {
 		position: "relative",
@@ -83,9 +88,16 @@ const styles = stylex.create({
 		display: "flex",
 		justifyContent: "space-between",
 		alignItems: "center",
-		height: "4rem",
+		flexWrap: "wrap",
+		columnGap: "1.5rem",
+		minHeight: "4rem",
 	},
-	group: { display: "flex", flexWrap: "wrap", columnGap: "1.5rem" },
+	group: {
+		display: "flex",
+		flexWrap: "wrap",
+		// Two groups have to look like two on the narrowest phone.
+		columnGap: { default: "1.5rem", "@media (max-width: 23rem)": "1rem" },
+	},
 	skip: {
 		position: "absolute",
 		zIndex: 3,
@@ -104,7 +116,9 @@ const styles = stylex.create({
 		paddingBlockEnd: "2rem",
 	},
 	// The address is the longest word on the page, kept on one line down to the narrowest phone.
-	line: { fontSize: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 7.2vw)" },
+	line: {
+		fontSize: { default: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 7.2vw)", [LARGE]: "10.5vw" },
+	},
 	email: {
 		overflowWrap: "anywhere",
 		textDecorationLine: "underline",

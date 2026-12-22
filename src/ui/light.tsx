@@ -158,6 +158,8 @@ export const Light = () => {
 	);
 };
 
+/** A phone whose owner has made text much larger: this is measured in the browser's own text size. */
+const LARGE = "@media (max-width: 19rem)";
 const HEIGHT = "clamp(16rem, 46svh, 30rem)";
 const FADE = "linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent)";
 
@@ -175,7 +177,7 @@ const thumb = {
 
 const styles = stylex.create({
 	section: { paddingBlock: "clamp(3rem, 9svh, 5rem)" },
-	text: { display: "grid", gap: "1rem" },
+	text: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1rem" },
 	body: { maxWidth: "34rem" },
 	// As wide as the text, and half a thumb more at each side.
 	band: {
@@ -198,8 +200,8 @@ const styles = stylex.create({
 		top: "1.75rem",
 		fontSize: "0.8125rem",
 		lineHeight: 1,
-		// The last one ends with the scale.
-		transform: { default: "translateX(-50%)", ":nth-of-type(7)": "translateX(-100%)" },
+		transform: "translateX(-50%)",
+		display: { default: "block", [LARGE]: { default: "block", ":nth-of-type(even)": "none" } },
 	},
 	// Shows that the line can be moved. The slider above it takes the drag, and lends it its focus.
 	knob: {
@@ -258,7 +260,7 @@ const styles = stylex.create({
 	controls: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1rem 1.5rem" },
 	button: {
 		minHeight: "2.75rem",
-		minWidth: "10.5rem",
+		minWidth: "min(10.5rem, 100%)",
 		paddingInline: "1.25rem",
 		borderRadius: 999,
 		color: color.page,

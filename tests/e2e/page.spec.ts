@@ -260,6 +260,67 @@ test("STAGE-05 without WebGPU there is a picture of the glass in the right order
 		.toContain(`${folder}/sort-head-grep.avif`);
 });
 
+/** Lines of text that run into each other or off the screen, as the visitor sees them. */
+const collisions = (page: Page) =>
+	page.evaluate(() => {
+		const lines: { text: string; box: DOMRect; parent: unknown }[] = [];
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const parent = node.parentElement!;
+			const text = node.textContent?.trim() ?? "";
+			if (text === "" || !parent.checkVisibility() || parent.closest("script, style, option, h1")) {
+				continue;
+			}
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			for (const box of range.getClientRects()) {
+				if (box.width > 1 && box.top + scrollY >= 0) {
+					lines.push({ text, box, parent });
+				}
+			}
+		}
+		for (const parent of document.querySelectorAll("select")) {
+			const { x, y, width, height } = parent.getBoundingClientRect();
+			// The letters are in the middle of a target that is taller.
+			const box = new DOMRect(x, y + height / 4, width, height / 2);
+			lines.push({ text: parent.selectedOptions[0]!.text, box, parent });
+		}
+		const off = lines.filter(({ box }) => box.left < 0 || box.right > innerWidth);
+		const pairs = lines.flatMap((a, index) =>
+			lines
+				.slice(index + 1)
+				.filter(({ parent, box }) => {
+					const across = Math.min(a.box.right, box.right) - Math.max(a.box.left, box.left);
+					const down = Math.min(a.box.bottom, box.bottom) - Math.max(a.box.top, box.top);
+					// The boxes of two lines of one text may touch.
+					return parent !== a.parent && across > 1 && down > Math.min(a.box.height, box.height) / 3;
+				})
+				.map(({ text }) => `${a.text} / ${text}`),
+		);
+		return [...new Set([...off.map(({ text }) => `${text} leaves the screen`), ...pairs])];
+	});
+
+for (const path of ["/", "/zh"]) {
+	for (const width of [320, 390]) {
+		for (const percent of [100, 200]) {
+			test(`SHELL-06 ${path} keeps its texts apart at ${width}px and ${percent}% text`, async ({
+				page,
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				const browser = await page.context().newCDPSession(page);
+				await browser.send("Page.setFontSizes", {
+					fontSizes: { standard: (16 * percent) / 100 },
+				});
+				await open(page, `${path}?p=head.4-grep.study-sort.recent`);
+				expect(await collisions(page)).toStrictEqual([]);
+				expect(await overflow(page)).toBeLessThanOrEqual(0);
+				await page.locator("select", { has: page.locator("[value=infra]") }).selectOption("infra");
+				expect(await collisions(page)).toStrictEqual([]);
+			});
+		}
+	}
+}
+
 test("GRAIN-06 GRAIN-07 without WebGPU the finished year is there, with its facts in words", async ({
 	page,
 }) => {

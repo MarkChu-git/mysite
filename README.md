@@ -52,7 +52,7 @@ Every scenario in [`openspec/`](openspec/) has a number, and at least one test w
 | `bun run test:worker`                          | The API and the database in the Workers runtime                                                              |
 | `bun run test:browser`                         | Desktop and phone: use, accessibility, pictures, layout, policies                                            |
 | `bun run test:graphics`                        | WebGPU, on a software renderer. Run it alone                                                                 |
-| `bun run test:mutation`                        | Changes the code thousands of ways and expects a test to notice                                              |
+| `bun run test:mutation`                        | Changes the code in over 800 ways and expects a test to notice                                               |
 | `bun run formal`                               | Walks every state of the protocols with TLA+                                                                 |
 | `bun run test:model`                           | Runs the real store under simulated overlap                                                                  |
 | `bun run test:gates`                           | Puts a fault into a copy of this repository for each gate and expects the gate to find it                    |

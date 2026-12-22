@@ -37,7 +37,7 @@ const Posts = () => {
 		);
 	}
 	if (!AsyncResult.isInitial(latest)) {
-		return <p {...stylex.props(type.lead, type.quiet)}>{m.writing_away()}</p>;
+		return <p {...stylex.props(type.lead, type.quiet, styles.away)}>{m.writing_away()}</p>;
 	}
 	return (
 		<ul aria-busy="true" aria-label={m.writing_loading()} {...stylex.props(styles.list)}>
@@ -95,6 +95,8 @@ const styles = stylex.create({
 		transitionDuration: "160ms",
 		transitionTimingFunction: ease.out,
 	},
+	// On the line that the title stands on.
+	away: { marginBlockStart: { default: "2rem", [NARROW]: 0 } },
 	empty: { borderBottomColor: color.faint },
 	title: { color: color.text },
 	all: {

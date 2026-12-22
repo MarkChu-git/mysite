@@ -12,6 +12,12 @@ export const Route = createFileRoute("/")({
 	component: Home,
 });
 
+/**
+ * One element for good, so that a new pipeline does not render these sections again: React would
+ * empty those that are still waiting to become interactive.
+ */
+const BELOW = <Below />;
+
 function Home() {
 	const { p } = Route.useSearch();
 	const navigate = useNavigate({ from: "/" });
@@ -26,7 +32,7 @@ function Home() {
 					});
 				}}
 			/>
-			<Below />
+			{BELOW}
 		</>
 	);
 }

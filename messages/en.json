@@ -19,13 +19,15 @@
 	"move_label": "{command}, step {step} of 3",
 	"topic_all": "everything",
 	"topic_ai": "AI",
-	"topic_infra": "infrastructure",
+	"topic_infra": "infra",
 	"topic_web": "the web",
 	"topic_study": "study",
 	"sort_recent": "most recent",
 	"sort_name": "name",
 	"results_label": "Projects",
 	"results_count": "{shown} of {all} projects",
+	"results_all": "Show all",
+	"results_fewer": "Show fewer",
 	"results_none": "{first} left nothing for {second} to find.",
 	"results_reset": "Start over",
 	"project_ai_resume_match": "Matches résumés to job descriptions",
@@ -53,7 +55,7 @@
 			"selectors": ["n"],
 			"match": {
 				"n=one": "{total} visitor so far.",
-				"n=other": "{total} visitors so far."
+				"n=other": "{total} visitors so far. The brighter a line, the more of them chose it."
 			}
 		}
 	],

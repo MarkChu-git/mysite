@@ -108,6 +108,7 @@
 			"Microsoft YaHei", system-ui, sans-serif;
 		font-size: 1rem;
 		line-height: 1.5;
+		overflow-wrap: break-word;
 		font-optical-sizing: auto;
 		-webkit-font-smoothing: antialiased;
 		text-rendering: optimizeLegibility;

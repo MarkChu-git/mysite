@@ -44,7 +44,7 @@ const FLOOR = 0.47;
 const GLASS = {
 	prism: { size: 0.51, foot: 0.84 },
 	reeds: { size: 0.49, foot: 0.8 },
-	lens: { size: 0.44, foot: 0.74 },
+	lens: { size: 0.37, foot: 0.74 },
 } as const;
 /** The wall is further away than the glass, so the word is made larger to appear at its size. */
 const WALL_SCALE = (7 + 1.25) / 7;
