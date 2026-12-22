@@ -5,6 +5,7 @@ import { PROJECTS, type ProjectId } from "#/content/projects.ts";
 import { stages, type Pipeline } from "#/domain/pipeline.ts";
 import { m } from "#/paraglide/messages.js";
 
+import { Arrow } from "./arrow.tsx";
 import { quietControl } from "./controls.ts";
 import { formatMonth } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
@@ -56,7 +57,10 @@ export const Results = ({ pipeline, isInstant, onReset }: ResultsProps) => {
 							transition={transition}
 						>
 							<a href={href} {...stylex.props(styles.row)}>
-								<span {...stylex.props(styles.name)}>{name}</span>
+								<span {...stylex.props(styles.name)}>
+									{name}
+									<Arrow />
+								</span>
 								<span {...stylex.props(type.small, styles.about)}>{DESCRIPTIONS[id]()}</span>
 								<time dateTime={updated} {...stylex.props(type.small, type.numbers, styles.date)}>
 									{formatMonth(updated)}
@@ -95,7 +99,11 @@ const styles = stylex.create({
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
-		color: { default: color.quiet, ":hover": color.text, ":focus-visible": color.text },
+		color: {
+			default: color.quiet,
+			":hover": { default: null, "@media (hover: hover)": color.text },
+			":focus-visible": color.text,
+		},
 		opacity: { default: 1, ":active": 0.7 },
 		transitionProperty: "color",
 		transitionDuration: "160ms",

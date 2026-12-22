@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { useScroll } from "motion/react";
+import { motion, type MotionStyle, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { layout, monthStarts, summarise, type Grain } from "#/domain/contributions.ts";
@@ -9,7 +9,7 @@ import type { GrainsRenderer } from "#/scene/grains/renderer.ts";
 import { useCanvas } from "#/scene/use-canvas.ts";
 import data from "#data/contributions.json";
 
-import { formatDay, formatMonthName, formatNumber } from "./format.ts";
+import { formatDay, formatMonth, formatMonthName, formatNumber } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
@@ -18,8 +18,9 @@ const GRAINS = layout(data.days);
 const SUMMARY = summarise(data);
 /** Every other month is enough to find one's way, and leaves room on a phone. */
 const MONTHS = monthStarts(data).filter((_, index) => index % 2 === 0);
-const along = (day: number): CSSProperties =>
-	({ "--at": `${((day + 0.5) / data.days.length) * 100}%` }) as CSSProperties;
+const along = (day: number) =>
+	({ "--at": `${((day + 0.5) / data.days.length) * 100}%` }) as CSSProperties & MotionStyle;
+const BUSIEST = data.days.indexOf(SUMMARY.busiest.count);
 const REACH = Math.max(...GRAINS.map(({ offset }) => Math.abs(offset)));
 
 /** Every grain as a dot in one path, for visitors without WebGPU and before it starts. */
@@ -65,6 +66,9 @@ export const Year = () => {
 		},
 		[scrollYProgress],
 	);
+	// The names of the months wait until the grains have found them.
+	const settled = useTransform(scrollYProgress, [0.5, 0.7], [0, 1]);
+	const isCalm = useReducedMotion();
 	const { isLive, isStill, renderer } = useCanvas<GrainsRenderer>(host, { start });
 
 	// Without the grains there is nothing to scroll through, so the section gets shorter. Not under the
@@ -96,6 +100,7 @@ export const Year = () => {
 		};
 	}, [renderer]);
 
+	const labels = isLive && isCalm !== true ? { opacity: settled } : {};
 	return (
 		<section ref={section} {...stylex.props(styles.section, isShort && styles.short)}>
 			<div {...stylex.props(styles.screen)}>
@@ -113,8 +118,8 @@ export const Year = () => {
 					<p {...stylex.props(type.small, type.quiet, styles.source)}>
 						{m.grains_source({
 							active: SUMMARY.activeDays,
-							from: formatDay(SUMMARY.from),
-							to: formatDay(SUMMARY.to),
+							from: formatMonth(SUMMARY.from),
+							to: formatMonth(SUMMARY.to),
 						})}
 					</p>
 				</div>
@@ -134,14 +139,17 @@ export const Year = () => {
 						>
 							<path d={TALL_PATH} {...stylex.props(styles.dots)} />
 						</svg>
+						<motion.span {...stylex.props(styles.most)} style={{ ...along(BUSIEST), ...labels }}>
+							{SUMMARY.busiest.count}
+						</motion.span>
 					</div>
-					<div {...stylex.props(styles.axis)}>
+					<motion.div {...stylex.props(styles.axis)} style={labels}>
 						{MONTHS.map(({ date, day }) => (
 							<span key={date} {...stylex.props(type.quiet, styles.month)} style={along(day)}>
 								{formatMonthName(date)}
 							</span>
 						))}
-					</div>
+					</motion.div>
 				</div>
 			</div>
 		</section>
@@ -189,7 +197,10 @@ const styles = stylex.create({
 	// Time runs to the right, and down the screen where there is more room that way.
 	time: {
 		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 1fr)", [TALL_MEDIA]: "minmax(0, 1fr) 2.5rem" },
+		gridTemplateColumns: {
+			default: "minmax(0, 1fr)",
+			[TALL_MEDIA]: "1.75rem minmax(0, 1fr) 1.75rem",
+		},
 		gridTemplateRows: { default: "minmax(0, 1fr) 1.5rem", [TALL_MEDIA]: "minmax(0, 1fr)" },
 		gap: "1rem",
 		flexGrow: 1,
@@ -199,14 +210,29 @@ const styles = stylex.create({
 		marginInline: "auto",
 		paddingBlock: "2.5rem 2rem",
 	},
-	box: { position: "relative", minWidth: 0, minHeight: 0 },
-	axis: { position: "relative" },
+	box: {
+		position: "relative",
+		gridColumn: { default: "auto", [TALL_MEDIA]: 2 },
+		gridRow: 1,
+		minWidth: 0,
+		minHeight: 0,
+	},
+	axis: { position: "relative", gridColumn: 1, gridRow: { default: 2, [TALL_MEDIA]: 1 } },
+	// Where there is room for it: above the brightest day.
+	most: {
+		display: { default: "block", [TALL_MEDIA]: "none" },
+		position: "absolute",
+		bottom: "calc(100% + 0.75rem)",
+		left: "var(--at)",
+		transform: "translateX(-50%)",
+		fontSize: "0.8125rem",
+		lineHeight: 1,
+	},
 	month: {
 		position: "absolute",
 		fontSize: "0.8125rem",
 		lineHeight: 1,
-		left: { default: "var(--at)", [TALL_MEDIA]: "auto" },
-		right: { default: "auto", [TALL_MEDIA]: 0 },
+		left: { default: "var(--at)", [TALL_MEDIA]: 0 },
 		top: { default: 0, [TALL_MEDIA]: "var(--at)" },
 		transform: { default: "translateX(-50%)", [TALL_MEDIA]: "translateY(-50%)" },
 	},

@@ -5,6 +5,8 @@ const utc = (options: Intl.DateTimeFormatOptions) => (date: string) =>
 
 export const formatMonth = utc({ month: "short", year: "numeric" });
 export const formatMonthName = utc({ month: "short" });
-export const formatDay = utc({ day: "numeric", month: "long", year: "numeric" });
+const day = utc({ day: "numeric", month: "long", year: "numeric" });
+/** Without a place to break a line. */
+export const formatDay = (date: string): string => day(date).replaceAll(" ", "\u00A0");
 export const formatNumber = (value: number): string =>
 	new Intl.NumberFormat(getLocale()).format(value);

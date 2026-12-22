@@ -13,14 +13,18 @@ export interface StageLayout {
 	readonly prism: number;
 	readonly reeds: number;
 	readonly lens: number;
+	/** How far down the middle of the glass is, in CSS pixels. */
+	readonly table: number;
+	/** The size of the glass in CSS pixels: what the picture is measured in. */
+	readonly unit: number;
 	/** Centre of the word in CSS pixels. */
 	readonly word: { readonly x: number; readonly y: number };
 	/** Font size of the word in CSS pixels, as it appears. */
 	readonly em: number;
+	readonly lines: readonly string[];
 }
 
 export interface StageOptions {
-	readonly word: string;
 	readonly family: string;
 	/** Called before each frame, so that the glass follows the page. */
 	readonly layout: () => StageLayout;
@@ -34,7 +38,7 @@ export interface StageRenderer extends Renderer {
 }
 
 const GLOW = 0.3;
-/** How far below the middle of the word the floor is, in ems. */
+/** How far below the middle of the table the floor is, in units. */
 const FLOOR = 0.47;
 /** The size of each glass, and how far it reaches down from its middle before that. */
 const GLASS = {
@@ -94,7 +98,7 @@ export const createStage = async (
 
 		let scale = 1;
 		let word: Word | undefined;
-		let wordEm = 0;
+		let wordKey = "";
 		let loop: FrameLoopHandle | undefined;
 		/** Seconds since the light went on. */
 		let age = 0;
@@ -143,39 +147,42 @@ export const createStage = async (
 		const write = (seconds: number) => {
 			const layout = options.layout();
 			const ratio = output.dpr * scale;
-			const em = layout.em * output.dpr;
-			if (!word || Math.abs(em - wordEm) > 1) {
+			const em = Math.round(layout.em * output.dpr);
+			const key = [em, ...layout.lines].join(",");
+			if (!word || key !== wordKey) {
 				word?.texture.destroy();
-				word = makeWord(gpu, options.word, options.family, em);
-				wordEm = em;
+				word = makeWord(gpu, layout.lines, options.family, em);
+				wordKey = key;
 				passes.stage.set({ word_texture: word.texture, word_sampler: linear });
 			}
-			const start = output.size[0] / em + 1;
+			const start = output.size[0] / output.dpr / layout.unit + 1;
+			const across = (x: number) => (x - layout.word.x) / layout.unit;
 			const place = (name: keyof typeof GLASS, turn: number, index: number) => {
 				const away = 1 - easeOut((age - 0.25 - index * ENTER_STAGGER) / ENTER_SECONDS);
 				const { size, foot } = GLASS[name];
-				return [
-					(layout[name] - layout.word.x) / layout.em + away * start,
-					size * foot - FLOOR,
-					turn + away * 2.4,
-					size,
-				];
+				return [across(layout[name]) + away * start, size * foot - FLOOR, turn + away * 2.4, size];
 			};
 			// Past the middle the prism turns around, so that it always has letters to look at.
-			const facing = 0.3 - 0.6 * smooth(((layout.prism - layout.word.x) / layout.em - 0.5) / 0.9);
+			const facing = 0.3 - 0.6 * smooth((across(layout.prism) - 0.5) / 0.9);
+			const onWall = (layout.em / layout.unit) * WALL_SCALE;
 			passes.stage.set({
 				stage: {
 					size: scene.size,
-					origin: [layout.word.x * ratio, layout.word.y * ratio],
-					unit: layout.em * ratio,
+					origin: [layout.word.x * ratio, layout.table * ratio],
+					unit: layout.unit * ratio,
 					shift: [halton(count, 2) - 0.5, halton(count, 3) - 0.5],
 					frame: count % 1024,
 					floor_y: -FLOOR,
 					light: easeOut(age / LIGHT_SECONDS),
 					camera: [camera.x * 0.9, CAMERA_Y + camera.y * 0.35],
-					word: [word.half[0] * WALL_SCALE, word.half[1] * WALL_SCALE],
+					word: [word.half[0] * onWall, word.half[1] * onWall],
 					// Seen from the resting camera, the word is exactly where the page has its title.
-					word_at: [0, -word.drop * WALL_SCALE - CAMERA_Y * (WALL_SCALE - 1)],
+					word_at: [
+						0,
+						((layout.table - layout.word.y) / layout.unit) * WALL_SCALE -
+							word.drop * onWall -
+							CAMERA_Y * (WALL_SCALE - 1),
+					],
 					prism: place("prism", facing + Math.sin(seconds * 0.31) * 0.14 + camera.x * 0.5, 0),
 					reeds: place("reeds", -0.1 + Math.sin(seconds * 0.23 + 1) * 0.07 - camera.x * 0.25, 1),
 					lens: place("lens", 0, 2),

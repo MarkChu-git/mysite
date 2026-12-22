@@ -102,3 +102,77 @@ name = "@img/sharp-win32-x64"
 ecosystem = "npm"
 license.ignore = true
 reason = "Only used while developing"
+
+# Apache-2.0 with an exception that only grants more. The scanner takes no expressions in its list.
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-darwin-arm64"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-darwin-x64"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-linux-arm64-gnu"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-linux-arm64-musl"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-linux-x64-gnu"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-linux-x64-musl"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-win32-arm64-msvc"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-node-fs-win32-x64-msvc"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/jco-transpile"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/preview2-shim"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"
+
+[[PackageOverrides]]
+name = "@bytecodealliance/preview3-shim"
+ecosystem = "npm"
+license.override = ["Apache-2.0"]
+reason = "Apache-2.0 WITH LLVM-exception"

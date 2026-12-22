@@ -19,6 +19,9 @@
 	"thresholds": { "high": 98, "low": 95, "break": 95 },
 	"tempDirName": ".stryker-tmp",
 	"ignorePatterns": [
+		".claude",
+		".agents",
+		".github",
 		".cloudflare",
 		".wrangler",
 		"public",

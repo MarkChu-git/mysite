@@ -13,6 +13,7 @@ const POLICY = (nonce: string): string =>
 		"font-src 'self'",
 		"img-src 'self' data:",
 		import.meta.env.DEV ? "connect-src 'self' ws:" : "connect-src 'self'",
+		"worker-src 'none'",
 		"manifest-src 'self'",
 		"base-uri 'none'",
 		"form-action 'none'",
@@ -27,6 +28,7 @@ const HEADERS = {
 	"referrer-policy": "strict-origin-when-cross-origin",
 	"permissions-policy": "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
 	"cross-origin-opener-policy": "same-origin",
+	"cross-origin-embedder-policy": "require-corp",
 	"cross-origin-resource-policy": "same-origin",
 } as const;
 

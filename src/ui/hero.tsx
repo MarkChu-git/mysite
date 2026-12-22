@@ -45,14 +45,14 @@ export const Hero = ({ pipeline, onChange }: HeroProps) => {
 						commit(next, by === "keyboard");
 					}}
 				/>
+				<p aria-hidden="true" {...stylex.props(type.small, type.quiet, styles.hint)}>
+					{m.commands_hint()}
+				</p>
 			</section>
 			<div {...stylex.props(page.column, styles.below)}>
 				<div {...stylex.props(styles.intro)}>
 					<p {...stylex.props(type.lead)}>{m.intro()}</p>
 					<p {...stylex.props(type.small, type.quiet)}>{m.intro_place()}</p>
-					<p aria-hidden="true" {...stylex.props(type.small, type.quiet, styles.hint)}>
-						{m.commands_hint()}
-					</p>
 				</div>
 				<Results
 					pipeline={shown.pipeline}
@@ -75,13 +75,17 @@ const styles = stylex.create({
 			default: "minmax(0, 5fr) minmax(0, 8fr)",
 			"@media (max-width: 60rem)": "minmax(0, 1fr)",
 		},
+		alignItems: "baseline",
 		gap: "2rem clamp(2rem, 6vw, 6rem)",
 		paddingBlockStart: "clamp(1.25rem, 4svh, 2.5rem)",
 	},
-	// Only where the pointer can drag it with ease: on a phone the list is nearer without it.
 	hint: {
-		display: { default: "block", "@media (max-width: 60rem)": "none" },
-		marginBlockStart: "1rem",
+		maxWidth: { default: "none", "@media (max-width: 44rem)": "24rem" },
+		marginInline: "auto",
+		marginBlockStart: "0.25rem",
+		paddingInline: "1.25rem",
+		textAlign: "center",
+		textWrap: "balance",
 	},
 	intro: { display: "grid", gap: "0.75rem", alignContent: "start", maxWidth: "26rem" },
 });

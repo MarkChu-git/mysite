@@ -1,5 +1,5 @@
 import { Clock, Context, Effect, Layer, Ref, Schedule, Schema } from "effect";
-import { HttpClient } from "effect/http";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
 import type { Post } from "./contract.ts";
 import { parseFeed } from "./feed.ts";
@@ -21,9 +21,9 @@ interface Kept {
 /**
  * The blog's latest posts.
  *
- * Kept in memory for five minutes. When the blog fails, the last good answer is used if there is
- * one. Each request that finds nothing kept asks the blog itself: Workers must not wait for another
- * request's work.
+ * Kept in memory for five minutes. When the blog fails, or has nothing, the last posts that it had
+ * are used if there are any. Each request that finds nothing kept asks the blog itself: Workers
+ * must not wait for another request's work.
  */
 export class Writing extends Context.Service<
 	Writing,
@@ -33,19 +33,25 @@ export class Writing extends Context.Service<
 		Writing,
 		Effect.gen(function* () {
 			const client = (yield* HttpClient.HttpClient).pipe(
-				HttpClient.filterStatusOk,
 				HttpClient.retryTransient({ schedule: Schedule.exponential("100 millis"), times: 2 }),
 			);
 			const kept = yield* Ref.make<Kept>({ posts: undefined, until: 0 });
 
 			const ask = client.get(FEED).pipe(
-				Effect.flatMap((response) => response.text),
+				Effect.flatMap((response) =>
+					// A blog without a feed is a blog without posts to show.
+					response.status === 404
+						? Effect.succeed([])
+						: HttpClientResponse.filterStatusOk(response).pipe(
+								Effect.flatMap(({ text }) => text),
+								Effect.map(parseFeed),
+							),
+				),
 				Effect.timeout("3 seconds"),
 				Effect.mapError((error) => new WritingError({ reason: error._tag })),
-				Effect.flatMap((xml) => {
-					const posts = parseFeed(xml);
-					return posts ? Effect.succeed(posts) : new WritingError({ reason: "NotAFeed" });
-				}),
+				Effect.flatMap((posts) =>
+					posts ? Effect.succeed(posts) : new WritingError({ reason: "NotAFeed" }),
+				),
 			);
 
 			const latest = Effect.gen(function* () {
@@ -55,6 +61,7 @@ export class Writing extends Context.Service<
 					return yield* posts ? Effect.succeed(posts) : new WritingError({ reason: "Resting" });
 				}
 				return yield* ask.pipe(
+					Effect.map((fresh) => (fresh.length === 0 && posts ? posts : fresh)),
 					Effect.tap((fresh) => Ref.set(kept, { posts: fresh, until: now + FRESH_MS })),
 					Effect.tapError((error) => Effect.logWarning("The blog did not answer", error)),
 					Effect.catch((error) =>

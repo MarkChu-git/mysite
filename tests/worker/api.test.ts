@@ -99,6 +99,15 @@ describe("bad requests", () => {
 	});
 });
 
+describe("what the contract does not mention", () => {
+	it.each([
+		["/api/spectrum/mine", { ...post('{"nm":500,"name":"me"}'), method: "PUT" }],
+		["/api/vitals", post('{"name":"CLS","value":0,"rating":"good","page":"/","who":"me"}')],
+	])("API-02 is refused by %s", async (path, init) => {
+		expect((await ask(app(), path, init)).status).toBe(400);
+	});
+});
+
 describe("when the database is down", () => {
 	it.each([
 		["reading", "/api/spectrum", undefined],
@@ -140,12 +149,7 @@ describe("health and speed", () => {
 		const lines: string[] = [];
 		vi.spyOn(console, "log").mockImplementation((line: string) => void lines.push(line));
 		const vital = { name: "INP", value: 48.5, rating: "good", page: "/zh" };
-		const response = await ask(
-			app(),
-			"/api/vitals",
-			post(JSON.stringify({ ...vital, ip: "x" })),
-			"203.0.113.5",
-		);
+		const response = await ask(app(), "/api/vitals", post(JSON.stringify(vital)), "203.0.113.5");
 		expect(response.status).toBe(204);
 		await expect(response.text()).resolves.toBe("");
 		const log = lines.join("\n");
@@ -213,6 +217,16 @@ describe("writing", () => {
 		const response = await ask(app({ blog: silent }), "/api/writing");
 		expect(response.status).toBe(503);
 		expect(performance.now() - started).toBeLessThan(4500);
+	});
+
+	it("WRITE-05 takes a blog without a feed as a blog without posts", async () => {
+		const asked = vi.fn(() => new Response("", { status: 404 }));
+		const target = app({ blog: blog(asked) });
+		const response = await ask(target, "/api/writing");
+		expect(response.status).toBe(200);
+		await expect(response.json()).resolves.toStrictEqual({ posts: [] });
+		await ask(target, "/api/writing");
+		expect(asked).toHaveBeenCalledTimes(1);
 	});
 
 	it("WRITE-03 shows the last good answer while the blog is away", async () => {

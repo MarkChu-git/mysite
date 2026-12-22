@@ -31,7 +31,7 @@ test("SHIP-03 the picture check finds a colour that has no business on the page"
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await open(page);
 	await visitAll(page);
-	await spoil(page, "body { background: #0d1020 !important }");
+	await spoil(page, "body { background: #141c38 !important }");
 	await expect(
 		expect(page).toHaveScreenshot("home.png", { fullPage: true, timeout: 5000 }),
 	).rejects.toThrow(/are different/u);

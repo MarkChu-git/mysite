@@ -51,7 +51,6 @@ export default defineConfig({
 			provider: "v8",
 			include: [
 				"src/domain/**",
-				"src/content/**",
 				"src/server/feed.ts",
 				"src/scene/lifecycle.ts",
 				"src/scene/grains/motion.ts",

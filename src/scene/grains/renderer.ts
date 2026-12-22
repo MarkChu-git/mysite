@@ -32,6 +32,8 @@ export interface GrainsRenderer extends Renderer {
 }
 
 const GLOW = 0.85;
+/** A year that runs down the screen has its days closer together, and their light adds up. */
+const TALL_GLOW = 0.5;
 
 export const createGrains = async (
 	canvas: HTMLCanvasElement,
@@ -72,7 +74,7 @@ export const createGrains = async (
 			glow.from(scene);
 			sparks.set({ view: { size: [width, height] } });
 			present.set({
-				params: { glow: GLOW, seed: 0, fade: 0.03, padding: 0 },
+				params: { glow: width < height ? TALL_GLOW : GLOW, seed: 0, fade: 0.03, padding: 0 },
 				scene_texture: scene,
 				glow_texture: glow.texture,
 				linear_sampler: linear,

@@ -1,6 +1,6 @@
 // The optical table: a word made of light, a dark floor, and three pieces of glass in between.
 //
-// One world unit is one em of the word. Glass stands at z = 0, where a unit is `unit` pixels, so the
+// One world unit is about the height of a glass. Glass stands at z = 0, where a unit is `unit` pixels, so the
 // page can place it by pixel. The word is on a wall behind it.
 //
 // The tracing through glass follows the "Glass Sculpture" example of vgpu (MIT, see
@@ -15,12 +15,12 @@ struct Stage {
   origin: vec2f,
   unit: f32,
   frame: f32,
-  // How far below the middle of the word the floor is.
+  // How high the floor is.
   floor_y: f32,
   // 0 while only the word itself is bright, 1 when its light fills the room.
   light: f32,
   camera: vec2f,
-  // Half the size of the word's texture, in ems on the wall.
+  // Half the size of the word's texture, on the wall.
   word: vec2f,
   // The middle of the word on the wall.
   word_at: vec2f,
@@ -79,7 +79,7 @@ fn to_world(glass: Glass, vector: vec3f) -> vec3f {
   return vec3f(t.x * a.x + t.y * a.z, a.y, -t.y * a.x + t.x * a.z);
 }
 
-// Distance to a glass in its own space. All three are about 1.7 em tall.
+// Distance to a glass in its own space. All three are about 1.7 tall before they are scaled.
 fn distance_to(kind: i32, p: vec3f) -> f32 {
   if (kind == LENS) {
     return length(p) - 0.74;
@@ -274,7 +274,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
     let rough = (random(pixel + stage.frame * 17.0) - 0.5) * vec2f(0.016, 0.05);
     let up = normalize(vec3f(direction.x + rough.x, -direction.y + rough.y * 0.6, direction.z));
     let mirrored = see(floor_point + up * 0.001, up, saturate(from_wall * 0.20)).color;
-    let glow = read_word(vec2f(floor_point.x, 0.0), 1.0);
+    let glow = read_word(vec2f(floor_point.x, stage.word_at.y), 1.0);
     let floor_color = mirrored * (0.12 + fresnel(-direction.y)) * exp(-from_wall * 0.5)
       + glow * 0.045 * exp(-from_wall * 1.2);
     // Glass that stands in front of the floor hides it.

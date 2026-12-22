@@ -196,6 +196,11 @@ export const lint: NonNullable<UserConfig["lint"]> = {
 			rules: { "vitest/no-standalone-expect": "off" },
 		},
 		{
+			// For the model checker, a variable without a value can begin with any value.
+			files: ["formal/**"],
+			rules: { "unicorn/no-useless-undefined": "off" },
+		},
+		{
 			// A route file is a route, not only a component.
 			files: ["src/routes/**"],
 			rules: { "react/only-export-components": "off" },

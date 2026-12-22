@@ -67,24 +67,35 @@
 
 @layer base {
 	:root {
-		/* The size of the name in the picture. Everything on the optical table is measured in it. */
-		--em: min(20.8vw, 30svh);
-		/* The glass stands where the name has room for it: after M, in the space, and before u. */
-		--slot: calc(var(--em) * 1.48);
-		--aside: calc(var(--em) * 0.16);
-		--stage-height: 1.42;
-		/* How far down the middle of the name is. */
-		--word-y: 0.82;
+		/* Everything on the optical table is measured in this: a glass is about this tall. */
+		--unit: min(15.6vw, 22svh);
+		/* The size of the name. It stands behind the glass, and is taller, so that it can be read. */
+		--em: calc(var(--unit) * 1.333);
+		/* From one glass to the next, and how far the middle one is from the middle of the page. */
+		--slot: calc(var(--unit) * 1.97);
+		--aside: calc(var(--unit) * 0.21);
+		--stage-height: 1.98;
+		/* How far down the middle of the name, and the middle of the glass, are. */
+		--word-y: 1.09;
+		--table-y: 1.25;
+		/* How far the picture goes on above the middle of the glass. */
+		--above: 1.85;
 		color-scheme: dark;
 		background: #080808;
 		-webkit-text-size-adjust: 100%;
 	}
 
-	/* A phone has room above the name, and a small name needs some air. */
+	/* A narrow window has room for a large name on two lines. */
 	@media (max-aspect-ratio: 1/1) {
 		:root {
-			--stage-height: 1.7;
-			--word-y: 1.08;
+			--unit: min(22vw, 13svh);
+			--em: calc(var(--unit) * 1.66);
+			--slot: calc(var(--unit) * 1.48);
+			--aside: 0px;
+			--stage-height: 3.26;
+			--word-y: 1.52;
+			--table-y: 2.54;
+			--above: 2.84;
 		}
 	}
 

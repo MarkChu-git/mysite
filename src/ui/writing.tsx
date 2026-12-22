@@ -6,6 +6,7 @@ import { postsAtom } from "#/client/api.ts";
 import { LINKS } from "#/content/site.ts";
 import { m } from "#/paraglide/messages.js";
 
+import { Arrow } from "./arrow.tsx";
 import { formatDay } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
@@ -15,13 +16,17 @@ const PLACES = Array.from({ length: COUNT }, (_, index) => index);
 
 const Posts = () => {
 	const latest = useAtomValue(postsAtom);
-	if (AsyncResult.isSuccess(latest)) {
+	const posts = AsyncResult.isSuccess(latest) ? latest.value.posts.slice(0, COUNT) : [];
+	if (posts.length > 0) {
 		return (
 			<ul {...stylex.props(styles.list)}>
-				{latest.value.posts.slice(0, COUNT).map(({ title, href, date }) => (
+				{posts.map(({ title, href, date }) => (
 					<li key={href}>
 						<a href={href} {...stylex.props(styles.row)}>
-							<span {...stylex.props(type.lead, styles.title)}>{title}</span>
+							<span {...stylex.props(type.lead, styles.title)}>
+								{title}
+								<Arrow />
+							</span>
 							<time dateTime={date} {...stylex.props(type.small, type.numbers, type.quiet)}>
 								{formatDay(date)}
 							</time>
@@ -31,7 +36,7 @@ const Posts = () => {
 			</ul>
 		);
 	}
-	if (AsyncResult.isFailure(latest)) {
+	if (!AsyncResult.isInitial(latest)) {
 		return <p {...stylex.props(type.lead, type.quiet)}>{m.writing_away()}</p>;
 	}
 	return (
@@ -62,9 +67,15 @@ const styles = stylex.create({
 		display: "grid",
 		gridTemplateColumns: { default: "minmax(0, 5fr) minmax(0, 8fr)", [NARROW]: "minmax(0, 1fr)" },
 		gap: "2rem clamp(2rem, 6vw, 6rem)",
-		paddingBlock: "clamp(6rem, 18svh, 11rem)",
+		paddingBlock: "clamp(3rem, 9svh, 5rem)",
 	},
-	posts: { display: "grid", gap: "0.75rem", alignContent: "start" },
+	posts: {
+		display: "grid",
+		gap: "0.75rem",
+		alignContent: "start",
+		// Beside the title, the first post begins as high as it does.
+		marginBlockStart: { default: "-0.6875rem", [NARROW]: 0 },
+	},
 	// Room for three posts, so that nothing moves when they arrive.
 	list: { minHeight: "16.5rem" },
 	row: {
@@ -75,7 +86,11 @@ const styles = stylex.create({
 		paddingBlock: "0.875rem",
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",
-		borderBottomColor: { default: color.line, ":hover": color.quiet },
+		borderBottomColor: {
+			default: color.line,
+			":hover": { default: null, "@media (hover: hover)": color.quiet },
+		},
+		opacity: { default: 1, ":active": 0.7 },
 		transitionProperty: "border-color",
 		transitionDuration: "160ms",
 		transitionTimingFunction: ease.out,
@@ -90,6 +105,13 @@ const styles = stylex.create({
 		textDecorationLine: "underline",
 		textDecorationThickness: 1,
 		textUnderlineOffset: "0.3em",
-		textDecorationColor: { default: color.quiet, ":hover": color.text },
+		transitionProperty: "text-decoration-color",
+		transitionDuration: "160ms",
+		transitionTimingFunction: ease.out,
+		textDecorationColor: {
+			default: color.quiet,
+			":hover": { default: null, "@media (hover: hover)": color.text },
+			":focus-visible": color.text,
+		},
 	},
 });

@@ -22,16 +22,19 @@ const ORDERS = [
 /** Only the picture: the page around it is hidden, and the picture fills the window. */
 const ONLY_PICTURE = `
 	header, footer, main > :not(:first-child), main > :first-child > :not(div) { visibility: hidden !important; }
-	main ol, main > :first-child > div:last-child { opacity: 0; }
+	main > :first-child > :not(:has(canvas)) { opacity: 0; }
 `;
 
-/** The window, the size of the name in it, and how tall the picture is in that size. */
-const SHAPE = { width: 1890, height: 900, em: 270, tall: 2.25, scale: 1 } as const;
+/** The windows, the unit of the picture in them (see global.css), and how many of those it is tall. */
+const SHAPES = [
+	{ folder: "", width: 1890, height: 1000, unit: 220, tall: 2.86, scale: 1 },
+	{ folder: "tall/", width: 900, height: 1000, unit: 130, tall: 3.85, scale: 1.5 },
+] as const;
 
 const browser = await chromium.launch({
-	...(process.env["CHROMIUM_PATH"] !== undefined && {
-		executablePath: process.env["CHROMIUM_PATH"],
-	}),
+	...(process.env["CHROMIUM_PATH"] === undefined
+		? { channel: "chromium" }
+		: { executablePath: process.env["CHROMIUM_PATH"] }),
 	args: [
 		"--enable-unsafe-webgpu",
 		"--enable-features=Vulkan",
@@ -71,25 +74,27 @@ for (const order of ORDERS) {
 	if (only !== undefined && !file.includes(only)) {
 		continue;
 	}
-	const { picture, top } = await photograph(order, SHAPE);
-	await sharp(picture)
-		.extract({
-			left: 0,
-			top: Math.round(Math.max(0, top)),
-			width: SHAPE.width,
-			height: Math.round(SHAPE.em * SHAPE.tall + Math.min(0, top)),
-		})
-		.extend({ top: Math.round(Math.max(0, -top)), background: "#080808" })
-		.avif({ quality: 58, effort: 6 })
-		.toFile(`public/stage/${file}.avif`);
-	console.log(file);
+	for (const { folder, unit, tall, ...shape } of SHAPES) {
+		const { picture, top } = await photograph(order, shape);
+		await sharp(picture)
+			.extract({
+				left: 0,
+				top: Math.round(Math.max(0, top) * shape.scale),
+				width: shape.width * shape.scale,
+				height: Math.round((unit * tall + Math.min(0, top)) * shape.scale),
+			})
+			.extend({ top: Math.round(Math.max(0, -top) * shape.scale), background: "#080808" })
+			.avif({ quality: 58, effort: 6 })
+			.toFile(`public/stage/${folder}${file}.avif`);
+		console.log(folder + file);
+	}
 }
 
 if (only === undefined || only === "share") {
 	const { picture } = await photograph(
 		ORDERS[0],
 		{ width: 1200, height: 630, scale: 1 },
-		":root { --em: 250px !important; } header { height: 5.5rem !important; }",
+		":root { --unit: 187px !important; } header { height: 5.5rem !important; }",
 	);
 	await sharp(picture).jpeg({ quality: 88, mozjpeg: true }).toFile("public/share.jpg");
 	console.log("share");

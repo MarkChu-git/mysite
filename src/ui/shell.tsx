@@ -7,7 +7,7 @@ import { getLocale } from "#/paraglide/runtime.js";
 
 import { quietControl } from "./controls.ts";
 import { SoundToggle } from "./sound.tsx";
-import { color } from "./tokens.stylex.ts";
+import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 interface HeaderProps {
@@ -47,8 +47,12 @@ export const SkipLink = (): ReactNode => (
 
 export const Footer = () => (
 	<footer id="contact" {...stylex.props(page.column, styles.footer)}>
-		<h2 {...stylex.props(type.statement, type.quiet)}>{m.contact_title()}</h2>
-		<a href={`mailto:${LINKS.email}`} lang="en" {...stylex.props(type.statement, styles.email)}>
+		<h2 {...stylex.props(type.statement, styles.line, type.quiet)}>{m.contact_title()}</h2>
+		<a
+			href={`mailto:${LINKS.email}`}
+			lang="en"
+			{...stylex.props(type.statement, styles.line, styles.email)}
+		>
 			{LINKS.email}
 		</a>
 		<div {...stylex.props(styles.end)}>
@@ -96,19 +100,24 @@ const styles = stylex.create({
 	footer: {
 		display: "grid",
 		justifyItems: "start",
-		paddingBlockStart: "clamp(5rem, 16svh, 10rem)",
+		paddingBlockStart: "clamp(3rem, 9svh, 5rem)",
 		paddingBlockEnd: "2rem",
 	},
+	// The address is the longest word on the page, kept on one line down to the narrowest phone.
+	line: { fontSize: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 7.2vw)" },
 	email: {
-		// The longest word on the page, kept on one line down to the narrowest phone.
-		fontSize: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 7.2vw)",
 		overflowWrap: "anywhere",
 		textDecorationLine: "underline",
 		textDecorationThickness: "0.04em",
 		textUnderlineOffset: "0.14em",
-		textDecorationColor: { default: "transparent", ":hover": color.text },
+		textDecorationColor: {
+			default: "transparent",
+			":hover": { default: null, "@media (hover: hover)": color.text },
+			":focus-visible": color.text,
+		},
 		transitionProperty: "text-decoration-color",
-		transitionDuration: "240ms",
+		transitionDuration: "160ms",
+		transitionTimingFunction: ease.out,
 	},
 	end: {
 		display: "flex",
@@ -117,6 +126,6 @@ const styles = stylex.create({
 		alignItems: "center",
 		gap: "0.5rem 2rem",
 		width: "100%",
-		marginBlockStart: "clamp(4rem, 14svh, 9rem)",
+		marginBlockStart: "clamp(4rem, 12svh, 7rem)",
 	},
 });

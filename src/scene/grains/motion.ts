@@ -71,17 +71,16 @@ export interface Grains {
 }
 
 export const makeGrains = (grains: readonly Grain[]): Grains => {
-	const count = grains.length;
-	const data = new Float32Array(count * STRIDE);
-	const push = new Float32Array(count * 2);
-	const speed = new Float32Array(count * 2);
+	const data = new Float32Array(grains.length * STRIDE);
+	const moving = grains.map((grain) => ({ grain, pushX: 0, pushY: 0, speedX: 0, speedY: 0 }));
 
 	return {
 		data,
 		step: (field, order, pointer, seconds, time) => {
-			for (const [index, grain] of grains.entries()) {
+			const [from, depth] = field.isTall ? [0.28, 0.8] : [0.34, 0.56];
+			for (const [index, state] of moving.entries()) {
+				const { grain } = state;
 				const at = index * STRIDE;
-				const pair = index * 2;
 				const [homeX, homeY] = homeOf(grain, field);
 				// The year arrives in the order it happened, each grain a little on its own.
 				const lead = (grain.day / field.days) * 0.42 + noise(index, 3) * 0.18;
@@ -95,13 +94,10 @@ export const makeGrains = (grains: readonly Grain[]): Grains => {
 				const y =
 					homeY * settled +
 					// Starts under the text, which stays easy to read.
-					(0.28 + noise(index, 2) * 0.8) * field.height * loose +
+					(from + noise(index, 2) * depth) * field.height * loose +
 					Math.cos(time * 0.29 + index * 1.7) * drift;
 
-				let pushX = push[pair] ?? 0;
-				let pushY = push[pair + 1] ?? 0;
-				let speedX = speed[pair] ?? 0;
-				let speedY = speed[pair + 1] ?? 0;
+				let { pushX, pushY, speedX, speedY } = state;
 				let forceX = -STIFFNESS * pushX - DAMPING * speedX;
 				let forceY = -STIFFNESS * pushY - DAMPING * speedY;
 				if (pointer.isIn) {
@@ -118,10 +114,7 @@ export const makeGrains = (grains: readonly Grain[]): Grains => {
 				speedY += forceY * seconds;
 				pushX += speedX * seconds;
 				pushY += speedY * seconds;
-				push[pair] = pushX;
-				push[pair + 1] = pushY;
-				speed[pair] = speedX;
-				speed[pair + 1] = speedY;
+				Object.assign(state, { pushX, pushY, speedX, speedY });
 
 				// White light, until something bends it: then its colour is where it was bent to.
 				const bent = Math.min(1, Math.hypot(pushX, pushY) / 34);

@@ -194,8 +194,8 @@ const styles = stylex.create({
 		justifyContent: "center",
 		marginInline: "var(--aside) calc(-1 * var(--aside))",
 		height: {
-			default: "calc(var(--em) * var(--stage-height) + 3.5rem)",
-			[TIGHT]: "calc(var(--em) * var(--stage-height) + 4.5rem)",
+			default: "calc(var(--unit) * var(--stage-height) + 3.5rem)",
+			[TIGHT]: "calc(var(--unit) * var(--stage-height) + 4.5rem)",
 		},
 	},
 	item: {
@@ -233,7 +233,11 @@ const styles = stylex.create({
 		position: "relative",
 		display: "inline-flex",
 		alignItems: "center",
-		color: { default: color.quiet, ":hover": color.text, ":focus-within": color.text },
+		color: {
+			default: color.quiet,
+			":hover": { default: null, "@media (hover: hover)": color.text },
+			":focus-within": color.text,
+		},
 		transitionProperty: "color",
 		transitionDuration: "160ms",
 		transitionTimingFunction: ease.out,

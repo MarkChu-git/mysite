@@ -14,24 +14,34 @@ const GLASS = { grep: "prism", sort: "reeds", head: "lens" } as const satisfies 
 	keyof StageLayout
 >;
 
+const LINE_HEIGHT = 0.86;
+/** How far the picture goes on below the middle of the glass. */
+const BELOW = 1.01;
+
 const centre = (element: Element, left: number, top: number) => {
 	const box = element.getBoundingClientRect();
 	return { x: box.left + box.width / 2 - left, y: box.top + box.height / 2 - top };
 };
 
+const sizeOf = (element: Element | null): number =>
+	element ? Number.parseFloat(getComputedStyle(element).fontSize) : 1;
+
 /** Reads where the page has put the word and the three commands. */
 const measure = (host: HTMLElement): StageLayout => {
-	const { left, top } = host.getBoundingClientRect();
+	const { left, top, height } = host.getBoundingClientRect();
 	const find = (name: string) => {
 		const element = document.querySelector(`[data-stage="${name}"]`);
 		return element ? centre(element, left, top) : { x: 0, y: 0 };
 	};
-	const word = document.querySelector('[data-stage="word"]');
-	const { x: middle, y } = find("word");
-	const em = word ? Number.parseFloat(getComputedStyle(word).fontSize) : 1;
+	const word = document.querySelector<HTMLElement>('[data-stage="word"]');
+	const em = sizeOf(word);
+	const unit = sizeOf(host);
 	return {
-		word: { x: middle, y },
+		word: find("word"),
 		em,
+		lines: word && word.offsetHeight > em * LINE_HEIGHT * 1.5 ? NAME.split(" ") : [NAME],
+		unit,
+		table: height - unit * BELOW,
 		[GLASS.grep]: find("grep").x,
 		[GLASS.sort]: find("sort").x,
 		[GLASS.head]: find("head").x,
@@ -50,7 +60,6 @@ export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
 			throw new Error("The canvas has left the page");
 		}
 		return createStage(canvas, {
-			word: NAME,
 			family: "'Mona Sans Variable'",
 			layout: () => measure(element),
 			onLost,
@@ -82,7 +91,14 @@ export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
 				</span>
 			</h1>
 			{isStill && (
-				<img alt="" src={`/stage/${picture}.avif`} {...stylex.props(styles.scene, styles.still)} />
+				<picture>
+					<source media="(max-aspect-ratio: 1/1)" srcSet={`/stage/tall/${picture}.avif`} />
+					<img
+						alt=""
+						src={`/stage/${picture}.avif`}
+						{...stylex.props(styles.scene, styles.still)}
+					/>
+				</picture>
 			)}
 			<div ref={host} {...stylex.props(styles.scene, styles.host, !isLive && styles.away)} />
 		</>
@@ -94,23 +110,27 @@ const styles = stylex.create({
 	name: {
 		position: "absolute",
 		left: "50%",
-		top: "calc(var(--em) * var(--word-y))",
+		top: "calc(var(--unit) * var(--word-y))",
 		fontSize: "var(--em)",
 		fontWeight: 620,
-		lineHeight: 0.86,
+		lineHeight: LINE_HEIGHT,
 		letterSpacing: "-0.04em",
 		textAlign: "center",
-		whiteSpace: "nowrap",
+		whiteSpace: { default: "nowrap", "@media (max-aspect-ratio: 1/1)": "normal" },
+		// As narrow as the words allow, which puts each on a line of its own.
+		width: { default: "max-content", "@media (max-aspect-ratio: 1/1)": "min-content" },
 		transform: "translate(-50%, -50%)",
 	},
 	line: { display: "block" },
 	// Ends in darkness above the commands, so that nothing shines behind the text.
 	scene: {
 		position: "absolute",
-		top: "calc(var(--em) * (var(--word-y) - 1.24))",
-		height: "calc(var(--em) * 2.25)",
+		// The size of the text says what a unit is to whoever measures the picture.
+		fontSize: "var(--unit)",
+		top: "calc(var(--unit) * (var(--table-y) - var(--above)))",
+		height: `calc(var(--unit) * (var(--above) + ${BELOW}))`,
 		maskImage:
-			"linear-gradient(to bottom, #000 calc(var(--em) * 1.7), transparent calc(var(--em) * 1.96))",
+			"linear-gradient(to bottom, #000 calc(100% - 0.55em), transparent calc(100% - 0.33em))",
 		pointerEvents: "none",
 	},
 	still: { left: "50%", width: "auto", maxWidth: "none", transform: "translateX(-50%)" },

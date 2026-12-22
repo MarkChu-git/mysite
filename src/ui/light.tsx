@@ -25,7 +25,7 @@ const FIRST_PICK = 532;
 /** Fewer visitors than this are an invitation, not a number to show. */
 const ENOUGH = 10;
 /** The scale under the band, in nanometres. */
-const TICKS = [400, 450, 500, 550, 600, 650] as const;
+const TICKS = [400, 450, 500, 550, 600, 650, 700] as const;
 const NOTHING: Counts = { total: 0, counts: [] };
 
 const across = (nm: number): number => ((nm - NM_MIN) / (NM_MAX - NM_MIN)) * 100;
@@ -174,10 +174,18 @@ const thumb = {
 } as const;
 
 const styles = stylex.create({
-	section: { paddingBlock: "clamp(4rem, 12svh, 8rem)" },
+	section: { paddingBlock: "clamp(3rem, 9svh, 5rem)" },
 	text: { display: "grid", gap: "1rem" },
 	body: { maxWidth: "34rem" },
-	band: { position: "relative", height: HEIGHT, marginBlock: "1.5rem 4.5rem" },
+	// As wide as the text, and half a thumb more at each side.
+	band: {
+		position: "relative",
+		width: "min(100%, 100% - 2 * clamp(1.25rem, 4vw, 4rem) + 2.75rem)",
+		maxWidth: "calc(1280px + 2.75rem)",
+		height: HEIGHT,
+		marginBlock: "2.5rem 4.5rem",
+		marginInline: "auto",
+	},
 	scale: {
 		position: "absolute",
 		top: "100%",
@@ -190,12 +198,13 @@ const styles = stylex.create({
 		top: "1.75rem",
 		fontSize: "0.8125rem",
 		lineHeight: 1,
-		transform: "translateX(-50%)",
+		// The last one ends with the scale.
+		transform: { default: "translateX(-50%)", ":nth-of-type(7)": "translateX(-100%)" },
 	},
 	// Shows that the line can be moved. The slider above it takes the drag, and lends it its focus.
 	knob: {
 		position: "absolute",
-		top: "-0.625rem",
+		top: "-1.25rem",
 		width: "1.25rem",
 		height: "1.25rem",
 		marginInlineStart: "-0.625rem",
@@ -253,11 +262,17 @@ const styles = stylex.create({
 		paddingInline: "1.25rem",
 		borderRadius: 999,
 		color: color.page,
-		backgroundColor: color.text,
+		backgroundColor: {
+			default: color.text,
+			":hover": { default: null, "@media (hover: hover)": "#fff" },
+		},
 		fontWeight: 560,
 		letterSpacing: "-0.01em",
 		opacity: { default: 1, ':is([aria-disabled="true"])': 0.4 },
-		transform: { default: "none", ":active": "scale(0.97)" },
+		transform: {
+			default: "none",
+			":active": { default: "scale(0.97)", ':is([aria-disabled="true"])': "none" },
+		},
 		transitionProperty: "transform, opacity",
 		transitionDuration: "140ms",
 		transitionTimingFunction: ease.out,

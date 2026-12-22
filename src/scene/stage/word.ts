@@ -5,6 +5,8 @@ const MARGIN = 0.9;
 const MAX_WIDTH = 4096;
 /** Height of a capital letter, in ems. */
 const CAPITAL = 0.73;
+/** From one line to the next, in ems. */
+const LINE = 0.86;
 
 export interface Word {
 	readonly texture: ReturnType<typeof texture>;
@@ -44,14 +46,15 @@ const soften = (source: OffscreenCanvas, by: number): Uint8ClampedArray => {
 };
 
 /** Draws the word in the page's own font and keeps it sharp, soft and very soft in one texture. */
-export const makeWord = (gpu: Gpu, text: string, family: string, em: number): Word => {
+export const makeWord = (gpu: Gpu, lines: readonly string[], family: string, em: number): Word => {
 	const measure = context2d(1, 1);
 	const font = (size: number) => `620 ${size}px ${family}`;
 	measure.font = font(100);
 	measure.letterSpacing = "-4px";
 	const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down100 } = measure.measureText("M");
-	const across = measure.measureText(text).width / 100 + MARGIN * 2;
-	const down = CAPITAL + MARGIN * 2;
+	const widths = lines.map((line) => measure.measureText(line).width / 100);
+	const across = Math.max(...widths) + MARGIN * 2;
+	const down = CAPITAL + LINE * (lines.length - 1) + MARGIN * 2;
 	const size = Math.min(em, MAX_WIDTH / across);
 	const width = Math.ceil(across * size);
 	const height = Math.ceil(down * size);
@@ -60,7 +63,10 @@ export const makeWord = (gpu: Gpu, text: string, family: string, em: number): Wo
 	sharp.font = font(size);
 	sharp.letterSpacing = `${-0.04 * size}px`;
 	sharp.fillStyle = "white";
-	sharp.fillText(text, MARGIN * size, (MARGIN + CAPITAL) * size);
+	for (const [index, line] of lines.entries()) {
+		const left = (across - (widths[index] ?? 0)) / 2;
+		sharp.fillText(line, left * size, (MARGIN + CAPITAL + LINE * index) * size);
+	}
 
 	const image = sharp.getImageData(0, 0, width, height);
 	const step = 2 ** Math.round(Math.log2(size / 14));

@@ -99,6 +99,8 @@ export class Api extends HttpApi.make("mysite")
 	.add(spectrum, writing, system)
 	.middleware(HttpApiMiddleware.ProblemDetails)
 	.prefix("/api")
+	// The contract says that nothing else may be sent, so nothing else is taken.
+	.annotate(HttpApi.PayloadParseOptions, { onExcessProperty: "error" })
 	.annotateMerge(
 		OpenApi.annotations({
 			title: "Mark Chu",

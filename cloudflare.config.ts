@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
 			triggers: [triggers.scheduled({ schedule: "17 0 * * *" })],
 			env: {
 				DB: bindings.d1({ name: "mysite", ...(id !== undefined && { id }) }),
-				LIMITER: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
+				LIMITER: bindings.rateLimit({ namespace: "1001", simple: { limit: 60, period: 60 } }),
 			},
 		},
 	};

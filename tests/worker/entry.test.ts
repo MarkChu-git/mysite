@@ -54,9 +54,9 @@ describe("routing", () => {
 		expect((await get("/apix")).headers.get("content-type")).toContain("text/html");
 	});
 
-	it("LIGHT-04 stops the twenty-first request in a minute", async () => {
+	it("LIGHT-04 stops the sixty-first request in a minute", async () => {
 		const statuses: number[] = [];
-		for (let turn = 0; turn < 21; turn += 1) {
+		for (let turn = 0; turn < 61; turn += 1) {
 			const response = await get("/api/spectrum/mine", {
 				method: "PUT",
 				headers: { "content-type": "application/json", "cf-connecting-ip": "192.0.2.50" },
@@ -64,7 +64,7 @@ describe("routing", () => {
 			});
 			statuses.push(response.status);
 		}
-		expect(statuses).toStrictEqual([...Array.from({ length: 20 }, () => 200), 429]);
+		expect(statuses).toStrictEqual([...Array.from({ length: 60 }, () => 200), 429]);
 	});
 
 	it("LIGHT-06 cleans up every day", async () => {

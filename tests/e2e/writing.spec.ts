@@ -19,11 +19,18 @@ test("WRITE-03 without posts the page still leads to the blog", async ({ page })
 	);
 	await open(page);
 	await page.locator("#writing").scrollIntoViewIfNeeded();
-	await expect(page.getByText("The posts did not load.")).toBeVisible();
+	await expect(page.getByText("Everything I write is on the blog.")).toBeVisible();
 	await expect(page.getByRole("link", { name: "All posts" })).toHaveAttribute(
 		"href",
 		"https://me.markchu.work",
 	);
+});
+
+test("WRITE-05 a blog without posts is not shown as an error", async ({ page, api }) => {
+	api.writing = { posts: [] };
+	await open(page);
+	await page.locator("#writing").scrollIntoViewIfNeeded();
+	await expect(page.getByText("Everything I write is on the blog.")).toBeVisible();
 });
 
 test("the real API and its database answer the page", async ({ request }) => {

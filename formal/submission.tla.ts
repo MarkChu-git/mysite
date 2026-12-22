@@ -17,13 +17,13 @@ type Nm = 500 | 510;
 
 let page: Submission = firstSubmission(500);
 /** The request on its way, and the answer on its way back. */
-let request: Nm | undefined;
-let answer: Nm | undefined;
+let request: Nm | undefined = undefined;
+let answer: Nm | undefined = undefined;
 /** A request that the page no longer waits for. */
-let late: Nm | undefined;
+let late: Nm | undefined = undefined;
 let wasLate = false;
 /** What the server keeps for this visitor today, everything it ever kept, and how often it counted. */
-let stored: Nm | undefined;
+let stored: Nm | undefined = undefined;
 let ever: readonly Nm[] = [];
 let total: 0 | 1 | 2 = 0;
 let picks: 0 | 1 | 2 = 0;
