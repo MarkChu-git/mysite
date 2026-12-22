@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 
-import { FIRST, isMoving, isWanted, next, showsStill, type CanvasEvent } from "./lifecycle.ts";
+import { FIRST, isMoving, isWanted, next, type CanvasEvent } from "./lifecycle.ts";
 
 export interface Renderer {
 	readonly play: () => void;
@@ -8,6 +8,13 @@ export interface Renderer {
 	/** Draws the picture once, at rest. */
 	readonly still: () => void;
 	readonly dispose: () => void;
+}
+
+export interface Running<R extends Renderer> {
+	readonly isLive: boolean;
+	/** Graphics do not work here, so a still picture has to do. */
+	readonly isStill: boolean;
+	readonly renderer: RefObject<R | null>;
 }
 
 interface Options<R extends Renderer> {
@@ -38,14 +45,19 @@ const whenIdle = (run: () => void): (() => void) => {
 export const useCanvas = <R extends Renderer>(
 	host: RefObject<HTMLElement | null>,
 	{ start }: Options<R>,
-): { readonly isLive: boolean; readonly renderer: RefObject<R | null> } => {
+): Running<R> => {
 	const [isLive, setIsLive] = useState(false);
+	const [isStill, setIsStill] = useState(false);
 	const renderer = useRef<R>(null);
 	const begin = useEffectEvent(start);
 
 	useEffect(() => {
 		const element = host.current;
-		if (!element || !("gpu" in navigator)) {
+		if (!element) {
+			return undefined;
+		}
+		if (!("gpu" in navigator)) {
+			setIsStill(true);
 			return undefined;
 		}
 		let machine = FIRST;
@@ -62,14 +74,15 @@ export const useCanvas = <R extends Renderer>(
 
 		const send = (event: CanvasEvent) => {
 			machine = next(machine, event);
-			setIsLive(!showsStill(machine));
+			setIsLive(machine.phase === "live");
+			setIsStill(machine.phase === "failed");
 			if (!isWanted(machine)) {
 				release();
 			} else if (isMoving(machine)) {
 				renderer.current?.play();
 			} else {
 				renderer.current?.pause();
-				if (machine.calm && machine.phase === "live") {
+				if (machine.calm && machine.onScreen) {
 					renderer.current?.still();
 				}
 			}
@@ -126,5 +139,5 @@ export const useCanvas = <R extends Renderer>(
 		};
 	}, [host]);
 
-	return { isLive, renderer };
+	return { isLive, isStill, renderer };
 };

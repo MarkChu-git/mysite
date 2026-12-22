@@ -28,14 +28,25 @@ const measure = (host: HTMLElement): StageLayout => {
 		const element = document.querySelector(`[data-stage="${name}"]`);
 		return element ? centre(element, left, top) : { x: 0, y: 0 };
 	};
-	const word = document.querySelector<HTMLElement>('[data-stage="word"]');
-	const { x, y } = find("word");
+	const word = document.querySelector('[data-stage="word"]');
+	const { x: middle, y } = find("word");
+	const em = word ? Number.parseFloat(getComputedStyle(word).fontSize) : 1;
+	const isTall = matchMedia(TALL).matches;
+	const place = (command: Command) => {
+		const { x } = find(command);
+		// With the word on two lines, the middle glass stands on the lower one and its neighbours on
+		// the upper one, so that some of each name is always clear.
+		const side = Math.min(1, Math.abs(x - middle) / (em * 0.78));
+		return { x, y: isTall ? y + (0.5 - side) * em * 0.8 : y };
+	};
 	return {
-		word: { x, y },
-		em: word ? Number.parseFloat(getComputedStyle(word).fontSize) : 1,
-		[GLASS.grep]: { x: find("grep").x, y },
-		[GLASS.sort]: { x: find("sort").x, y },
-		[GLASS.head]: { x: find("head").x, y },
+		word: { x: middle, y },
+		em,
+		floor: isTall ? 1.06 : 0.6,
+		size: isTall ? 0.5 : 0.62,
+		[GLASS.grep]: place("grep"),
+		[GLASS.sort]: place("sort"),
+		[GLASS.head]: place("head"),
 	};
 };
 
@@ -57,7 +68,7 @@ export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
 			onLost,
 		});
 	}, []);
-	const { isLive, renderer } = useCanvas<StageRenderer>(host, { start });
+	const { isLive, isStill, renderer } = useCanvas<StageRenderer>(host, { start });
 
 	useEffect(() => {
 		const onPointer = ({ clientX, clientY }: PointerEvent) => {
@@ -77,15 +88,12 @@ export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
 					{NAME}
 				</span>
 			</h1>
-			<picture>
-				<source media={TALL} srcSet={`/stage/${picture}-tall.avif`} />
-				<img
-					alt=""
-					src={`/stage/${picture}-wide.avif`}
-					fetchPriority="high"
-					{...stylex.props(styles.still, isLive && styles.away)}
-				/>
-			</picture>
+			{isStill && (
+				<picture>
+					<source media={TALL} srcSet={`/stage/${picture}-tall.avif`} />
+					<img alt="" src={`/stage/${picture}-wide.avif`} {...stylex.props(styles.still)} />
+				</picture>
+			)}
 			<div ref={host} {...stylex.props(styles.host, !isLive && styles.away)} />
 		</>
 	);
@@ -96,7 +104,7 @@ const styles = stylex.create({
 	name: {
 		position: "absolute",
 		left: "50%",
-		top: "calc(var(--em) * 0.82)",
+		top: "calc(var(--em) * var(--word-y))",
 		fontSize: "var(--em)",
 		fontWeight: 620,
 		lineHeight: 0.86,
@@ -112,7 +120,7 @@ const styles = stylex.create({
 		left: "50%",
 		top: "calc(var(--em) * -0.42)",
 		width: "auto",
-		height: "calc(var(--em) * 2.25)",
+		height: "calc(var(--em) * (var(--stage-height) + 0.75))",
 		maxWidth: "none",
 		transform: "translateX(-50%)",
 		pointerEvents: "none",
@@ -121,7 +129,7 @@ const styles = stylex.create({
 		position: "absolute",
 		insetInline: "calc(50% - 50vw)",
 		top: "calc(var(--em) * -0.42)",
-		height: "calc(var(--em) * 2.25)",
+		height: "calc(var(--em) * (var(--stage-height) + 0.75))",
 		backgroundColor: color.page,
 		transitionProperty: "opacity",
 		transitionDuration: "900ms",

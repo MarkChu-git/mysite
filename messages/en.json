@@ -3,7 +3,7 @@
 	"page_title": "Mark Chu",
 	"page_description": "Mark Chu builds tools for agents, and for the people who work with them.",
 	"skip_to_content": "Skip to content",
-	"intro": "I build tools for agents, and for the people who work with them.",
+	"intro": "I'm Mark Chu. I build tools for agents, and for the people who work with them.",
 	"intro_place": "Computer science, finance and product at Monash University.",
 	"nav_label": "Main",
 	"nav_writing": "Writing",
@@ -68,7 +68,7 @@
 	"light_busy": "That was a lot of light at once. Wait a minute and try again.",
 	"contact_title": "Say hello.",
 	"contact_links": "Elsewhere",
-	"made": "The light on this page is traced in your browser, one ray at a time.",
+	"made": "The light on this page is traced one ray at a time.",
 	"missing_title": "Nothing here but the dark.",
 	"missing_home": "Back to the light",
 	"writing_loading": "Fetching the latest posts"

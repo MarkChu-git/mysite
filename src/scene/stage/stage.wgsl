@@ -15,12 +15,15 @@ struct Stage {
   origin: vec2f,
   unit: f32,
   frame: f32,
-  dispersion: f32,
-  // 0 while the light is off, 1 when it is on.
+  // How far below the middle of the word the floor is.
+  floor_y: f32,
+  // 0 while only the word itself is bright, 1 when its light fills the room.
   light: f32,
   camera: vec2f,
   // Half the size of the word's texture, in ems on the wall.
   word: vec2f,
+  // The middle of the word on the wall.
+  word_at: vec2f,
   // x, y, turn about the vertical axis, and scale of each glass: prism, reeds, lens.
   prism: vec4f,
   reeds: vec4f,
@@ -34,7 +37,6 @@ struct Stage {
 
 const CAMERA_Z: f32 = 7.0;
 const WALL_Z: f32 = -1.25;
-const FLOOR_Y: f32 = -0.60;
 const EPSILON: f32 = 0.0006;
 const SAMPLES: i32 = 14;
 const PRISM: i32 = 0;
@@ -118,7 +120,8 @@ fn march(kind: i32, origin: vec3f, direction: vec3f, side: f32, start: f32, limi
 }
 
 fn read_word(at: vec2f, blur: f32) -> f32 {
-  let uv = vec2f(at.x, -at.y) / (stage.word * 2.0) + 0.5;
+  let from_middle = at - stage.word_at;
+  let uv = vec2f(from_middle.x, -from_middle.y) / (stage.word * 2.0) + 0.5;
   let inside = step(abs(uv.x - 0.5), 0.5) * step(abs(uv.y - 0.5), 0.5);
   let level = textureSampleLevel(word_texture, word_sampler, uv, 0.0).rgb * inside;
   let soft = mix(level.r, level.g, saturate(blur * 2.0));
@@ -175,7 +178,7 @@ fn weights(t: f32) -> vec3f {
 }
 
 fn wall_light(at: vec2f, blur: f32) -> f32 {
-  return read_word(at, blur) * 1.35 + read_word(at, 1.0) * 0.035;
+  return read_word(at, blur) * 1.35 + read_word(at, 1.0) * 0.035 * stage.light;
 }
 
 fn random(seed: vec2f) -> vec2f {
@@ -218,7 +221,7 @@ fn look_through(kind: i32, origin: vec3f, direction: vec3f) -> Look {
   let facing = saturate(-dot(ray, normal));
   let reflected = studio(to_world(glass, reflect(ray, normal)));
 
-  let spread = 0.055 * stage.dispersion;
+  let spread = 0.055;
   let red = trace(glass, from_here, ray, hit, 1.47 - spread * 0.5);
   let violet = trace(glass, from_here, ray, hit, 1.47 + spread);
   var through = vec3f(0.0);
@@ -263,7 +266,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
 
   let seen = see(origin, direction, 0.0);
   var color = seen.color;
-  let to_floor = (FLOOR_Y - origin.y) / min(direction.y, -0.001);
+  let to_floor = (stage.floor_y - origin.y) / min(direction.y, -0.001);
   let floor_point = origin + direction * to_floor;
   if (floor_point.z > WALL_Z && direction.y < 0.0) {
     // A dark, polished floor. It scatters what it mirrors, more so further from the wall.
@@ -275,7 +278,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
     let floor_color = mirrored * (0.16 + fresnel(-direction.y)) * exp(-from_wall * 0.34)
       + glow * 0.045 * exp(-from_wall * 1.2);
     // Glass that stands in front of the floor hides it.
-    color = mix(floor_color, color, seen.coverage);
+    color = mix(floor_color * stage.light, color, seen.coverage);
   }
-  return vec4f(color * stage.light, 1.0);
+  return vec4f(color, 1.0);
 }

@@ -50,6 +50,8 @@
 		--em: min(20vw, 30svh);
 		--slot: calc(var(--em) * 1.2);
 		--stage-height: 1.5;
+		/* How far down the middle of the name is. */
+		--word-y: 0.82;
 		color-scheme: dark;
 		background: #080808;
 		-webkit-text-size-adjust: 100%;
@@ -59,6 +61,8 @@
 		:root {
 			--em: min(41vw, 24svh);
 			--slot: calc(var(--em) * 0.78);
+			--stage-height: 2.35;
+			--word-y: 1.04;
 		}
 	}
 

@@ -11,6 +11,8 @@ export interface Word {
 	readonly texture: ReturnType<typeof texture>;
 	/** Half the size of the texture, in ems. */
 	readonly half: readonly [number, number];
+	/** How far the middle of the capitals is below the middle of the line on the page, in ems. */
+	readonly drop: number;
 }
 
 const context2d = (width: number, height: number): OffscreenCanvasRenderingContext2D => {
@@ -21,20 +23,25 @@ const context2d = (width: number, height: number): OffscreenCanvasRenderingConte
 	return context;
 };
 
-/** Shrinks and grows a picture, which blurs it evenly in every browser. */
+/** Halves a picture again and again and then doubles it back, which blurs it evenly everywhere. */
 const soften = (source: OffscreenCanvas, by: number): Uint8ClampedArray => {
 	const { width, height } = source;
+	const draw = (from: OffscreenCanvas, factor: number): OffscreenCanvas => {
+		const context = context2d(Math.ceil(width / factor), Math.ceil(height / factor));
+		context.imageSmoothingQuality = "high";
+		context.drawImage(from, 0, 0, context.canvas.width, context.canvas.height);
+		return context.canvas;
+	};
 	let current = source;
 	for (let factor = 2; factor <= by; factor *= 2) {
-		const small = context2d(Math.ceil(width / factor), Math.ceil(height / factor));
-		small.imageSmoothingQuality = "high";
-		small.drawImage(current, 0, 0, small.canvas.width, small.canvas.height);
-		current = small.canvas;
+		current = draw(current, factor);
 	}
-	const large = context2d(width, height);
-	large.imageSmoothingQuality = "high";
-	large.drawImage(current, 0, 0, width, height);
-	return large.getImageData(0, 0, width, height).data;
+	for (let factor = by / 2; factor >= 1; factor /= 2) {
+		current = draw(current, factor);
+	}
+	const context = context2d(width, height);
+	context.drawImage(current, 0, 0);
+	return context.getImageData(0, 0, width, height).data;
 };
 
 /** Draws the word in the page's own font and keeps it sharp, soft and very soft in one texture. */
@@ -43,6 +50,7 @@ export const makeWord = (gpu: Gpu, lines: readonly string[], family: string, em:
 	const font = (size: number) => `620 ${size}px ${family}`;
 	measure.font = font(100);
 	measure.letterSpacing = "-4px";
+	const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down100 } = measure.measureText("M");
 	const widths = lines.map((line) => measure.measureText(line).width / 100);
 	const wide = Math.max(...widths);
 	const across = wide + MARGIN * 2;
@@ -57,7 +65,7 @@ export const makeWord = (gpu: Gpu, lines: readonly string[], family: string, em:
 	sharp.fillStyle = "white";
 	for (const [index, line] of lines.entries()) {
 		const indent = (wide - (widths[index] ?? 0)) / 2;
-		sharp.fillText(line, (MARGIN + indent + 0.02) * size, (MARGIN + CAPITAL + LEADING * index) * size);
+		sharp.fillText(line, (MARGIN + indent) * size, (MARGIN + CAPITAL + LEADING * index) * size);
 	}
 
 	const image = sharp.getImageData(0, 0, width, height);
@@ -84,5 +92,5 @@ export const makeWord = (gpu: Gpu, lines: readonly string[], family: string, em:
 		{ bytesPerRow: width * 4 },
 		[width, height],
 	);
-	return { texture: drawn, half: [across / 2, down / 2] };
+	return { texture: drawn, half: [across / 2, down / 2], drop: (up - down100) / 200 - CAPITAL / 2 };
 };

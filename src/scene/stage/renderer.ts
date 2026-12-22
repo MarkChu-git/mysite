@@ -1,7 +1,6 @@
 import {
 	clock,
 	effect,
-	frame,
 	frameLoop,
 	init,
 	sampler,
@@ -34,6 +33,10 @@ export interface StageLayout {
 	readonly word: Place;
 	/** Font size of the word in CSS pixels, as it appears. */
 	readonly em: number;
+	/** How far below the middle of the word the floor is, in ems. */
+	readonly floor: number;
+	/** Size of the glass. */
+	readonly size: number;
 }
 
 export interface StageOptions {
@@ -52,10 +55,14 @@ const HDR = "rgba16float" as const;
 const GLOW = 0.42;
 /** The wall is further away than the glass, so the word is made larger to appear at its size. */
 const WALL_SCALE = (7 + 1.25) / 7;
-const LIGHT_MS = 1400;
+const CAMERA_Y = 0.16;
+const LIGHT_SECONDS = 1.6;
+/** The glass comes in from the right, one piece after another, and bends the word on its way. */
+const ENTER_SECONDS = 2.6;
+const ENTER_STAGGER = 0.16;
 /** How much of each new frame is shown while things move. The rest comes from the frames before. */
 const MOVING_SHARE = 0.16;
-const STILL_FRAMES = 10;
+const STILL_FRAMES = 24;
 
 const approach = (from: number, to: number, seconds: number, rate: number): number =>
 	from + (to - from) * (1 - Math.exp(-rate * seconds));
@@ -71,7 +78,7 @@ const halton = (index: number, base: number): number => {
 	return result;
 };
 
-const easeOut = (t: number): number => 1 - (1 - Math.min(1, t)) ** 3;
+const easeOut = (t: number): number => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
 
 export const createStage = async (
 	canvas: HTMLCanvasElement,
@@ -87,6 +94,8 @@ export const createStage = async (
 			extract: effect(gpu, extractShader, { label: "stage-extract" }),
 			across: effect(gpu, blurShader, { label: "stage-blur-x" }),
 			down: effect(gpu, blurShader, { label: "stage-blur-y" }),
+			acrossWide: effect(gpu, blurShader, { label: "stage-blur-x-wide" }),
+			downWide: effect(gpu, blurShader, { label: "stage-blur-y-wide" }),
 			settle: effect(gpu, settleShader, { label: "stage-settle" }),
 			present: effect(gpu, presentShader, { label: "stage-present" }),
 		};
@@ -100,7 +109,8 @@ export const createStage = async (
 		let word: Word | undefined;
 		let wordEm = 0;
 		let loop: FrameLoopHandle | undefined;
-		let light = 0;
+		/** Seconds since the light went on. */
+		let age = 0;
 		let count = 0;
 		let pointer = { x: 0, y: 0 };
 		let camera = { x: 0, y: 0 };
@@ -116,16 +126,22 @@ export const createStage = async (
 			const small: [number, number] = [Math.ceil(size[0] / 4), Math.ceil(size[1] / 4)];
 			glowA.resize(small);
 			glowB.resize(small);
-			passes.across.set({
-				params: { direction: [glowA.texelSize[0] * 1.6, 0], padding: [0, 0] },
-				source: glowA,
-				linear_sampler: linear,
-			});
-			passes.down.set({
-				params: { direction: [0, glowB.texelSize[1] * 1.6], padding: [0, 0] },
-				source: glowB,
-				linear_sampler: linear,
-			});
+			const blurs = [
+				[passes.across, passes.down, 1],
+				[passes.acrossWide, passes.downWide, 2.4],
+			] as const;
+			for (const [across, down, reach] of blurs) {
+				across.set({
+					params: { direction: [glowA.texelSize[0] * reach, 0], padding: [0, 0] },
+					source: glowA,
+					linear_sampler: linear,
+				});
+				down.set({
+					params: { direction: [0, glowB.texelSize[1] * reach], padding: [0, 0] },
+					source: glowB,
+					linear_sampler: linear,
+				});
+			}
 			count = 0;
 		};
 
@@ -143,7 +159,7 @@ export const createStage = async (
 				linear_sampler: linear,
 			});
 			passes.present.set({
-				params: { glow: GLOW, seed: count % 61, padding: [0, 0] },
+				params: { glow: GLOW * easeOut(age / LIGHT_SECONDS), seed: count % 61, padding: [0, 0] },
 				scene_texture: next,
 				glow_texture: glowA,
 				linear_sampler: linear,
@@ -160,12 +176,16 @@ export const createStage = async (
 				wordEm = em;
 				passes.stage.set({ word_texture: word.texture, word_sampler: linear });
 			}
-			const place = ({ x, y }: Place, turn: number, size: number) => [
-				(x - layout.word.x) / layout.em,
-				(layout.word.y - y) / layout.em,
-				turn,
-				size,
-			];
+			const start = output.size[0] / em + 1;
+			const place = ({ x, y }: Place, turn: number, index: number) => {
+				const away = 1 - easeOut((age - 0.25 - index * ENTER_STAGGER) / ENTER_SECONDS);
+				return [
+					(x - layout.word.x) / layout.em + away * start,
+					(layout.word.y - y) / layout.em,
+					turn + away * 2.4,
+					layout.size,
+				];
+			};
 			passes.stage.set({
 				stage: {
 					size: scene.size,
@@ -173,13 +193,15 @@ export const createStage = async (
 					unit: layout.em * ratio,
 					shift: [halton(count, 2) - 0.5, halton(count, 3) - 0.5],
 					frame: count % 1024,
-					dispersion: 1,
-					light,
-					camera: [camera.x * 0.9, 0.16 + camera.y * 0.35],
+					floor_y: -layout.floor,
+					light: easeOut(age / LIGHT_SECONDS),
+					camera: [camera.x * 0.9, CAMERA_Y + camera.y * 0.35],
 					word: [word.half[0] * WALL_SCALE, word.half[1] * WALL_SCALE],
-					prism: place(layout.prism, 0.3 + Math.sin(seconds * 0.31) * 0.14 + camera.x * 0.5, 0.66),
-					reeds: place(layout.reeds, -0.1 + Math.sin(seconds * 0.23 + 1) * 0.07 - camera.x * 0.25, 0.66),
-					lens: place(layout.lens, 0, 0.66),
+					// Seen from the resting camera, the word is exactly where the page has its title.
+					word_at: [0, -word.drop * WALL_SCALE - CAMERA_Y * (WALL_SCALE - 1)],
+					prism: place(layout.prism, 0.3 + Math.sin(seconds * 0.31) * 0.14 + camera.x * 0.5, 0),
+					reeds: place(layout.reeds, -0.1 + Math.sin(seconds * 0.23 + 1) * 0.07 - camera.x * 0.25, 1),
+					lens: place(layout.lens, 0, 2),
 				},
 			});
 		};
@@ -192,6 +214,8 @@ export const createStage = async (
 			current.pass(glowA, passes.extract);
 			current.pass(glowB, passes.across);
 			current.pass(glowA, passes.down);
+			current.pass(glowB, passes.acrossWide);
+			current.pass(glowA, passes.downWide);
 			current.pass(output, passes.present);
 			[kept, next] = [next, kept];
 			count += 1;
@@ -207,16 +231,16 @@ export const createStage = async (
 			passes.extract.compile(glowA),
 			passes.across.compile(glowB),
 			passes.down.compile(glowA),
+			passes.acrossWide.compile(glowB),
+			passes.downWide.compile(glowA),
 			passes.present.compile({ colors: [output.format] }),
 		]);
 
-		let started: number | undefined;
 		return {
 			play: () => {
 				loop ??= frameLoop(gpu, (current) => {
 					const delta = Math.min(time.deltaTime, 0.05);
-					started ??= time.time;
-					light = easeOut(((time.time - started) * 1000) / LIGHT_MS);
+					age += delta;
 					camera = {
 						x: approach(camera.x, pointer.x, delta, 3.2),
 						y: approach(camera.y, pointer.y, delta, 3.2),
@@ -236,11 +260,17 @@ export const createStage = async (
 				loop = undefined;
 			},
 			still: () => {
-				light = 1;
+				loop?.stop();
+				age = Number.POSITIVE_INFINITY;
 				count = 0;
-				for (let index = 0; index < STILL_FRAMES; index += 1) {
-					frame(gpu, (current) => draw(current, 0, 0));
-				}
+				// Smooths the edges over a few frames, and then rests.
+				loop = frameLoop(gpu, (current) => {
+					draw(current, 0, 0);
+					if (count >= STILL_FRAMES) {
+						loop?.stop();
+						loop = undefined;
+					}
+				});
 			},
 			point: (x, y) => {
 				pointer = { x, y };

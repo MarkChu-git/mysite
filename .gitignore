@@ -15,3 +15,5 @@ blob-report/
 src/paraglide/
 *.tsbuildinfo
 .DS_Store
+project.inlang/cache/
+.tear-failures/
