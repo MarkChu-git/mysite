@@ -1,0 +1,40 @@
+# The default rules for secrets, and three of our own for things that are private rather than secret.
+title = "homepage"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "phone-number"
+description = "A phone number"
+regex = '''(?:\+\d{2}[ -]?(?:\(0\))?|\b0)4\d{2}[ -]?\d{3}[ -]?\d{3}\b|(?:\+86[ -]?)?\b1[3-9]\d[ -]?\d{4}[ -]?\d{4}\b'''
+
+[[rules]]
+id = "other-email"
+description = "An email address other than the public one"
+regex = '''\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.(?:com|work|edu|au|cn|net|org|dev|io|me)\b'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = [
+	'''^markchu2022@gmail\.com$''',
+	'''^noreply@anthropic\.com$''',
+	'''@example\.(?:com|org)$''',
+	'''^git@github\.com$''',
+]
+
+[[rules]]
+id = "home-directory"
+description = "A path on somebody's computer"
+regex = '''/(?:Users|home)/[a-z][\w.-]+/'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''^/home/(?:runner|user)/$''']
+
+[[allowlists]]
+description = "Checksums in the lockfile, and faults that the tests plant on purpose"
+paths = ['''^bun\.lock$''', '''^tests/gates/''']
+
+[[allowlists]]
+description = "Pipelines in addresses, which look random to a scanner"
+regexTarget = "match"
+regexes = ['''(?:grep|sort|head)\.[a-z0-9]+-(?:grep|sort|head)\.''']

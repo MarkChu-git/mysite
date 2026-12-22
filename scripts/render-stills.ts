@@ -22,13 +22,11 @@ const ORDERS = [
 /** Only the picture: the page around it is hidden, and the picture fills the window. */
 const ONLY_PICTURE = `
 	header, footer, main > :not(:first-child), main > :first-child > :not(div) { visibility: hidden !important; }
-	main > :first-child > ol { opacity: 0; }
+	main ol, main > :first-child > div:last-child { opacity: 0; }
 `;
 
-const SHAPES = {
-	wide: { width: 1890, height: 900, em: 270, tall: 2.25, scale: 1 },
-	tall: { width: 860, height: 900, em: 216, tall: 3.1, scale: 1.5 },
-} as const;
+/** The window, the size of the name in it, and how tall the picture is in that size. */
+const SHAPE = { width: 1890, height: 900, em: 270, tall: 2.25, scale: 1 } as const;
 
 const browser = await chromium.launch({
 	...(process.env["CHROMIUM_PATH"] !== undefined && {
@@ -68,32 +66,30 @@ const photograph = async (
 };
 
 const only = process.argv[3];
-for (const [name, shape] of Object.entries(SHAPES)) {
-	for (const order of ORDERS) {
-		const file = `${order.join("-")}-${name}`;
-		if (only !== undefined && !file.includes(only)) {
-			continue;
-		}
-		const { picture, top } = await photograph(order, shape);
-		await sharp(picture)
-			.extract({
-				left: 0,
-				top: Math.round(Math.max(0, top) * shape.scale),
-				width: shape.width * shape.scale,
-				height: Math.round((shape.em * shape.tall + Math.min(0, top)) * shape.scale),
-			})
-			.extend({ top: Math.round(Math.max(0, -top) * shape.scale), background: "#080808" })
-			.avif({ quality: 58, effort: 6 })
-			.toFile(`public/stage/${file}.avif`);
-		console.log(file);
+for (const order of ORDERS) {
+	const file = order.join("-");
+	if (only !== undefined && !file.includes(only)) {
+		continue;
 	}
+	const { picture, top } = await photograph(order, SHAPE);
+	await sharp(picture)
+		.extract({
+			left: 0,
+			top: Math.round(Math.max(0, top)),
+			width: SHAPE.width,
+			height: Math.round(SHAPE.em * SHAPE.tall + Math.min(0, top)),
+		})
+		.extend({ top: Math.round(Math.max(0, -top)), background: "#080808" })
+		.avif({ quality: 58, effort: 6 })
+		.toFile(`public/stage/${file}.avif`);
+	console.log(file);
 }
 
 if (only === undefined || only === "share") {
 	const { picture } = await photograph(
 		ORDERS[0],
 		{ width: 1200, height: 630, scale: 1 },
-		":root { --em: 236px !important; } header { height: 5.5rem !important; }",
+		":root { --em: 250px !important; } header { height: 5.5rem !important; }",
 	);
 	await sharp(picture).jpeg({ quality: 88, mozjpeg: true }).toFile("public/share.jpg");
 	console.log("share");

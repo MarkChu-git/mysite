@@ -1,21 +1,25 @@
 import * as stylex from "@stylexjs/stylex";
 import { useScroll } from "motion/react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
-import { layout, summarise, type Grain } from "#/domain/contributions.ts";
+import { layout, monthStarts, summarise, type Grain } from "#/domain/contributions.ts";
 import { m } from "#/paraglide/messages.js";
 import type { Field } from "#/scene/grains/motion.ts";
 import type { GrainsRenderer } from "#/scene/grains/renderer.ts";
 import { useCanvas } from "#/scene/use-canvas.ts";
 import data from "#data/contributions.json";
 
-import { formatDay, formatMonth, formatNumber } from "./format.ts";
+import { formatDay, formatMonthName, formatNumber } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 const TALL = "(max-aspect-ratio: 1/1)";
 const GRAINS = layout(data.days);
 const SUMMARY = summarise(data);
+/** Every other month is enough to find one's way, and leaves room on a phone. */
+const MONTHS = monthStarts(data).filter((_, index) => index % 2 === 0);
+const along = (day: number): CSSProperties =>
+	({ "--at": `${((day + 0.5) / data.days.length) * 100}%` }) as CSSProperties;
 const REACH = Math.max(...GRAINS.map(({ offset }) => Math.abs(offset)));
 
 /** Every grain as a dot in one path, for visitors without WebGPU and before it starts. */
@@ -63,6 +67,14 @@ export const Year = () => {
 	);
 	const { isLive, isStill, renderer } = useCanvas<GrainsRenderer>(host, { start });
 
+	// Without the grains there is nothing to scroll through, so the section gets shorter. Not under the
+	// eyes of someone who is already reading it, though.
+	const [isShort, setIsShort] = useState(false);
+	useEffect(() => {
+		const top = section.current?.getBoundingClientRect().top ?? 0;
+		setIsShort(isStill && top >= innerHeight);
+	}, [isStill]);
+
 	useEffect(() => {
 		const element = section.current;
 		const onMove = ({ clientX, clientY }: PointerEvent) => {
@@ -85,7 +97,7 @@ export const Year = () => {
 	}, [renderer]);
 
 	return (
-		<section ref={section} {...stylex.props(styles.section, isStill && styles.short)}>
+		<section ref={section} {...stylex.props(styles.section, isShort && styles.short)}>
 			<div {...stylex.props(styles.screen)}>
 				<div ref={host} {...stylex.props(styles.host, !isLive && styles.away)} />
 				<div {...stylex.props(page.column, styles.text)}>
@@ -94,19 +106,19 @@ export const Year = () => {
 					</h2>
 					<p {...stylex.props(type.lead, type.quiet)}>
 						{m.grains_detail({
-							active: SUMMARY.activeDays,
 							date: formatDay(SUMMARY.busiest.date),
 							count: SUMMARY.busiest.count,
 						})}
 					</p>
-					<p {...stylex.props(type.small, type.quiet)}>
-						{m.grains_source({ from: formatDay(SUMMARY.from), to: formatDay(SUMMARY.to) })}
+					<p {...stylex.props(type.small, type.quiet, styles.source)}>
+						{m.grains_source({
+							active: SUMMARY.activeDays,
+							from: formatDay(SUMMARY.from),
+							to: formatDay(SUMMARY.to),
+						})}
 					</p>
 				</div>
 				<div aria-hidden="true" {...stylex.props(styles.time)}>
-					<span {...stylex.props(type.small, type.quiet, type.numbers, styles.start)}>
-						{formatMonth(SUMMARY.from)}
-					</span>
 					<div ref={box} {...stylex.props(styles.box)}>
 						<svg
 							viewBox={`0 0 ${data.days.length - 1} ${ACROSS}`}
@@ -123,9 +135,13 @@ export const Year = () => {
 							<path d={TALL_PATH} {...stylex.props(styles.dots)} />
 						</svg>
 					</div>
-					<span {...stylex.props(type.small, type.quiet, type.numbers, styles.end)}>
-						{formatMonth(SUMMARY.to)}
-					</span>
+					<div {...stylex.props(styles.axis)}>
+						{MONTHS.map(({ date, day }) => (
+							<span key={date} {...stylex.props(type.quiet, styles.month)} style={along(day)}>
+								{formatMonthName(date)}
+							</span>
+						))}
+					</div>
 				</div>
 			</div>
 		</section>
@@ -153,6 +169,9 @@ const styles = stylex.create({
 	host: {
 		position: "absolute",
 		inset: 0,
+		// Loose grains keep clear of the text.
+		maskImage:
+			"linear-gradient(to bottom, transparent calc(clamp(3.5rem, 11svh, 7rem) + 11rem), #000 calc(clamp(3.5rem, 11svh, 7rem) + 15rem))",
 		transitionProperty: "opacity",
 		transitionDuration: "600ms",
 		transitionTimingFunction: ease.out,
@@ -166,14 +185,12 @@ const styles = stylex.create({
 		pointerEvents: "none",
 	},
 	title: { maxWidth: "15em" },
+	source: { marginBlockStart: "-0.625rem" },
 	// Time runs to the right, and down the screen where there is more room that way.
 	time: {
 		display: "grid",
-		gridTemplateAreas: {
-			default: '"year year" "start end"',
-			[TALL_MEDIA]: '"start" "year" "end"',
-		},
-		gridTemplateRows: { default: "minmax(0, 1fr) auto", [TALL_MEDIA]: "auto minmax(0, 1fr) auto" },
+		gridTemplateColumns: { default: "minmax(0, 1fr)", [TALL_MEDIA]: "minmax(0, 1fr) 2.5rem" },
+		gridTemplateRows: { default: "minmax(0, 1fr) 1.5rem", [TALL_MEDIA]: "minmax(0, 1fr)" },
 		gap: "1rem",
 		flexGrow: 1,
 		minHeight: 0,
@@ -182,9 +199,17 @@ const styles = stylex.create({
 		marginInline: "auto",
 		paddingBlock: "2.5rem 2rem",
 	},
-	start: { gridArea: "start" },
-	end: { gridArea: "end", justifySelf: { default: "end", [TALL_MEDIA]: "start" } },
-	box: { gridArea: "year", position: "relative", minWidth: 0, minHeight: 0 },
+	box: { position: "relative", minWidth: 0, minHeight: 0 },
+	axis: { position: "relative" },
+	month: {
+		position: "absolute",
+		fontSize: "0.8125rem",
+		lineHeight: 1,
+		left: { default: "var(--at)", [TALL_MEDIA]: "auto" },
+		right: { default: "auto", [TALL_MEDIA]: 0 },
+		top: { default: 0, [TALL_MEDIA]: "var(--at)" },
+		transform: { default: "translateX(-50%)", [TALL_MEDIA]: "translateY(-50%)" },
+	},
 	still: { position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" },
 	wide: { display: { default: "block", [TALL_MEDIA]: "none" } },
 	tall: { display: { default: "none", [TALL_MEDIA]: "block" } },

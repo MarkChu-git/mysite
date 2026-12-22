@@ -33,6 +33,9 @@ const SORT_NAMES: Readonly<Record<SortKey, () => string>> = {
 
 const COUNTS = Array.from({ length: HEAD_MAX - HEAD_MIN + 1 }, (_, index) => index + HEAD_MIN);
 
+/** Where the output of one command becomes the input of the next, in places from the middle. */
+const PIPES = [-0.5, 0.5] as const;
+
 interface ChoiceProps<T extends string | number> {
 	readonly label: string;
 	readonly value: T;
@@ -117,10 +120,20 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 	};
 
 	return (
-		<>
+		<div {...stylex.props(styles.stage)}>
 			<p id={helpId} hidden>
 				{m.commands_help()}
 			</p>
+			{PIPES.map((place) => (
+				<span
+					key={place}
+					aria-hidden="true"
+					{...stylex.props(styles.pipe)}
+					style={{ left: `calc(50% + var(--aside) + var(--slot) * ${place})` }}
+				>
+					|
+				</span>
+			))}
 			<Reorder.Group
 				as="ol"
 				axis="x"
@@ -157,7 +170,7 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 					</Reorder.Item>
 				))}
 			</Reorder.Group>
-		</>
+		</div>
 	);
 };
 
@@ -165,10 +178,21 @@ export const Commands = ({ pipeline, onPreview, onCommit }: CommandsProps) => {
 const TIGHT = "@media (max-width: 52rem), (max-height: 35rem), (max-aspect-ratio: 1/1)";
 
 const styles = stylex.create({
+	stage: { position: "relative" },
+	pipe: {
+		position: "absolute",
+		bottom: { default: "0.625rem", [TIGHT]: "2.875rem" },
+		width: "2ch",
+		marginInlineStart: "-1ch",
+		textAlign: "center",
+		fontFamily: font.mono,
+		color: color.quiet,
+	},
 	group: {
 		position: "relative",
 		display: "flex",
 		justifyContent: "center",
+		marginInline: "var(--aside) calc(-1 * var(--aside))",
 		height: {
 			default: "calc(var(--em) * var(--stage-height) + 3.5rem)",
 			[TIGHT]: "calc(var(--em) * var(--stage-height) + 4.5rem)",
@@ -178,6 +202,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "flex-end",
 		justifyContent: "center",
+		flexShrink: 0,
 		width: "var(--slot)",
 		cursor: { default: "grab", ":active": "grabbing" },
 		// Up and down still scrolls the page.
@@ -191,6 +216,10 @@ const styles = stylex.create({
 		alignItems: { default: "baseline", [TIGHT]: "center" },
 		columnGap: "0.5rem",
 		minHeight: "2.75rem",
+		paddingInline: "0.5rem",
+		borderRadius: 8,
+		// Words that are carried over others hide them.
+		backgroundColor: { default: "transparent", ":active": color.page },
 	},
 	command: {
 		fontFamily: font.mono,

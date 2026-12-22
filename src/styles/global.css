@@ -1,6 +1,27 @@
 @import "@fontsource-variable/mona-sans/wght.css";
 @import "@fontsource-variable/geist-mono/wght.css";
 
+/* Arial in the measure of Mona Sans, so that nothing moves when Mona Sans arrives. */
+@font-face {
+	font-family: "Mona Sans Fallback";
+	font-weight: 200 500;
+	src: local("Arial"), local("Liberation Sans");
+	size-adjust: 104.6%;
+	ascent-override: 104.2%;
+	descent-override: 30.6%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Mona Sans Fallback";
+	font-weight: 501 900;
+	src: local("Arial Bold"), local("Liberation Sans Bold");
+	size-adjust: 101.5%;
+	ascent-override: 107.4%;
+	descent-override: 31.5%;
+	line-gap-override: 0%;
+}
+
 @layer reset, base;
 
 @layer reset {
@@ -47,9 +68,11 @@
 @layer base {
 	:root {
 		/* The size of the name in the picture. Everything on the optical table is measured in it. */
-		--em: min(20vw, 30svh);
-		--slot: calc(var(--em) * 1.2);
-		--stage-height: 1.5;
+		--em: min(20.8vw, 30svh);
+		/* The glass stands where the name has room for it: after M, in the space, and before u. */
+		--slot: calc(var(--em) * 1.48);
+		--aside: calc(var(--em) * 0.16);
+		--stage-height: 1.42;
 		/* How far down the middle of the name is. */
 		--word-y: 0.82;
 		color-scheme: dark;
@@ -57,12 +80,11 @@
 		-webkit-text-size-adjust: 100%;
 	}
 
+	/* A phone has room above the name, and a small name needs some air. */
 	@media (max-aspect-ratio: 1/1) {
 		:root {
-			--em: min(41vw, 24svh);
-			--slot: calc(var(--em) * 0.78);
-			--stage-height: 2.35;
-			--word-y: 1.04;
+			--stage-height: 1.7;
+			--word-y: 1.08;
 		}
 	}
 
@@ -71,8 +93,8 @@
 		color: #f4f4f2;
 		background: #080808;
 		font-family:
-			"Mona Sans Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei",
-			system-ui, sans-serif;
+			"Mona Sans Variable", "Mona Sans Fallback", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
+			"Microsoft YaHei", system-ui, sans-serif;
 		font-size: 1rem;
 		line-height: 1.5;
 		font-optical-sizing: auto;
@@ -81,8 +103,8 @@
 	}
 
 	:focus-visible {
-		outline: 2px solid #f4f4f2;
-		outline-offset: 4px;
+		outline: 2px solid rgb(244 244 242 / 0.6);
+		outline-offset: 3px;
 	}
 
 	::selection {

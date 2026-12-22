@@ -33,7 +33,7 @@ export default defineConfig({
 	timeout: 45_000,
 	expect: {
 		timeout: 10_000,
-		toHaveScreenshot: { animations: "disabled", maxDiffPixelRatio: 0.015 },
+		toHaveScreenshot: { animations: "disabled", threshold: 0.05, maxDiffPixelRatio: 0.015 },
 	},
 	use: {
 		baseURL: `http://localhost:${PORT}`,

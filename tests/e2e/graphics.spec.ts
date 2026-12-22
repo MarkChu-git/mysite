@@ -134,7 +134,19 @@ test("STAGE-03 STAGE-04 STAGE-08 the glass stands where its command is, and colo
 	await page.getByRole("button", { name: /^grep/u }).press("ArrowRight");
 	await page.getByRole("button", { name: /^grep/u }).press("ArrowRight");
 	await expect.poll(() => middleOf(page, "grep")).toBeGreaterThan(slots[1]!);
+	await settled(page);
 	await expect.poll(() => mostColourful(page), { timeout: 60_000, intervals: [3000] }).toBe("grep");
+});
+
+test("STAGE-08 a picture at rest is drawn again when the window changes", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await open(page);
+	await settled(page);
+	const before = await frames(page);
+	await page.setViewportSize({ width: 800, height: 600 });
+	await expect.poll(() => frames(page), { timeout: 60_000 }).toBeGreaterThan(before);
+	await settled(page);
+	expect(await mostColourful(page)).toBe("grep");
 });
 
 test("STAGE-07 nothing is drawn once the glass is out of sight", async ({ page }) => {
@@ -164,9 +176,9 @@ test("STAGE-06 a lost graphics card leaves a picture and a page that works", asy
 			device.destroy();
 		}
 	});
-	await expect(page.locator("main picture img")).toBeVisible();
+	await expect(page.locator("main section img")).toBeVisible();
 	await page.getByLabel("Keep projects about").selectOption("web");
-	await expect(page.getByText("2 of 8 projects")).toBeVisible();
+	await expect(page.getByText("1 of 7 projects")).toBeVisible();
 });
 
 test("STAGE-05 a browser that refuses to give a device gets the picture", async ({ page }) => {
@@ -174,7 +186,7 @@ test("STAGE-05 a browser that refuses to give a device gets the picture", async 
 		GPUAdapter.prototype.requestDevice = () => Promise.reject(new Error("refused"));
 	});
 	await open(page);
-	await expect(page.locator("main picture img")).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator("main section img")).toBeVisible({ timeout: 30_000 });
 });
 
 test("STAGE-09 going away and coming back leaves nothing behind", async ({ page }) => {
@@ -217,7 +229,7 @@ test("GRAIN-04 GRAIN-05 noise turns into a year while the page scrolls, and a po
 	page,
 }) => {
 	await open(page);
-	const heading = page.getByRole("heading", { name: /grains of light/u });
+	const heading = page.getByRole("heading", { name: /contributions in a year/u });
 	const top = await heading.evaluate((element) => element.closest("section")!.offsetTop);
 	const height = await heading.evaluate((element) => element.closest("section")!.offsetHeight);
 	const to = async (part: number) => {

@@ -184,12 +184,7 @@ propTest(
 	property(gen.array(gen.int({ min: 0, max: 4 }), { minLength: 1, maxLength: 40 }), (days) => {
 		const from = "2026-01-01";
 		const total = days.reduce((a, b) => a + b, 0);
-		const { activeDays, longestStreak, busiest } = summarise({ from, total, days });
-		const runs = days
-			.map((count) => (count > 0 ? "x" : " "))
-			.join("")
-			.split(" ");
-		expect(longestStreak).toBe(Math.max(...runs.map((run_) => run_.length)));
+		const { activeDays, busiest } = summarise({ from, total, days });
 		expect(activeDays).toBe(days.filter((count) => count > 0).length);
 		expect(busiest.count).toBe(Math.max(...days));
 	}),

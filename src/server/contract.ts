@@ -17,7 +17,7 @@ import {
 
 import { NM_MAX, NM_MIN } from "#/domain/spectrum.ts";
 
-export const Wavelength = Schema.Int.check(
+const Wavelength = Schema.Int.check(
 	Schema.isBetween({ minimum: NM_MIN, maximum: NM_MAX }),
 ).annotate({
 	identifier: "Wavelength",
@@ -40,7 +40,7 @@ export const Post = Schema.Struct({
 }).annotate({ identifier: "Post" });
 export type Post = typeof Post.Type;
 
-export const VITALS = ["CLS", "FCP", "INP", "LCP", "TTFB"] as const;
+const VITALS = ["CLS", "FCP", "INP", "LCP", "TTFB"] as const;
 
 export const Vital = Schema.Struct({
 	name: Schema.Literals(VITALS),

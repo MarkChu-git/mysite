@@ -14,7 +14,7 @@ const toHex = (bytes: ArrayBuffer): string =>
 	[...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** An address becomes a name that holds for one day and cannot be turned back once the salt is gone. */
-export const visitorName = (salt: string, address: string): Effect.Effect<string> =>
+const visitorName = (salt: string, address: string): Effect.Effect<string> =>
 	Effect.map(
 		Effect.promise(() =>
 			crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${address}`)),

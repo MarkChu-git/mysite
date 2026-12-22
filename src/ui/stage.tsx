@@ -8,8 +8,6 @@ import { useCanvas } from "#/scene/use-canvas.ts";
 
 import { color, ease } from "./tokens.stylex.ts";
 
-const TALL = "(max-aspect-ratio: 1/1)";
-
 /** Which glass stands for which command. */
 const GLASS = { grep: "prism", sort: "reeds", head: "lens" } as const satisfies Record<
 	Command,
@@ -31,22 +29,12 @@ const measure = (host: HTMLElement): StageLayout => {
 	const word = document.querySelector('[data-stage="word"]');
 	const { x: middle, y } = find("word");
 	const em = word ? Number.parseFloat(getComputedStyle(word).fontSize) : 1;
-	const isTall = matchMedia(TALL).matches;
-	const place = (command: Command) => {
-		const { x } = find(command);
-		// With the word on two lines, the middle glass stands on the lower one and its neighbours on
-		// the upper one, so that some of each name is always clear.
-		const side = Math.min(1, Math.abs(x - middle) / (em * 0.78));
-		return { x, y: isTall ? y + (0.5 - side) * em * 0.8 : y };
-	};
 	return {
 		word: { x: middle, y },
 		em,
-		floor: isTall ? 1.06 : 0.6,
-		size: isTall ? 0.5 : 0.62,
-		[GLASS.grep]: place("grep"),
-		[GLASS.sort]: place("sort"),
-		[GLASS.head]: place("head"),
+		[GLASS.grep]: find("grep").x,
+		[GLASS.sort]: find("sort").x,
+		[GLASS.head]: find("head").x,
 	};
 };
 
@@ -62,7 +50,7 @@ export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
 			throw new Error("The canvas has left the page");
 		}
 		return createStage(canvas, {
-			lines: matchMedia(TALL).matches ? NAME.split(" ") : [NAME],
+			word: NAME,
 			family: "'Mona Sans Variable'",
 			layout: () => measure(element),
 			onLost,
@@ -81,6 +69,11 @@ export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
 	}, [renderer]);
 
 	const picture = order.join("-");
+	useEffect(() => {
+		renderer.current?.refresh();
+		// oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new order is the reason to draw
+	}, [picture, renderer]);
+
 	return (
 		<>
 			<h1 {...stylex.props(styles.name)}>
@@ -89,12 +82,9 @@ export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
 				</span>
 			</h1>
 			{isStill && (
-				<picture>
-					<source media={TALL} srcSet={`/stage/${picture}-tall.avif`} />
-					<img alt="" src={`/stage/${picture}-wide.avif`} {...stylex.props(styles.still)} />
-				</picture>
+				<img alt="" src={`/stage/${picture}.avif`} {...stylex.props(styles.scene, styles.still)} />
 			)}
-			<div ref={host} {...stylex.props(styles.host, !isLive && styles.away)} />
+			<div ref={host} {...stylex.props(styles.scene, styles.host, !isLive && styles.away)} />
 		</>
 	);
 };
@@ -110,31 +100,26 @@ const styles = stylex.create({
 		lineHeight: 0.86,
 		letterSpacing: "-0.04em",
 		textAlign: "center",
-		whiteSpace: { default: "nowrap", "@media (max-aspect-ratio: 1/1)": "normal" },
-		width: { default: "max-content", "@media (max-aspect-ratio: 1/1)": "min-content" },
+		whiteSpace: "nowrap",
 		transform: "translate(-50%, -50%)",
 	},
 	line: { display: "block" },
-	still: {
+	// Ends in darkness above the commands, so that nothing shines behind the text.
+	scene: {
 		position: "absolute",
-		left: "50%",
-		top: "calc(var(--em) * -0.42)",
-		width: "auto",
-		height: "calc(var(--em) * (var(--stage-height) + 0.75))",
-		maxWidth: "none",
-		transform: "translateX(-50%)",
+		top: "calc(var(--em) * (var(--word-y) - 1.24))",
+		height: "calc(var(--em) * 2.25)",
+		maskImage:
+			"linear-gradient(to bottom, #000 calc(var(--em) * 1.7), transparent calc(var(--em) * 1.96))",
 		pointerEvents: "none",
 	},
+	still: { left: "50%", width: "auto", maxWidth: "none", transform: "translateX(-50%)" },
 	host: {
-		position: "absolute",
 		insetInline: "calc(50% - 50vw)",
-		top: "calc(var(--em) * -0.42)",
-		height: "calc(var(--em) * (var(--stage-height) + 0.75))",
 		backgroundColor: color.page,
 		transitionProperty: "opacity",
 		transitionDuration: "900ms",
 		transitionTimingFunction: ease.out,
-		pointerEvents: "none",
 	},
 	away: { opacity: 0 },
 });

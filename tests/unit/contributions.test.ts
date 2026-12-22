@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { dateAt, layout, summarise, validate, type Contributions } from "#/domain/contributions.ts";
+import {
+	dateAt,
+	layout,
+	monthStarts,
+	summarise,
+	validate,
+	type Contributions,
+} from "#/domain/contributions.ts";
 import data from "#data/contributions.json";
 
 const year = (change: Partial<Contributions> = {}): Contributions => ({
@@ -24,11 +31,10 @@ describe("layout", () => {
 });
 
 describe("summary", () => {
-	it("GRAIN-07 counts active days, the longest run and the busiest day", () => {
+	it("GRAIN-07 counts active days and the busiest day", () => {
 		expect(summarise(year())).toStrictEqual({
 			total: 6,
 			activeDays: 3,
-			longestStreak: 2,
 			busiest: { date: "2025-12-25", count: 3 },
 			from: "2025-12-21",
 			to: "2026-12-20",
@@ -46,6 +52,15 @@ describe("summary", () => {
 	it("counts days across a leap day", () => {
 		expect(dateAt("2028-02-28", 1)).toBe("2028-02-29");
 		expect(dateAt("2028-02-28", 2)).toBe("2028-03-01");
+	});
+});
+
+describe("months", () => {
+	it("GRAIN-07 finds the first day of every month that starts within the year", () => {
+		const months = monthStarts(year());
+		expect(months).toHaveLength(12);
+		expect(months[0]).toStrictEqual({ date: "2026-01-01", day: 11 });
+		expect(months.at(-1)).toStrictEqual({ date: "2026-12-01", day: 345 });
 	});
 });
 

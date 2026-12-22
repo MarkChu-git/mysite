@@ -1,0 +1,381 @@
+name: CI
+
+on:
+  pull_request:
+  # On the main branch the release workflow calls this one, and then ships the files it has tested.
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  DO_NOT_TRACK: "1"
+  # Goes into the build. The tests keep a database under the same ID on their own machine.
+  D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID || '00000000-0000-4000-8000-000000000001' }}
+  # What a pull request is compared with.
+  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+jobs:
+  code:
+    name: Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Generated code is up to date (routes and messages)
+        run: |
+          bun run build
+          git diff --exit-code -- src
+      - name: Format, and lint with types
+        run: bun run check
+      - name: Types
+        run: bun run types
+      - name: Nothing unused
+        run: bun run knip
+      - name: Parts keep to their side
+        run: bun run deps
+      - name: Nothing copied
+        run: bun run copies
+      - name: TypeScript only
+        run: |
+          files=$(git ls-files '*.js' '*.jsx' '*.cjs' '*.mjs')
+          test -z "$files" || { echo "::error::JavaScript files: $files"; exit 1; }
+      - name: Specifications are valid, and each scenario has a test
+        run: bun run specs
+      - name: Migrations are safe
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || export BASE_SHA=
+          bun run migrations
+
+  unit:
+    name: Unit and property tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: bun run build
+      - run: bun run test:unit
+      - name: Changed lines are covered
+        if: github.event_name == 'pull_request'
+        run: |
+          pipx run diff-cover==12.0.0 coverage/lcov.info --compare-branch "$BASE_SHA" --fail-under 95 \
+            --include 'src/domain/*' 'src/content/*' 'src/scene/lifecycle.ts' 'src/scene/grains/motion.ts' \
+            --markdown-report coverage.md
+          cat coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+  worker:
+    name: API and database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run build
+      - run: bun run test:worker
+
+  formal:
+    name: Formal (${{ matrix.what }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [formal models SHIP-07, formal models SHIP-08, real store SHIP-07, real store SHIP-08]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - env:
+          WHAT: ${{ matrix.what }}
+        run: bun run test --project formal -t "${WHAT% SHIP-*}.*${WHAT##* }"
+
+  mutation:
+    name: Mutation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run build
+      # Only what changed since the last run is tried again.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: reports/mutation/incremental.json
+          key: mutation-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            mutation-${{ github.ref }}-
+            mutation-refs/heads/main-
+      - run: bun run test:mutation
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          retention-days: 14
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run build
+      - name: A database made from nothing
+        run: bunx cf d1 migrations apply "$D1_DATABASE_ID" --local
+      - run: tar -czf site.tgz .cloudflare
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: site.tgz
+          retention-days: 3
+          compression-level: 0
+
+  browser:
+    name: Browser (${{ matrix.device }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, phone]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/site
+        with:
+          browser: "true"
+      - env:
+          DEVICE: ${{ matrix.device }}
+        run: bunx playwright test --config config/playwright.config.ts --project "$DEVICE"
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-${{ matrix.device }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
+  graphics:
+    name: Graphics (${{ matrix.part }} of 3)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/site
+        with:
+          browser: "true"
+      - env:
+          PART: ${{ matrix.part }}
+        run: bunx playwright test --config config/playwright.config.ts --project graphics --shard "$PART/3"
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: graphics-${{ matrix.part }}
+          path: test-results/
+          retention-days: 7
+
+  speed:
+    name: Speed and load
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/scanners
+      - uses: ./.github/actions/site
+        with:
+          start: "true"
+          browser: "true"
+      - name: Lighthouse
+        run: |
+          CHROME_PATH=$(find ~/.cache/ms-playwright -path '*chrome-linux*/chrome' -type f | head -1)
+          export CHROME_PATH
+          bun run lighthouse
+      - name: Load
+        run: k6 run tests/load/home.ts
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lighthouse
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 7
+
+  contract:
+    name: API contract
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/scanners
+      - name: The description matches the code
+        run: bun run openapi:check
+      - name: Nothing that others rely on is broken
+        run: |
+          if git show "$BASE_SHA:openapi.json" > base.json 2>/dev/null; then
+            oasdiff breaking base.json openapi.json --fail-on ERR
+          else
+            echo "::notice::The main branch has no API yet, so there is nothing to compare with"
+          fi
+      - uses: ./.github/actions/site
+        with:
+          start: "true"
+      - name: Thousands of odd requests
+        run: >-
+          schemathesis --config-file config/schemathesis.toml run openapi.json
+          --url http://localhost:5200
+      - name: The site before this change works with the database after it
+        run: |
+          if ! git cat-file -e "$BASE_SHA:migrations" 2>/dev/null; then
+            echo "::notice::The main branch has no database yet, so there is nothing to upgrade"
+            exit 0
+          fi
+          git worktree add --detach ../base "$BASE_SHA"
+          cd ../base
+          bun install --frozen-lockfile
+          bun run build
+          bunx cf d1 migrations apply "$D1_DATABASE_ID" --local
+          cp -r "$GITHUB_WORKSPACE/migrations/." migrations/
+          bunx cf d1 migrations apply "$D1_DATABASE_ID" --local
+          bun run test:worker
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/scanners
+      - name: No secrets, phone numbers or private addresses in the history
+        run: gitleaks git . --config config/gitleaks.toml --no-banner --redact --verbose
+      - name: No known vulnerabilities, and only known licences
+        run: >-
+          osv-scanner scan source --lockfile bun.lock --config config/osv-scanner.toml
+          --licenses="MIT,MIT-0,Apache-2.0,ISC,BSD-2-Clause,BSD-3-Clause,0BSD,MPL-2.0,CC0-1.0,BlueOak-1.0.0,Unlicense,Zlib,OFL-1.1,CC-BY-4.0,Python-2.0,PSF-2.0"
+      - name: Semgrep, our rules
+        run: semgrep scan --config config/semgrep.yml --metrics off --error .
+      - name: Semgrep, public rules
+        run: >-
+          semgrep scan --config p/typescript --config p/react --config p/owasp-top-ten
+          --config p/github-actions --metrics off --error src scripts .github
+      - name: Workflow files
+        run: actionlint
+      - name: Workflow security
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --config config/zizmor.yml .github
+
+  attack:
+    name: Attack on the running site
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/site
+        with:
+          start: "true"
+      - name: ZAP
+        run: |
+          mkdir -p zap && chmod 777 zap && cp config/zap.tsv zap/
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.0 \
+            zap-baseline.py -t http://localhost:5200 -c zap.tsv -J report.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zap
+          path: zap/report.json
+          retention-days: 7
+
+  gates:
+    name: Gates find planted faults
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Without a scanner its test would be skipped. Here that is a failure.
+      NEED_SCANNERS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/scanners
+      - uses: ./.github/actions/site
+      - run: bun run test:gates
+
+  passed:
+    name: CI passed
+    if: always()
+    needs:
+      [
+        code,
+        unit,
+        worker,
+        formal,
+        mutation,
+        build,
+        browser,
+        graphics,
+        speed,
+        contract,
+        security,
+        attack,
+        gates,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job has passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")'

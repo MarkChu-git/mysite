@@ -6,7 +6,7 @@ import * as Atom from "effect/reactivity/Atom";
 
 import { Api } from "#/server/contract.ts";
 
-export class Client extends AtomHttpApi.Service<Client>()("mysite/Client", {
+class Client extends AtomHttpApi.Service<Client>()("mysite/Client", {
 	api: Api,
 	httpClient: FetchHttpClient.layer,
 	transformResponse: (answer) => Effect.timeout(answer, "8 seconds"),

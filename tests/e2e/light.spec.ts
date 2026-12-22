@@ -5,7 +5,7 @@ const MINE = "**/api/spectrum/mine";
 test.beforeEach(async ({ page }) => {
 	await open(page);
 	await page.getByRole("slider").scrollIntoViewIfNeeded();
-	await expect(page.getByText("3 visitors so far.")).toBeVisible();
+	await expect(page.getByText("12 visitors so far.")).toBeVisible();
 });
 
 test("LIGHT-01 a wavelength is picked, left and confirmed", async ({ page }) => {

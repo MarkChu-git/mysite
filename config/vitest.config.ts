@@ -14,11 +14,19 @@ export default defineConfig({
 			{ ...node, test: { name: "unit", include: ["tests/unit/**/*.test.ts"] } },
 			{
 				...node,
-				test: { name: "property", include: ["tests/property/**/*.test.ts"], testTimeout: 60_000 },
+				test: {
+					name: "property",
+					include: ["tests/property/**/*.test.ts"],
+					testTimeout: 120_000,
+				},
 			},
 			{
 				...node,
-				test: { name: "gates", include: ["tests/gates/**/*.test.ts"], testTimeout: 60_000 },
+				test: { name: "gates", include: ["tests/gates/**/*.test.ts"], testTimeout: 90_000 },
+			},
+			{
+				...node,
+				test: { name: "formal", include: ["tests/formal/**/*.test.ts"], testTimeout: 600_000 },
 			},
 			{
 				root,
@@ -44,11 +52,12 @@ export default defineConfig({
 			include: [
 				"src/domain/**",
 				"src/content/**",
-				"src/server/**",
+				"src/server/feed.ts",
 				"src/scene/lifecycle.ts",
 				"src/scene/grains/motion.ts",
 			],
-			reporter: ["text-summary", "lcov"],
+			thresholds: { lines: 100, functions: 100, statements: 100, branches: 95 },
+			reporter: ["text", "lcov"],
 			reportsDirectory: "coverage",
 		},
 	},

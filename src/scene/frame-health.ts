@@ -6,7 +6,7 @@ const REFRESH_SAMPLE_COUNT = 20;
 const MAX_REFRESH_SAMPLES = 60;
 const INACTIVE_GAP_MS = 250;
 
-export interface FrameHealthSample {
+interface FrameHealthSample {
 	/** Raw requestAnimationFrame interval in milliseconds, including frames you skipped on purpose. */
 	readonly deltaMs: number;
 	/** The renderer had work to do this tick, the page was visible, and the High tier was in Auto. */
@@ -20,7 +20,7 @@ export interface FrameHealthSample {
 	readonly targetFps?: number;
 }
 
-export interface FrameHealthStatus {
+interface FrameHealthStatus {
 	readonly downgrade: boolean;
 	readonly estimatedRefreshFps: number;
 	readonly targetFps: number;

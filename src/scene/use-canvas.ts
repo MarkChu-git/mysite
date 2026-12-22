@@ -91,6 +91,10 @@ export const useCanvas = <R extends Renderer>(
 		const load = async () => {
 			send({ type: "start" });
 			try {
+				// A browser can know WebGPU and have nothing to run it on. Then the rest stays unloaded.
+				if ((await navigator.gpu.requestAdapter()) === null) {
+					throw new Error("No graphics adapter");
+				}
 				const made = await begin(canvas, () => {
 					send({ type: "lost" });
 				});
@@ -116,6 +120,12 @@ export const useCanvas = <R extends Renderer>(
 			},
 			{ rootMargin: "25%" },
 		);
+		// A picture at rest has no next frame in which it would notice its new size.
+		const size = new ResizeObserver(() => {
+			if (machine.calm && machine.onScreen) {
+				renderer.current?.still();
+			}
+		});
 		const onPage = () => {
 			send({ type: "page", shown: document.visibilityState === "visible" });
 		};
@@ -127,12 +137,14 @@ export const useCanvas = <R extends Renderer>(
 		onPage();
 		onMotion();
 		screen.observe(element);
+		size.observe(element);
 		document.addEventListener("visibilitychange", onPage);
 		motion.addEventListener("change", onMotion);
 		// oxlint-disable-next-line consistent-return -- nothing was started above, so nothing to undo
 		return () => {
 			cancelIdle?.();
 			screen.disconnect();
+			size.disconnect();
 			document.removeEventListener("visibilitychange", onPage);
 			motion.removeEventListener("change", onMotion);
 			send({ type: "leave" });

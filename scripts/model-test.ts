@@ -108,7 +108,9 @@ const checkFault = async ({ name, changes, breaks }: Fault): Promise<string | un
 };
 
 const [part = "all"] = process.argv.slice(2);
-const seeds = Array.from({ length: availableParallelism() }, (_, index) => index + 1);
+/** The nightly run starts at other seeds, and so meets other overlaps. */
+const first = Number(process.env["FIRST_SEED"] ?? 1);
+const seeds = Array.from({ length: availableParallelism() }, (_, index) => first + index);
 const problems = await Promise.all([
 	...(part === "faults" ? [] : seeds.map(checkRuns)),
 	...(part === "runs" ? [] : FAULTS.map(checkFault)),

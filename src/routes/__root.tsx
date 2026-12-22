@@ -1,3 +1,4 @@
+import monaSans from "@fontsource-variable/mona-sans/files/mona-sans-latin-wght-normal.woff2?url";
 import {
 	createRootRoute,
 	HeadContent,
@@ -48,6 +49,13 @@ export const Route = createRootRoute({
 		links: [
 			// Built pages have StyleX's rules in the main stylesheet.
 			...(import.meta.env.DEV ? [{ rel: "stylesheet", href: "/virtual:stylex.css" }] : []),
+			{
+				rel: "preload",
+				href: monaSans,
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
 			{ rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
 			{ rel: "canonical", href: address(getLocale()) },
 			{ rel: "alternate", hrefLang: "en", href: address("en") },

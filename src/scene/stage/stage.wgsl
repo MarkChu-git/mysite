@@ -275,7 +275,7 @@ fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
     let up = normalize(vec3f(direction.x + rough.x, -direction.y + rough.y * 0.6, direction.z));
     let mirrored = see(floor_point + up * 0.001, up, saturate(from_wall * 0.20)).color;
     let glow = read_word(vec2f(floor_point.x, 0.0), 1.0);
-    let floor_color = mirrored * (0.16 + fresnel(-direction.y)) * exp(-from_wall * 0.34)
+    let floor_color = mirrored * (0.12 + fresnel(-direction.y)) * exp(-from_wall * 0.5)
       + glow * 0.045 * exp(-from_wall * 1.2);
     // Glass that stands in front of the floor hides it.
     color = mix(floor_color * stage.light, color, seen.coverage);

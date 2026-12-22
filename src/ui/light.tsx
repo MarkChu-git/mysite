@@ -22,6 +22,10 @@ import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 const FIRST_PICK = 532;
+/** Fewer visitors than this are an invitation, not a number to show. */
+const ENOUGH = 10;
+/** The scale under the band, in nanometres. */
+const TICKS = [400, 450, 500, 550, 600, 650] as const;
 const NOTHING: Counts = { total: 0, counts: [] };
 
 const across = (nm: number): number => ((nm - NM_MIN) / (NM_MAX - NM_MIN)) * 100;
@@ -78,8 +82,11 @@ export const Light = () => {
 		if (!known) {
 			return "";
 		}
-		return spectrum.total === 0
-			? m.light_first()
+		if (spectrum.total === 0) {
+			return m.light_first();
+		}
+		return spectrum.total < ENOUGH
+			? m.light_few()
 			: m.light_total({ total: formatNumber(spectrum.total) });
 	};
 
@@ -121,6 +128,18 @@ export const Light = () => {
 					}}
 					{...stylex.props(styles.range)}
 				/>
+				<div aria-hidden="true" {...stylex.props(styles.scale)}>
+					{TICKS.map((nm) => (
+						<span
+							key={nm}
+							{...stylex.props(type.quiet, styles.tick)}
+							style={{ left: `${across(nm)}%` }}
+						>
+							{nm}
+						</span>
+					))}
+					<i {...stylex.props(styles.knob)} style={{ left: `${across(pick)}%` }} />
+				</div>
 			</div>
 			<div {...stylex.props(page.column, styles.controls)}>
 				<button
@@ -158,7 +177,35 @@ const styles = stylex.create({
 	section: { paddingBlock: "clamp(4rem, 12svh, 8rem)" },
 	text: { display: "grid", gap: "1rem" },
 	body: { maxWidth: "34rem" },
-	band: { position: "relative", height: HEIGHT, marginBlock: "1.5rem" },
+	band: { position: "relative", height: HEIGHT, marginBlock: "1.5rem 4.5rem" },
+	scale: {
+		position: "absolute",
+		top: "100%",
+		insetInline: "1.375rem",
+		height: "2rem",
+		pointerEvents: "none",
+	},
+	tick: {
+		position: "absolute",
+		top: "1.75rem",
+		fontSize: "0.8125rem",
+		lineHeight: 1,
+		transform: "translateX(-50%)",
+	},
+	// Shows that the line can be moved. The slider above it takes the drag, and lends it its focus.
+	knob: {
+		position: "absolute",
+		top: "-0.625rem",
+		width: "1.25rem",
+		height: "1.25rem",
+		marginInlineStart: "-0.625rem",
+		borderRadius: "50%",
+		backgroundColor: color.text,
+		boxShadow: {
+			default: `0 0 0 5px ${color.page}`,
+			":is(input:focus-visible + * > *)": `0 0 0 4px ${color.page}, 0 0 0 6px ${color.text}`,
+		},
+	},
 	// Half a thumb is left free at each side, so that a line and the thumb over it always agree.
 	lines: { position: "absolute", insetBlock: 0, insetInline: "1.375rem", maskImage: FADE },
 	rainbow: {
@@ -193,7 +240,7 @@ const styles = stylex.create({
 		height: "100%",
 		cursor: "ew-resize",
 		touchAction: "pan-y",
-		outlineOffset: { default: null, ":focus-visible": "-4px" },
+		outline: "none",
 		"::-webkit-slider-runnable-track": { height: HEIGHT, background: "transparent" },
 		"::-moz-range-track": { height: HEIGHT, background: "transparent" },
 		"::-webkit-slider-thumb": thumb,

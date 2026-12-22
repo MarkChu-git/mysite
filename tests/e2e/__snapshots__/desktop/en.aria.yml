@@ -6,7 +6,7 @@
       - /url: "#writing"
     - link "Contact":
       - /url: "#contact"
-  - button "Sound off"
+  - 'button "Sound: off"'
   - link "中文":
     - /url: /zh
 - main:
@@ -37,14 +37,10 @@
         - option "7"
         - option "8"
   - paragraph: I'm Mark Chu. I build tools for agents, and for the people who work with them.
-  - paragraph: Computer science, finance and product at Monash University.
+  - paragraph: Studying computer science, finance and product at Monash University.
   - region "Projects":
+    - status: 4 of 7 projects
     - list:
-      - listitem:
-        - link /Blog Notes on building things Dec \d+/:
-          - /url: https://me.markchu.work
-          - text: ""
-          - time: /Dec \d+/
       - listitem:
         - link /typesafe-mcp An MCP server that checks an agent's decisions Dec \d+/:
           - /url: https://github.com/MarkChu-git/typesafe-mcp
@@ -60,10 +56,14 @@
           - /url: https://github.com/MarkChu-git/davloom
           - text: ""
           - time: /Dec \d+/
-    - status: 4 of 8 projects
-  - heading /\d+,\d+ grains of light, one for each contribution this year\./ [level=2]
-  - paragraph: /\d+ active days\. The brightest, November \d+, \d+, had \d+\./
-  - paragraph: /Public GitHub activity from December \d+, \d+ to December \d+, \d+\./
+      - listitem:
+        - link /OnTrack Pair Relay Pairs devices for OnTrack Aug \d+/:
+          - /url: https://github.com/MarkChu-git/ontrack-pair-relay
+          - text: ""
+          - time: /Aug \d+/
+  - heading /\d+,\d+ contributions in a year\./ [level=2]
+  - paragraph: /One grain of light each\. The brightest day, November \d+, \d+, had \d+\./
+  - paragraph: /\d+ active days of public GitHub activity, December \d+, \d+ to December \d+, \d+\./
   - heading "Writing" [level=2]
   - list:
     - listitem:
@@ -83,11 +83,11 @@
         - time: /October 1, \d+/
   - link "All posts":
     - /url: https://me.markchu.work
-  - heading "Leave a wavelength." [level=2]
-  - paragraph: Pick a colour of light and add it to everyone else's. One a day, with no name and no account.
+  - heading "Leave a colour." [level=2]
+  - paragraph: Pick a wavelength and add your light to everyone else's. One a day, no name, no account.
   - slider "Wavelength in nanometres": /\d+/
   - button /Leave \d+ nm/
-  - status: 3 visitors so far.
+  - status: /\d+ visitors so far\./
 - contentinfo:
   - heading "Say hello." [level=2]
   - link "markchu2022@gmail.com":
@@ -102,4 +102,6 @@
     - listitem:
       - link "Blog":
         - /url: https://me.markchu.work
-  - paragraph: The light on this page is traced one ray at a time.
+    - listitem:
+      - link "Source":
+        - /url: https://github.com/MarkChu-git/mysite

@@ -212,6 +212,10 @@ export const lint: NonNullable<UserConfig["lint"]> = {
 				// Titles begin with the number of a scenario in the specification.
 				"vitest/prefer-lowercase-title": "off",
 				// These make short checks long.
+				"no-empty-function": "off",
+				"unicorn/no-useless-spread": "off",
+				"oxc/no-map-spread": "off",
+				"vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*"] }],
 				"unicorn/no-await-expression-member": "off",
 				"unicorn/no-array-reduce": "off",
 				"unicorn/consistent-function-scoping": "off",

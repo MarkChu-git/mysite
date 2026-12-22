@@ -47,7 +47,7 @@ test("PIPE-07 Back brings the last pipeline back, and Forward the next", async (
 	await open(page);
 	const before = await projects(page);
 	await page.getByLabel("Keep projects about").selectOption("web");
-	await expect.poll(() => projects(page)).toStrictEqual(["Blog", "FIT1051 Wiki"]);
+	await expect.poll(() => projects(page)).toStrictEqual(["FIT1051 Wiki"]);
 	await page.goBack();
 	await expect(page.getByLabel("Keep projects about")).toHaveValue("all");
 	await expect.poll(() => projects(page)).toStrictEqual(before);
@@ -102,15 +102,15 @@ test("PIPE-09 arrow keys move a command, and it keeps the focus", async ({ page 
 test("PIPE-10 a screen reader hears how many projects are left", async ({ page }) => {
 	await open(page);
 	const status = page.getByRole("region", { name: "Projects" }).getByRole("status");
-	await expect(status).toHaveText("4 of 8 projects");
+	await expect(status).toHaveText("4 of 7 projects");
 	await page.getByLabel("Keep projects about").selectOption("web");
-	await expect(status).toHaveText("2 of 8 projects");
+	await expect(status).toHaveText("1 of 7 projects");
 });
 
 test("PIPE-11 an empty result says why, and one press starts over", async ({ page }) => {
 	await open(page, "/?p=head.1-grep.web-sort.recent");
 	await expect(page.getByText("head left nothing for grep to find.")).toBeVisible();
-	await expect(page.getByText("0 of 8 projects")).toBeVisible();
+	await expect(page.getByText("0 of 7 projects")).toBeVisible();
 	await page.getByRole("button", { name: "Start over" }).click();
 	await expect.poll(() => projects(page)).toHaveLength(4);
 	await expect(page).toHaveURL(/\/$/u);
@@ -121,7 +121,16 @@ test("PIPE-04 the same commands in another order give another result", async ({ 
 	expect(await projects(page)).toStrictEqual(["typesafe-mcp", "davloom", "OnTrack Pair Relay"]);
 	await command(page, "head").press("ArrowLeft");
 	await command(page, "head").press("ArrowLeft");
-	await expect(page.getByText("head left nothing for grep to find.")).toBeVisible();
+	await expect.poll(() => order(page)).toStrictEqual(["head", "grep", "sort"]);
+	expect(await projects(page)).toStrictEqual(["davloom"]);
+	await expect(page.getByText("so grep only saw 3.")).toBeVisible();
+});
+
+test("PIPE-12 a result cut short by the order says so", async ({ page }) => {
+	await open(page, "/?p=head.4-grep.study-sort.recent");
+	await expect(page.getByRole("region", { name: "Projects" }).getByRole("status")).toHaveText(
+		"2 of 7 projects head ran before grep, so grep only saw 4.",
+	);
 });
 
 test("many quick changes end in a consistent page", async ({ page }) => {

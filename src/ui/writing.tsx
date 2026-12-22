@@ -66,12 +66,12 @@ const styles = stylex.create({
 	},
 	posts: { display: "grid", gap: "0.75rem", alignContent: "start" },
 	// Room for three posts, so that nothing moves when they arrive.
-	list: { minHeight: "13.5rem" },
+	list: { minHeight: "16.5rem" },
 	row: {
 		display: "grid",
 		gap: "0.25rem",
 		alignContent: "center",
-		minHeight: "4.5rem",
+		minHeight: "5.5rem",
 		paddingBlock: "0.875rem",
 		borderBottomWidth: 1,
 		borderBottomStyle: "solid",

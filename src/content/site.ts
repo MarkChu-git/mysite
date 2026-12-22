@@ -7,6 +7,7 @@ export const NAME = "Mark Chu";
 export const LINKS = {
 	blog: "https://me.markchu.work",
 	github: "https://github.com/MarkChu-git",
+	source: "https://github.com/MarkChu-git/mysite",
 	linkedin: "https://www.linkedin.com/in/hanyang-chu-8836252a7",
 	email: "markchu2022@gmail.com",
 } as const;

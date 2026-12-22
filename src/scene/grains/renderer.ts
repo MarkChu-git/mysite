@@ -5,9 +5,7 @@ import {
 	frame,
 	frameLoop,
 	init,
-	sampler,
 	storage,
-	surface,
 	target,
 	type Frame,
 	type FrameLoopHandle,
@@ -15,8 +13,7 @@ import {
 
 import type { Grain } from "#/domain/contributions.ts";
 
-import blurShader from "../bloom-blur.wgsl";
-import extractShader from "../bloom-extract.wgsl";
+import { createGlow, HDR, open } from "../glow.ts";
 import presentShader from "../present.wgsl";
 import type { Renderer } from "../use-canvas.ts";
 import grainsShader from "./grains.wgsl";
@@ -34,7 +31,6 @@ export interface GrainsRenderer extends Renderer {
 	readonly point: (pointer: Pointer) => void;
 }
 
-const HDR = "rgba16float" as const;
 const GLOW = 0.85;
 
 export const createGrains = async (
@@ -44,8 +40,7 @@ export const createGrains = async (
 	const gpu = await init();
 	try {
 		void gpu.lost.then(options.onLost);
-		const output = surface(gpu, canvas, { dpr: [1, 2], clearColor: [0, 0, 0, 1] });
-		const linear = sampler(gpu, { minFilter: "linear", magFilter: "linear" });
+		const { output, linear } = open(gpu, canvas);
 		const grains = makeGrains(options.grains);
 		const pixels = new Float32Array(grains.data.length);
 		const buffer = storage(gpu, grains.data.byteLength, "read");
@@ -55,8 +50,7 @@ export const createGrains = async (
 			clearColor: [0, 0, 0, 1],
 			label: "grains-scene",
 		});
-		const glowA = target(gpu, { size: [1, 1], format: HDR, label: "grains-glow-a" });
-		const glowB = target(gpu, { size: [1, 1], format: HDR, label: "grains-glow-b" });
+		const glow = createGlow(gpu, linear, 0.1);
 		const sparks = draw(gpu, {
 			shader: grainsShader,
 			geometry: { topology: "triangle-strip" },
@@ -66,13 +60,6 @@ export const createGrains = async (
 			label: "grains",
 			set: { grains: buffer, view: { size: [1, 1], light: 1, padding: 0 } },
 		});
-		const extract = effect(gpu, extractShader, { label: "grains-extract" });
-		// Two rounds of blur: a small one that hides the steps of the large one.
-		const blurs = [1, 2.4].map((reach) => ({
-			reach,
-			across: effect(gpu, blurShader, { label: "grains-blur-x" }),
-			down: effect(gpu, blurShader, { label: "grains-blur-y" }),
-		}));
 		const present = effect(gpu, presentShader, { label: "grains-present" });
 		const time = clock(gpu);
 		let pointer: Pointer = { x: 0, y: 0, isIn: false };
@@ -81,30 +68,13 @@ export const createGrains = async (
 		const resize = () => {
 			const [width, height] = output.size;
 			scene.resize([width, height]);
-			glowA.resize([Math.ceil(width / 4), Math.ceil(height / 4)]);
-			glowB.resize([Math.ceil(width / 4), Math.ceil(height / 4)]);
+			glow.resize(width, height);
+			glow.from(scene);
 			sparks.set({ view: { size: [width, height] } });
-			extract.set({
-				params: { texel: scene.texelSize, threshold: 0.1, padding: 0 },
-				source: scene,
-				linear_sampler: linear,
-			});
-			for (const { reach, across, down } of blurs) {
-				across.set({
-					params: { direction: [glowA.texelSize[0] * reach, 0], padding: [0, 0] },
-					source: glowA,
-					linear_sampler: linear,
-				});
-				down.set({
-					params: { direction: [0, glowB.texelSize[1] * reach], padding: [0, 0] },
-					source: glowB,
-					linear_sampler: linear,
-				});
-			}
 			present.set({
 				params: { glow: GLOW, seed: 0, fade: 0.03, padding: 0 },
 				scene_texture: scene,
-				glow_texture: glowA,
+				glow_texture: glow.texture,
 				linear_sampler: linear,
 			});
 		};
@@ -120,22 +90,23 @@ export const createGrains = async (
 			}
 			buffer.write(pixels);
 			current.pass(scene, sparks);
-			current.pass(glowA, extract);
-			for (const { across, down } of blurs) {
-				current.pass(glowB, across);
-				current.pass(glowA, down);
-			}
+			glow.draw(current);
 			current.pass(output, present);
 		};
 
-		output.onResize(resize);
 		resize();
 		await Promise.all([
 			sparks.compile(scene),
-			extract.compile(glowA),
-			...blurs.flatMap(({ across, down }) => [across.compile(glowB), down.compile(glowA)]),
+			glow.compile(),
 			present.compile({ colors: [output.format] }),
 		]);
+
+		const still = () => {
+			frame(gpu, (current) => {
+				paint(current, 1, 0, 0);
+			});
+		};
+		output.onResize(resize);
 
 		return {
 			play: () => {
@@ -147,11 +118,7 @@ export const createGrains = async (
 				loop?.stop();
 				loop = undefined;
 			},
-			still: () => {
-				frame(gpu, (current) => {
-					paint(current, 1, 0, 0);
-				});
-			},
+			still,
 			point: (next) => {
 				pointer = next;
 			},

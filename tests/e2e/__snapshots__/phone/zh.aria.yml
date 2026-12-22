@@ -6,7 +6,7 @@
       - /url: "#writing"
     - link "联系":
       - /url: "#contact"
-  - button "声音已关"
+  - button "声音：关"
   - link "English":
     - /url: /
 - main:
@@ -36,15 +36,11 @@
         - option "6"
         - option "7"
         - option "8"
-  - paragraph: 我是 Mark Chu。我给 agent 做工具，也给和 agent 一起工作的人做工具。
+  - paragraph: 我是 Mark Chu。我做工具，给 agent 用，也给和 agent 一起工作的人用。
   - paragraph: 在 Monash 大学读计算机、金融与产品。
   - region "项目":
+    - status: 共 7 个项目，显示 4 个
     - list:
-      - listitem:
-        - link /Blog 记录做东西的过程 \d+年\d+月/:
-          - /url: https://me.markchu.work
-          - text: ""
-          - time: /\d+年\d+月/
       - listitem:
         - link /typesafe-mcp 检查 agent 决策的 MCP 服务 \d+年\d+月/:
           - /url: https://github.com/MarkChu-git/typesafe-mcp
@@ -60,10 +56,14 @@
           - /url: https://github.com/MarkChu-git/davloom
           - text: ""
           - time: /\d+年\d+月/
-    - status: 8 个项目中的 4 个
-  - heading /\d+,\d+ 粒光，每一粒是今年的一次贡献。/ [level=2]
-  - paragraph: /\d+ 天有贡献。最亮的一天是 \d+年\d+月\d+日，有 \d+ 次。/
-  - paragraph: /数据来自 \d+年\d+月\d+日 至 \d+年\d+月\d+日 的公开 GitHub 活动。/
+      - listitem:
+        - link /OnTrack Pair Relay 为 OnTrack 配对设备 \d+年8月/:
+          - /url: https://github.com/MarkChu-git/ontrack-pair-relay
+          - text: ""
+          - time: /\d+年8月/
+  - heading /一年，\d+,\d+ 次贡献。/ [level=2]
+  - paragraph: /一次贡献，一粒光。最亮的一天是 \d+年\d+月\d+日，有 \d+ 次。/
+  - paragraph: /\d+年\d+月\d+日 至 \d+年\d+月\d+日 的公开 GitHub 活动，共 \d+ 天。/
   - heading "文章" [level=2]
   - list:
     - listitem:
@@ -83,11 +83,11 @@
         - time: /\d+年\d+月1日/
   - link "全部文章":
     - /url: https://me.markchu.work
-  - heading "留下一个波长。" [level=2]
-  - paragraph: 选一种颜色的光，和所有人的光放在一起。每天一次，不用名字，也不用注册。
+  - heading "留下一种颜色。" [level=2]
+  - paragraph: 选一个波长，把你的光和所有人的放在一起。每天一次，匿名，无需注册。
   - slider "波长（纳米）": /\d+/
   - button /留下 \d+ nm/
-  - status: 到现在有 3 位访客留下了光。
+  - status: /到现在有 \d+ 位访客留下了光。/
 - contentinfo:
   - heading "打个招呼吧。" [level=2]
   - link "markchu2022@gmail.com":
@@ -102,4 +102,6 @@
     - listitem:
       - link "Blog":
         - /url: https://me.markchu.work
-  - paragraph: 这个页面上的光，是一条一条追踪出来的。
+    - listitem:
+      - link "源代码":
+        - /url: https://github.com/MarkChu-git/mysite

@@ -24,13 +24,6 @@ export const PROJECTS = [
 		href: repository("Always-Ontrack"),
 	},
 	{
-		id: "blog",
-		name: "Blog",
-		topics: ["web"],
-		updated: "2026-12-22",
-		href: "https://me.markchu.work",
-	},
-	{
 		id: "davloom",
 		name: "davloom",
 		topics: ["infra"],

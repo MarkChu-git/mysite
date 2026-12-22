@@ -1,0 +1,104 @@
+# Waivers need a reason and an end. After `ignoreUntil` the finding fails the check again.
+#
+# [[IgnoredVulns]]
+# id = "GHSA-…"
+# ignoreUntil = 2027-01-31T00:00:00Z
+# reason = "…"
+
+[[PackageOverrides]]
+name = "minimatch"
+ecosystem = "npm"
+license.override = ["BlueOak-1.0.0"]
+reason = "The registry's metadata is not read, but the package itself says BlueOak-1.0.0"
+
+[[PackageOverrides]]
+name = "@isaacs/nonrecursive-glob-match"
+ecosystem = "npm"
+license.override = ["BlueOak-1.0.0"]
+reason = "The registry's metadata is not read, but the package itself says BlueOak-1.0.0"
+
+# libvips is LGPL. It is a separate, unmodified library that makes the still pictures on a
+# developer's machine. No part of it is on the site.
+[[PackageOverrides]]
+name = "@img/sharp-libvips-darwin-arm64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-darwin-x64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-arm"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-arm64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-ppc64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-riscv64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-s390x"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linux-x64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linuxmusl-arm64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-libvips-linuxmusl-x64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-wasm32"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-win32-arm64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-win32-ia32"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"
+
+[[PackageOverrides]]
+name = "@img/sharp-win32-x64"
+ecosystem = "npm"
+license.ignore = true
+reason = "Only used while developing"

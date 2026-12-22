@@ -1,22 +1,15 @@
+import { gzipSync } from "node:zlib";
+
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-import { expect, open, test } from "./setup.ts";
+import { expect, open, test, visitAll } from "./setup.ts";
 
 const LANGUAGES = [
 	{ path: "/", lang: "en", other: "/zh", intro: "I build tools for agents" },
-	{ path: "/zh", lang: "zh", other: "/", intro: "我给 agent 做工具" },
+	{ path: "/zh", lang: "zh", other: "/", intro: "我做工具，给 agent 用" },
 ] as const;
 
-/** Scrolls through the page so that every part has loaded, and comes back. */
-const visitAll = async (page: Page) => {
-	for (const place of [0.2, 0.4, 0.6, 0.8, 1, 0]) {
-		await page.evaluate((part) => {
-			scrollTo({ top: document.body.scrollHeight * part, behavior: "instant" });
-		}, place);
-		await page.waitForTimeout(150);
-	}
-};
 const overflow = (page: Page) =>
 	page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -118,10 +111,14 @@ test("SHELL-05 Tab reaches everything, in the order of the page, and shows where
 		const now = await page.evaluate(() => {
 			const element = document.activeElement!;
 			const style = getComputedStyle(element);
+			// The slider covers the whole spectrum, so its knob shows the focus.
+			const knob = element.matches("[type=range]") && element.nextElementSibling?.lastElementChild;
+			const hasRing = knob instanceof Element && getComputedStyle(knob).boxShadow.includes("6px");
 			const box = element.getBoundingClientRect();
 			return {
 				name: element.outerHTML.slice(0, 80),
-				isMarked: style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 1.5,
+				isMarked:
+					hasRing || (style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 2),
 				isOnScreen: box.bottom > 0 && box.top < innerHeight && box.width > 0,
 				top: box.top + scrollY,
 			};
@@ -188,23 +185,32 @@ test("everything that can be pressed is large enough for a finger", async ({ pag
 
 test("SHELL-08 nothing jumps while the page loads and is read", async ({ page }) => {
 	await page.addInitScript(() => {
-		const total = { value: 0 };
+		const total = { value: 0, what: [] as string[] };
 		Object.assign(globalThis, { shift: total });
 		new PerformanceObserver((list) => {
 			for (const entry of list.getEntries() as (PerformanceEntry & {
 				value: number;
 				hadRecentInput: boolean;
+				sources: { node?: Element; previousRect: DOMRect; currentRect: DOMRect }[];
 			})[]) {
-				total.value += entry.hadRecentInput ? 0 : entry.value;
+				if (entry.hadRecentInput) {
+					continue;
+				}
+				total.value += entry.value;
+				for (const { node, previousRect, currentRect } of entry.sources) {
+					const text = node?.textContent.slice(0, 40) ?? "";
+					total.what.push(`${text}: y ${previousRect.y} to ${currentRect.y}`);
+				}
 			}
 		}).observe({ type: "layout-shift", buffered: true });
 	});
 	await open(page);
 	await visitAll(page);
 	await page.waitForTimeout(500);
-	expect(
-		await page.evaluate(() => (globalThis as unknown as { shift: { value: number } }).shift.value),
-	).toBeLessThan(0.02);
+	const { value, what } = await page.evaluate(
+		() => (globalThis as unknown as { shift: { value: number; what: string[] } }).shift,
+	);
+	expect(value, what.join("\n")).toBeLessThan(0.02);
 });
 
 test("SHELL-10 the policy that protects the page lets all of it work", async ({ page }) => {
@@ -220,8 +226,8 @@ test("SHELL-10 the policy that protects the page lets all of it work", async ({ 
 	});
 	await open(page);
 	await visitAll(page);
-	await page.getByRole("button", { name: "Sound off" }).click();
-	await expect(page.getByRole("button", { name: "Sound on" })).toBeVisible();
+	await page.getByRole("button", { name: "Sound: off" }).click();
+	await expect(page.getByRole("button", { name: "Sound: on" })).toBeVisible();
 	await page.getByLabel("Keep projects about").selectOption("ai");
 	await page.getByRole("slider").fill("600");
 	expect(broken).toStrictEqual([]);
@@ -239,27 +245,27 @@ test("STAGE-05 without WebGPU there is a picture of the glass in the right order
 	page,
 }) => {
 	await open(page, "/?p=head.4-sort.recent-grep.all");
-	const picture = page.locator("main picture img");
+	const picture = page.locator("main section img");
 	await expect(picture).toHaveJSProperty("complete", true);
 	expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
 		500,
 	);
 	expect(await picture.evaluate((image: HTMLImageElement) => image.currentSrc)).toContain(
-		"/stage/head-sort-grep-",
+		"/stage/head-sort-grep.avif",
 	);
 	await page.getByRole("button", { name: /^head/u }).press("ArrowRight");
 	await expect
 		.poll(() => picture.evaluate((image: HTMLImageElement) => image.currentSrc))
-		.toContain("/stage/sort-head-grep-");
+		.toContain("/stage/sort-head-grep.avif");
 });
 
 test("GRAIN-06 GRAIN-07 without WebGPU the finished year is there, with its facts in words", async ({
 	page,
 }) => {
 	await open(page);
-	await page.getByRole("heading", { name: /grains of light/u }).scrollIntoViewIfNeeded();
-	await expect(page.getByRole("heading", { name: "1,271 grains of light" })).toBeVisible();
-	await expect(page.getByText(/\d+ active days\. The brightest, .+, had \d+\./u)).toBeVisible();
+	await page.getByRole("heading", { name: /contributions in a year/u }).scrollIntoViewIfNeeded();
+	await expect(page.getByRole("heading", { name: "1,271 contributions in a year." })).toBeVisible();
+	await expect(page.getByText(/The brightest day, .+, had \d+\./u)).toBeVisible();
 	const drawn = page.locator("svg[preserveAspectRatio='none']").filter({ visible: true });
 	await expect(drawn).toHaveCount(1);
 	expect(
@@ -269,15 +275,15 @@ test("GRAIN-06 GRAIN-07 without WebGPU the finished year is there, with its fact
 
 test("GRAIN-07 the dates of the data are in the text", async ({ page }) => {
 	await open(page);
-	await expect(page.getByText(/Public GitHub activity from .+ to .+\./u)).toBeAttached();
+	await expect(page.getByText(/active days of public GitHub activity, .+ to .+\./u)).toBeAttached();
 });
 
 test("sound is off until it is asked for", async ({ page }) => {
 	await open(page);
-	const toggle = page.getByRole("button", { name: "Sound off" });
+	const toggle = page.getByRole("button", { name: "Sound: off" });
 	await expect(toggle).toBeVisible();
 	await toggle.click();
-	await page.getByRole("button", { name: "Sound on" }).click();
+	await page.getByRole("button", { name: "Sound: on" }).click();
 	await expect(toggle).toBeVisible();
 });
 
@@ -285,6 +291,31 @@ test("looks as it should", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await open(page);
 	await visitAll(page);
-	await expect(page.locator("main picture img")).toHaveJSProperty("complete", true);
+	await expect(page.locator("main section img")).toHaveJSProperty("complete", true);
 	await expect(page).toHaveScreenshot("home.png", { fullPage: true });
+});
+
+test("SHELL-07 the first load brings at most 220 KB of JavaScript, and no graphics", async ({
+	request,
+}) => {
+	const text = (path: string) => request.get(path).then((response) => response.text());
+	const urls = new Set((await text("/")).match(/\/assets\/[^"' ]+\.js/gu));
+	// What the page names, and what those files need before they can run.
+	for (const url of urls) {
+		for (const [, name] of (await text(url)).matchAll(
+			/(?:from|import)\s*["'`]\.\/([^"'`]+\.js)["'`]/gu,
+		)) {
+			urls.add(`/assets/${name}`);
+		}
+	}
+	expect(urls.size).toBeGreaterThan(1);
+	let size = 0;
+	for (const url of urls) {
+		const code = await text(url);
+		expect(code, url).not.toContain("createRenderPipeline");
+		size += gzipSync(code).length;
+	}
+	expect(size / 1024).toBeLessThan(220);
+	// The test above would also pass if the graphics were nowhere.
+	expect(size / 1024).toBeGreaterThan(100);
 });

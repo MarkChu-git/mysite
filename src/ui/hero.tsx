@@ -50,6 +50,9 @@ export const Hero = ({ pipeline, onChange }: HeroProps) => {
 				<div {...stylex.props(styles.intro)}>
 					<p {...stylex.props(type.lead)}>{m.intro()}</p>
 					<p {...stylex.props(type.small, type.quiet)}>{m.intro_place()}</p>
+					<p aria-hidden="true" {...stylex.props(type.small, type.quiet, styles.hint)}>
+						{m.commands_hint()}
+					</p>
 				</div>
 				<Results
 					pipeline={shown.pipeline}
@@ -73,7 +76,12 @@ const styles = stylex.create({
 			"@media (max-width: 60rem)": "minmax(0, 1fr)",
 		},
 		gap: "2rem clamp(2rem, 6vw, 6rem)",
-		paddingBlockStart: "1.75rem",
+		paddingBlockStart: "clamp(1.25rem, 4svh, 2.5rem)",
+	},
+	// Only where the pointer can drag it with ease: on a phone the list is nearer without it.
+	hint: {
+		display: { default: "block", "@media (max-width: 60rem)": "none" },
+		marginBlockStart: "1rem",
 	},
 	intro: { display: "grid", gap: "0.75rem", alignContent: "start", maxWidth: "26rem" },
 });

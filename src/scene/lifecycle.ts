@@ -6,7 +6,7 @@
  * `formal/canvas.tla.ts` checks every order in which these things can happen.
  */
 
-export type Phase = "waiting" | "starting" | "live" | "failed" | "gone";
+type Phase = "waiting" | "starting" | "live" | "failed" | "gone";
 
 export interface Canvas {
 	readonly phase: Phase;
@@ -61,6 +61,3 @@ export const isMoving = ({ phase, onScreen, pageShown, calm }: Canvas): boolean 
 
 /** Whether graphics resources that arrive now have an owner. If not, they must be released at once. */
 export const isWanted = ({ phase }: Canvas): boolean => phase === "starting" || phase === "live";
-
-/** Whether the still picture is what visitors see. */
-export const showsStill = ({ phase }: Canvas): boolean => phase !== "live";

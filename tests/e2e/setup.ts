@@ -10,7 +10,7 @@ const POSTS = {
 	],
 };
 const SPECTRUM = {
-	total: 3,
+	total: 12,
 	counts: [
 		{ nm: 450, count: 1 },
 		{ nm: 610, count: 2 },
@@ -55,4 +55,14 @@ export const open = async (page: Page, path = "/") => {
 		const button = document.querySelector("main ol button");
 		return button !== null && Object.keys(button).some((key) => key.startsWith("__reactProps"));
 	});
+};
+
+/** Scrolls through the page so that every part has loaded, and comes back. */
+export const visitAll = async (page: Page) => {
+	for (const place of [0.2, 0.4, 0.6, 0.8, 1, 0]) {
+		await page.evaluate((part) => {
+			scrollTo({ top: document.body.scrollHeight * part, behavior: "instant" });
+		}, place);
+		await page.waitForTimeout(150);
+	}
 };

@@ -11,7 +11,6 @@ export interface Contributions {
 export interface Summary {
 	readonly total: number;
 	readonly activeDays: number;
-	readonly longestStreak: number;
 	readonly busiest: { readonly date: string; readonly count: number };
 	readonly from: string;
 	readonly to: string;
@@ -50,24 +49,28 @@ export const validate = (data: Contributions): Contributions => {
 
 export const summarise = ({ from, total, days }: Contributions): Summary => {
 	let activeDays = 0;
-	let streak = 0;
-	let longestStreak = 0;
 	let busiest = 0;
 	for (const [day, count] of days.entries()) {
-		streak = count > 0 ? streak + 1 : 0;
 		activeDays += count > 0 ? 1 : 0;
-		longestStreak = Math.max(longestStreak, streak);
 		busiest = count > (days[busiest] ?? 0) ? day : busiest;
 	}
 	return {
 		total,
 		activeDays,
-		longestStreak,
 		busiest: { date: dateAt(from, busiest), count: days[busiest] ?? 0 },
 		from,
 		to: dateAt(from, days.length - 1),
 	};
 };
+
+/** The first day of each month that starts within the data. */
+export const monthStarts = ({
+	from,
+	days,
+}: Contributions): readonly { readonly date: string; readonly day: number }[] =>
+	days
+		.map((_, day) => ({ date: dateAt(from, day), day }))
+		.filter(({ date }) => date.endsWith("-01"));
 
 /** Stacks a day's grains outwards from the middle line, so that a year reads as a waveform. */
 export const layout = (days: readonly number[]): readonly Grain[] =>

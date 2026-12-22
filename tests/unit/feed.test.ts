@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { parseFeed } from "#/server/writing.ts";
+import { parseFeed } from "#/server/feed.ts";
 
 const entry = (fields: Readonly<Record<string, string>>): string =>
 	`<item>${Object.entries({

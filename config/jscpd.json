@@ -1,0 +1,9 @@
+{
+	"threshold": 0,
+	"minTokens": 60,
+	"minLines": 6,
+	"reporters": ["console"],
+	"format": ["typescript", "tsx"],
+	"ignore": ["**/paraglide/**", "**/routeTree.gen.ts", "**/tests/**"],
+	"exitCode": 1
+}

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 
 import { PROJECTS, type ProjectId } from "#/content/projects.ts";
-import { run, type Pipeline } from "#/domain/pipeline.ts";
+import { stages, type Pipeline } from "#/domain/pipeline.ts";
 import { m } from "#/paraglide/messages.js";
 
 import { quietControl } from "./controls.ts";
@@ -13,7 +13,6 @@ import { type } from "./type.ts";
 const DESCRIPTIONS: Readonly<Record<ProjectId, () => string>> = {
 	"ai-resume-match": m.project_ai_resume_match,
 	"always-ontrack": m.project_always_ontrack,
-	blog: m.project_blog,
 	davloom: m.project_davloom,
 	"fit1051-wiki": m.project_fit1051_wiki,
 	"google-forms-ai": m.project_google_forms_ai,
@@ -29,12 +28,22 @@ interface ResultsProps {
 }
 
 export const Results = ({ pipeline, isInstant, onReset }: ResultsProps) => {
-	const shown = run(PROJECTS, pipeline);
+	const [first, second, shown] = stages(PROJECTS, pipeline);
+	const { order } = pipeline;
+	/** `head` cut the list before `grep` could look through all of it. */
+	const isEarly = pipeline.grep !== "all" && order.indexOf("head") < order.indexOf("grep");
+	const seen = order.indexOf("head") === 0 ? first : second;
 	const transition = isInstant
 		? { duration: 0 }
 		: { duration: 0.32, ease: [0.23, 1, 0.32, 1] as const };
 	return (
 		<section aria-label={m.results_label()} {...stylex.props(styles.section)}>
+			<p role="status" {...stylex.props(type.small, type.numbers, type.quiet, styles.count)}>
+				{m.results_count({ shown: shown.length, all: PROJECTS.length })}
+				{isEarly && shown.length > 0 && (
+					<> {m.results_early({ first: "head", second: "grep", count: seen.length })}</>
+				)}
+			</p>
 			<ol {...stylex.props(styles.list)}>
 				<AnimatePresence initial={false}>
 					{shown.map(({ id, name, href, updated }) => (
@@ -65,9 +74,6 @@ export const Results = ({ pipeline, isInstant, onReset }: ResultsProps) => {
 					</button>
 				</div>
 			)}
-			<p role="status" {...stylex.props(type.small, type.numbers, type.quiet, styles.count)}>
-				{m.results_count({ shown: shown.length, all: PROJECTS.length })}
-			</p>
 		</section>
 	);
 };
@@ -90,6 +96,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: color.line,
 		color: { default: color.quiet, ":hover": color.text, ":focus-visible": color.text },
+		opacity: { default: 1, ":active": 0.7 },
 		transitionProperty: "color",
 		transitionDuration: "160ms",
 		transitionTimingFunction: ease.out,
@@ -101,7 +108,7 @@ const styles = stylex.create({
 		textWrap: "pretty",
 	},
 	date: { textAlign: "end" },
-	count: { paddingBlockStart: "0.875rem" },
+	count: { paddingBlockEnd: "0.75rem" },
 	empty: {
 		paddingBlock: "1.25rem",
 		borderBottomWidth: 1,

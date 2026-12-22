@@ -6,7 +6,7 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   产品：Mark Chu 的个人主页，长期扩展的平台，不是一次性页面。
-  技术栈：TanStack Start、React 19、StyleX、Astryx、Effect 4、vgpu、Motion、GSAP、Cloudflare Workers + D1、Bun、Vite+。
+  技术栈：TanStack Start、React 19、StyleX、Effect 4、vgpu、Motion、Paraglide、Cloudflare Workers + D1、Bun、Vite+。
   硬性原则：
     - 不造轮子：先找平台能力，再找成熟的库，最后才自己写；自己写的部分必须在 design.md 说明理由。
     - 颜色只来自光：界面是中性色，彩色只出现在玻璃色散和光谱里。

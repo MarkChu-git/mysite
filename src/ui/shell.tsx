@@ -47,8 +47,8 @@ export const SkipLink = (): ReactNode => (
 
 export const Footer = () => (
 	<footer id="contact" {...stylex.props(page.column, styles.footer)}>
-		<h2 {...stylex.props(type.statement)}>{m.contact_title()}</h2>
-		<a href={`mailto:${LINKS.email}`} {...stylex.props(type.statement, styles.email)}>
+		<h2 {...stylex.props(type.statement, type.quiet)}>{m.contact_title()}</h2>
+		<a href={`mailto:${LINKS.email}`} lang="en" {...stylex.props(type.statement, styles.email)}>
 			{LINKS.email}
 		</a>
 		<div {...stylex.props(styles.end)}>
@@ -58,6 +58,7 @@ export const Footer = () => (
 						["GitHub", LINKS.github],
 						["LinkedIn", LINKS.linkedin],
 						["Blog", LINKS.blog],
+						[m.source(), LINKS.source],
 					] as const
 				).map(([name, href]) => (
 					<li key={name}>
@@ -67,7 +68,6 @@ export const Footer = () => (
 					</li>
 				))}
 			</ul>
-			<p {...stylex.props(type.small, type.quiet)}>{m.made()}</p>
 		</div>
 	</footer>
 );
@@ -102,9 +102,12 @@ const styles = stylex.create({
 	email: {
 		// The longest word on the page, kept on one line down to the narrowest phone.
 		fontSize: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 7.2vw)",
-		color: { default: color.quiet, ":hover": color.text, ":focus-visible": color.text },
 		overflowWrap: "anywhere",
-		transitionProperty: "color",
+		textDecorationLine: "underline",
+		textDecorationThickness: "0.04em",
+		textUnderlineOffset: "0.14em",
+		textDecorationColor: { default: "transparent", ":hover": color.text },
+		transitionProperty: "text-decoration-color",
 		transitionDuration: "240ms",
 	},
 	end: {
