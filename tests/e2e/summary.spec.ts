@@ -11,44 +11,55 @@ for (const [path, last] of [
 	["/", "say hello"],
 	["/zh", "打个招呼"],
 ] as const) {
-	test(`SUM-01 ${path} opens with one paragraph and nothing else`, async ({ page }) => {
+	test(`SUM-01 ${path} opens with one paragraph, the cats and nothing else`, async ({ page }) => {
 		await open(page, path);
 		await expect(page.locator("main section").first().locator("div").first()).toBeInViewport({
 			ratio: 1,
 		});
 		await expect(page.getByRole("button", { name: last })).toBeInViewport({ ratio: 1 });
-		for (const later of ["h1", "dialog a", "main ol button", "#days"]) {
+		for (const later of ["dialog a", "#days", "#light"]) {
 			await expect(page.locator(later).first()).not.toBeInViewport();
 		}
 	});
 }
 
-test("SUM-09 says what this is, and what its name means", async ({ page }) => {
+test("SUM-09 says what this is, and which cat it is named after now", async ({ page }) => {
 	await open(page);
 	const text = page.locator("main section").first();
-	await expect(text).toContainText("welcome to Heliotrope, my personal site.", {
-		useInnerText: true,
-	});
-	const name = text.getByRole("button", { name: "Heliotrope" });
+	await expect(text).toContainText("welcome to markOS, my personal site.", { useInnerText: true });
+	const name = text.getByRole("button", { name: "markOS" });
+	const face = () => name.locator("svg").innerHTML();
 	await expect(opened(page)).toHaveCount(0);
-	await name.click();
-	await expect(opened(page)).toHaveText("A flower that turns to the light");
+	const seen = new Set<string>();
+	for (const cat of ["Ginger", "Tuxedo", "Calico", "Ragdoll", "Siamese", "Ginger"]) {
+		await name.click();
+		await expect(opened(page)).toContainText(`markOS ${cat}`);
+		await expect(opened(page)).toContainText("macOS was named after big cats.");
+		seen.add(await face());
+	}
+	expect(seen.size).toBe(5);
 	await page.keyboard.press("Escape");
 	await expect(opened(page)).toHaveCount(0);
-	// It looks at the pointer.
-	const middle = name.locator("circle").first();
-	const place = async () => (await middle.boundingBox())!;
-	const flower = (await name.locator("svg").boundingBox())!;
-	const turnedTo = async (x: number, y: number) => {
-		await page.mouse.move(x, y);
-		await page.waitForTimeout(800);
-		return place();
+	// The next time it is still the same one.
+	await name.click();
+	await expect(opened(page)).toContainText("markOS Ginger");
+});
+
+test("SUM-09 the face beside the name looks at the pointer", async ({ page }) => {
+	await open(page);
+	const face = page.getByRole("button", { name: "markOS" }).locator("svg");
+	const box = (await face.boundingBox())!;
+	const at = async (x: number) => {
+		await page.mouse.move(x, box.y + box.height / 2);
+		await page.waitForTimeout(100);
+		return face.innerHTML();
 	};
-	const left = await turnedTo(0, flower.y + flower.height / 2);
-	const right = await turnedTo(page.viewportSize()!.width - 1, flower.y + flower.height / 2);
-	const below = await turnedTo(flower.x + flower.width / 2, page.viewportSize()!.height - 1);
-	expect(right.x - left.x).toBeGreaterThan(3);
-	expect(below.y - right.y).toBeGreaterThan(2);
+	const all = [
+		await at(1),
+		await at(box.x + box.width / 2),
+		await at(page.viewportSize()!.width - 1),
+	];
+	expect(new Set(all).size).toBe(3);
 });
 
 test("SUM-03 the text names no project, and has one way to all of them", async ({ page }) => {

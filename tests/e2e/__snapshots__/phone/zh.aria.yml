@@ -16,8 +16,9 @@
     - /url: /
     - text: ""
 - main:
+  - heading "markOS，Mark Chu 的个人主页" [level=1]
   - text: 嗨，欢迎来到
-  - button "Heliotrope"
+  - button "markOS"
   - text: ，我的个人主页。我在
   - button "莫纳什大学"
   - text: 读计算机，课余
@@ -28,22 +29,16 @@
   - text: 。我也
   - link "写东西":
     - /url: https://me.markchu.work
-  - text: 。这一页的光由你决定：
+  - text: 。这间屋子的光归你：
   - slider "光的颜色"
   - link "换一种颜色":
     - /url: "#light"
-  - text: ，喜欢的话就把它留下。或者，
+  - text: ，挪个地方，猫就会跟过来。或者，
   - button "打个招呼"
   - status
   - text: 吧。
-  - heading "Mark Chu" [level=1]
-  - list "三块玻璃":
-    - listitem:
-      - button "棱镜，第 1 块，共 3 块"
-    - listitem:
-      - button "长虹玻璃，第 2 块，共 3 块"
-    - listitem:
-      - button "透镜，第 3 块，共 3 块"
+  - slider "光落在哪里": /\d+/
+  - paragraph: 五只猫跟着光走。按回车丢一小块光给它们，按空格摸一摸最近的那只。
   - heading "做东西的每一天。" [level=2]
   - paragraph: /一共 \d+,\d+ 件。最亮的一天是 \d+年\d+月\d+日，有 \d+ 件。 \d+年1月到\d+年\d+月，有 \d+ 天做了些什么。/
   - heading "文章。" [level=2]

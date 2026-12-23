@@ -1,0 +1,140 @@
+0.0 light 175.0 box 72.6,0.0 | ginger sleep 141.7,0.0 right shut 0.0 | siamese sit 187.8,0.0 left 0 0.0 | calico sit 232.6,0.0 left 0 0.0 | tuxedo sit 167.3,0.0 right 0 0.0 | ragdoll lie 214.6,0.0 left 0 0.0
+0.4 light 175.0 box 72.6,0.0 | ginger sleep 141.7,0.0 right shut 0.0 | siamese sit 187.8,0.0 left 0 0.0 | calico sit 232.6,0.0 left 0 0.0 | tuxedo sit 167.3,0.0 right 0 0.0 | ragdoll lie 214.6,0.0 left 0 0.0
+{"type":"light","to":0.3}
+0.8 light 131.8 box 72.6,0.0 | ginger sit 141.7,0.0 right 0 0.0 | siamese sit 187.8,0.0 left 0 0.0 | calico sit 232.6,0.0 left 0 0.0 | tuxedo sit 167.3,0.0 right 0 0.0 | ragdoll sit 214.6,0.0 left 0 0.0
+1.2 light 87.0 box 72.6,0.0 | ginger sit 141.7,0.0 right 0 0.0 | siamese walk 184.8,0.0 left -1 0.2 | calico sit 232.6,0.0 left 0 0.0 | tuxedo walk 151.1,0.0 left -1 0.2 | ragdoll sit 214.6,0.0 left 0 0.0
+1.6 light 74.4 box 72.6,0.0 | ginger sit 141.7,0.0 right 0 0.0 | siamese walk 172.8,0.0 left -1 0.2 | calico sit 232.6,0.0 left 0 0.0 | tuxedo walk 133.5,0.0 left -1 0.6 | ragdoll sit 214.6,0.0 left 0 0.0
+2.0 light 70.8 box 72.6,0.0 | ginger walk 135.7,0.0 left -1 0.5 | siamese walk 160.8,0.0 left -1 0.1 | calico sit 232.6,0.0 left 0 0.0 | tuxedo walk 115.9,0.0 left -1 0.9 | ragdoll walk 213.0,0.0 left -1 0.1
+2.4 light 69.8 box 72.6,0.0 | ginger walk 129.7,0.0 left -1 0.9 | siamese walk 148.8,0.0 left -1 1.0 | calico walk 231.9,0.0 left -1 0.1 | tuxedo walk 98.3,0.0 left -1 0.3 | ragdoll walk 208.2,0.0 left -1 0.5
+2.8 light 69.5 box 72.6,0.0 | ginger walk 123.7,0.0 left -1 0.4 | siamese walk 136.8,0.0 left -1 0.9 | calico walk 223.5,0.0 left -1 0.7 | tuxedo walk 80.7,0.0 left -1 0.7 | ragdoll walk 203.4,0.0 left -1 0.9
+3.2 light 69.4 box 72.6,0.0 | ginger walk 117.7,0.0 left -1 0.8 | siamese walk 124.8,0.0 left -1 0.8 | calico walk 215.1,0.0 left -1 0.3 | tuxedo walk 66.4,0.0 left -1 0.8 | ragdoll walk 198.6,0.0 left -1 0.2
+3.6 light 69.4 box 72.6,0.0 | ginger walk 111.7,0.0 left -1 0.3 | siamese walk 112.8,0.0 left -1 0.8 | calico walk 206.7,0.0 left -1 1.0 | tuxedo sit 62.5,0.0 right 0 0.1 | ragdoll walk 193.8,0.0 left -1 0.6
+4.0 light 69.4 box 72.6,0.0 | ginger walk 105.7,0.0 left -1 0.8 | siamese walk 100.8,0.0 left -1 0.7 | calico walk 198.3,0.0 left -1 0.6 | tuxedo sit 62.5,0.0 right 0 0.1 | ragdoll walk 189.0,0.0 left -1 1.0
+4.4 light 69.4 box 72.6,0.0 | ginger walk 99.7,0.0 left -1 0.2 | siamese walk 88.8,0.0 left -1 0.6 | calico walk 189.9,0.0 left -1 0.3 | tuxedo sit 62.5,0.0 right 0 0.1 | ragdoll walk 184.2,0.0 left -1 0.3
+{"type":"hand","x":90,"height":12}
+{"type":"hand","x":96,"height":12}
+4.8 light 69.4 box 72.6,0.0 | ginger sit 95.7,0.0 right shut 0.5 | siamese sit 84.1,0.0 left shut 1.0 | calico walk 181.5,0.0 left -1 0.9 | tuxedo sit 62.5,0.0 right -1 0.1 | ragdoll walk 179.4,0.0 left -1 0.7
+{"type":"grab","thing":"siamese"}
+5.2 light 69.4 box 72.6,0.0 | ginger sit 95.7,0.0 right shut 0.5 | siamese hang 96.0,0.0 left 0 1.0 | calico walk 173.1,0.0 left -1 0.6 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll walk 174.6,0.0 left -1 0.1
+{"type":"hand","x":60,"height":66}
+5.6 light 69.4 box 72.6,0.0 | ginger sit 95.7,0.0 right 1 0.5 | siamese hang 60.0,33.0 left 0 1.0 | calico walk 164.7,0.0 left -1 0.2 | tuxedo lie 62.5,0.0 right 0 0.1 | ragdoll walk 169.8,0.0 left -1 0.4
+{"type":"drop"}
+{"type":"away"}
+6.0 light 69.4 box 72.6,0.0 | ginger sit 95.7,0.0 right 0 0.5 | siamese hang 60.0,19.6 left 0 1.0 | calico walk 156.3,0.0 left -1 0.9 | tuxedo lie 62.5,0.0 right 0 0.1 | ragdoll walk 165.0,0.0 left -1 0.8
+6.4 light 69.4 box 72.6,0.0 | ginger sit 95.7,0.0 right 0 0.5 | siamese sit 60.0,0.0 left 0 1.0 | calico walk 147.9,0.0 left -1 0.5 | tuxedo lie 62.5,0.0 right 0 0.1 | ragdoll walk 160.2,0.0 left -1 0.2
+{"type":"ball","x":110}
+6.8 light 69.4 box 72.6,0.0 ball 112.3,16.9 | ginger walk 92.2,0.0 left -1 0.8 | siamese crouch 60.0,0.0 right -1 1.0 | calico walk 139.5,0.0 left -1 0.2 | tuxedo crouch 62.5,0.0 right -1 0.1 | ragdoll walk 155.4,0.0 left -1 0.6
+7.2 light 69.4 box 72.6,0.0 ball 117.9,30.1 | ginger walk 86.2,0.0 left -1 0.3 | siamese crouch 60.0,0.0 right -1 1.0 | calico walk 131.1,0.0 left -1 0.8 | tuxedo crouch 62.5,0.0 right -1 0.1 | ragdoll walk 150.6,0.0 left -1 0.9
+7.6 light 69.4 box 72.6,0.0 ball 123.5,8.1 | ginger walk 80.2,0.0 left -1 0.7 | siamese leap 60.0,8.7 left -1 1.0 | calico sit 127.8,0.0 left 0 0.1 | tuxedo leap 62.5,8.7 left -1 0.1 | ragdoll walk 145.8,0.0 left -1 0.3
+8.0 light 69.4 box 72.6,0.0 ball 129.1,10.6 | ginger walk 74.2,0.0 left -1 0.2 | siamese sit 60.0,0.0 left 1 1.0 | calico sit 127.8,0.0 left 0 0.1 | tuxedo sit 62.5,0.0 right -1 0.1 | ragdoll walk 141.0,0.0 left -1 0.7
+8.4 light 69.4 box 72.6,0.0 ball 134.6,2.2 | ginger walk 68.2,0.0 left -1 0.7 | siamese walk 62.0,0.0 right -1 0.1 | calico sit 127.8,0.0 left 0 0.1 | tuxedo sit 62.5,0.0 right -1 0.1 | ragdoll walk 136.2,0.0 left -1 0.0
+8.8 light 69.4 box 72.6,0.0 ball 140.0,1.4 | ginger walk 62.2,0.0 left -1 0.1 | siamese walk 74.0,0.0 right -1 0.1 | calico sit 127.8,0.0 left 0 0.1 | tuxedo sit 62.5,0.0 right -1 0.1 | ragdoll walk 131.4,0.0 left -1 0.4
+9.2 light 69.4 box 72.6,0.0 ball 145.1,0.0 | ginger walk 56.2,0.0 left -1 0.6 | siamese walk 81.1,0.0 right -1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo sit 62.5,0.0 right -1 0.1 | ragdoll walk 126.6,0.0 left -1 0.8
+9.6 light 69.4 box 72.6,0.0 ball 149.5,0.0 | ginger walk 50.2,0.0 left -1 0.0 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll walk 121.8,0.0 left -1 0.1
+10.0 light 69.4 box 72.6,0.0 ball 153.2,0.0 | ginger walk 44.2,0.0 left -1 0.5 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll walk 117.0,0.0 left -1 0.5
+10.4 light 69.4 box 72.6,0.0 ball 156.2,0.0 | ginger walk 38.3,0.0 left -1 1.0 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll walk 112.2,0.0 left -1 0.9
+10.8 light 69.4 box 72.6,0.0 ball 158.7,0.0 | ginger sit 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left shut 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll sit 109.8,0.0 left 1 0.1
+11.2 light 69.4 box 72.6,0.0 ball 160.8,0.0 | ginger sit 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+11.6 light 69.4 box 72.6,0.0 ball 162.6,0.0 | ginger sit 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+12.0 light 69.4 box 72.6,0.0 ball 164.1,0.0 | ginger sit 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+12.4 light 69.4 box 72.6,0.0 ball 165.3,0.0 | ginger lie 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+12.8 light 69.4 box 72.6,0.0 ball 166.3,0.0 | ginger lie 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+13.2 light 69.4 box 72.6,0.0 ball 167.2,0.0 | ginger lie 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+13.6 light 69.4 box 72.6,0.0 ball 167.9,0.0 | ginger lie 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+14.0 light 69.4 box 72.6,0.0 ball 168.5,0.0 | ginger lie 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+14.4 light 69.4 box 72.6,0.0 ball 169.0,0.0 | ginger lie 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left shut 0.1 | tuxedo lie 62.5,0.0 right shut 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+14.8 light 69.4 box 72.6,0.0 ball 169.4,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+15.2 light 69.4 box 72.6,0.0 ball 169.8,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+15.6 light 69.4 box 72.6,0.0 ball 170.0,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+16.0 light 69.4 box 72.6,0.0 ball 170.3,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+16.4 light 69.4 box 72.6,0.0 ball 170.5,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+{"type":"hand","x":71,"height":0}
+{"type":"grab","thing":"box"}
+16.8 light 69.4 box 71.0,6.0 ball 170.6,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+{"type":"hand","x":190,"height":9}
+{"type":"away"}
+17.2 light 69.4 box 190.0,12.6 ball 170.8,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left 1 0.1
+17.6 light 69.4 box 190.0,0.0 ball 170.9,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll lie 109.8,0.0 left shut 0.1
+18.0 light 69.4 box 190.0,0.0 ball 171.0,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll sleep 109.8,0.0 left shut 0.1
+18.4 light 69.4 box 190.0,0.0 ball 171.1,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese lie 81.3,0.0 left 1 0.6 | calico sit 127.8,0.0 left 1 0.1 | tuxedo lie 62.5,0.0 right shut 0.1 | ragdoll sleep 109.8,0.0 left shut 0.1
+18.8 light 69.4 box 190.0,0.0 ball 171.1,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese lie 81.3,0.0 left 1 0.6 | calico walk 128.5,0.0 right -1 0.1 | tuxedo lie 62.5,0.0 right -1 0.1 | ragdoll sleep 109.8,0.0 left shut 0.1
+19.2 light 69.4 box 190.0,0.0 ball 171.2,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese lie 81.3,0.0 left 1 0.6 | calico walk 136.9,0.0 right -1 0.8 | tuxedo sleep 62.5,0.0 right shut 0.1 | ragdoll sleep 109.8,0.0 left shut 0.1
+19.6 light 69.4 box 190.0,0.0 ball 171.3,0.0 | ginger sleep 36.9,0.0 right shut 0.1 | siamese lie 81.3,0.0 left 1 0.6 | calico walk 145.3,0.0 right -1 0.4 | tuxedo sleep 62.5,0.0 right shut 0.1 | ragdoll sleep 109.8,0.0 left shut 0.1
+{"type":"light","to":0.8}
+20.0 light 83.3 box 190.0,0.0 ball 171.3,0.0 | ginger sit 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico walk 153.7,0.0 right -1 0.1 | tuxedo sit 62.5,0.0 right -1 0.1 | ragdoll sit 109.8,0.0 left 1 0.1
+20.4 light 173.2 box 190.0,0.0 ball 171.3,0.0 | ginger sit 36.9,0.0 right -1 0.1 | siamese sit 81.3,0.0 left 1 0.6 | calico walk 162.1,0.0 right -1 0.7 | tuxedo walk 72.8,0.0 right -1 0.9 | ragdoll sit 109.8,0.0 left 1 0.1
+20.8 light 198.6 box 190.0,0.0 ball 171.4,0.0 | ginger sit 36.9,0.0 right -1 0.1 | siamese walk 92.3,0.0 right -1 0.5 | calico walk 170.5,0.0 right -1 0.3 | tuxedo walk 90.4,0.0 right -1 0.2 | ragdoll sit 109.8,0.0 left 1 0.1
+21.2 light 205.8 box 190.0,0.0 ball 171.4,0.0 | ginger walk 40.9,0.0 right -1 0.4 | siamese walk 104.3,0.0 right -1 0.4 | calico walk 178.9,0.0 right -1 1.0 | tuxedo walk 108.0,0.0 right -1 0.6 | ragdoll sit 109.8,0.0 left 1 0.1
+21.6 light 207.8 box 190.0,0.0 ball 171.4,0.0 | ginger walk 46.9,0.0 right -1 0.8 | siamese crouch 112.3,0.0 right -1 0.0 | calico walk 187.0,0.0 right -1 0.6 | tuxedo crouch 112.4,0.0 right -1 0.9 | ragdoll walk 114.6,0.0 right -1 0.4
+22.0 light 208.4 box 190.0,0.0 ball 171.4,0.0 | ginger walk 52.9,0.0 right -1 0.3 | siamese crouch 112.3,0.0 right -1 0.0 | calico sit 190.0,0.0 left -1 0.8 | tuxedo leap 120.7,5.3 right -1 0.9 | ragdoll walk 119.4,0.0 right -1 0.8
+22.4 light 208.6 box 190.0,0.0 ball 171.4,0.0 | ginger walk 58.9,0.0 right -1 0.7 | siamese leap 140.2,9.2 right -1 0.0 | calico sit 190.0,0.0 left -1 0.8 | tuxedo leap 154.2,4.6 right -1 0.9 | ragdoll walk 124.2,0.0 right -1 0.2
+22.8 light 208.6 box 190.0,0.0 | ginger walk 64.9,0.0 right -1 0.2 | siamese sit 162.5,0.0 left 0 0.0 | calico sit 190.0,0.0 left 0 0.8 | tuxedo crouch 162.5,0.0 right -1 0.9 | ragdoll walk 129.0,0.0 right -1 0.5
+23.2 light 208.6 box 190.0,0.0 | ginger walk 70.9,0.0 right -1 0.7 | siamese walk 163.5,0.0 right -1 0.1 | calico sit 190.0,0.0 left 0 0.8 | tuxedo leap 162.5,2.0 left -1 0.9 | ragdoll walk 133.8,0.0 right -1 0.9
+{"type":"stroke","coat":"ragdoll"}
+23.6 light 208.6 box 190.0,0.0 | ginger walk 76.9,0.0 right -1 0.1 | siamese walk 175.5,0.0 right -1 0.0 | calico sit 190.0,0.0 left 0 0.8 | tuxedo leap 162.5,7.2 left -1 0.9 | ragdoll sit 135.0,0.0 left shut 0.0
+24.0 light 208.6 box 190.0,0.0 | ginger walk 82.9,0.0 right -1 0.6 | siamese walk 187.5,0.0 right -1 0.9 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 162.5,0.0 right 0 0.9 | ragdoll lie 135.0,0.0 left shut 0.0
+24.4 light 208.6 box 190.0,0.0 | ginger walk 88.9,0.0 right -1 0.1 | siamese walk 199.5,0.0 right -1 0.8 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 180.1,0.0 right -1 0.3 | ragdoll lie 135.0,0.0 left shut 0.0
+24.8 light 208.6 box 190.0,0.0 | ginger walk 94.9,0.0 right -1 0.5 | siamese walk 211.5,0.0 right -1 0.8 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 195.3,0.0 right -1 0.4 | ragdoll lie 135.0,0.0 left shut 0.0
+25.2 light 208.6 box 190.0,0.0 | ginger walk 100.9,0.0 right -1 1.0 | siamese walk 219.7,0.0 right -1 0.4 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 200.1,0.0 right 0 0.8 | ragdoll sit 135.0,0.0 left 0 0.0
+{"type":"call"}
+25.6 light 208.6 box 190.0,0.0 | ginger walk 106.9,0.0 right -1 0.4 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 200.1,0.0 right 0 0.8 | ragdoll sit 135.0,0.0 left 0 0.0
+26.0 light 208.6 box 190.0,0.0 | ginger walk 112.9,0.0 right -1 0.9 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 200.1,0.0 right 0 0.8 | ragdoll sit 135.0,0.0 left 0 0.0
+26.4 light 208.6 box 190.0,0.0 | ginger walk 118.9,0.0 right -1 0.4 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 200.1,0.0 right 0 0.8 | ragdoll walk 138.2,0.0 right -1 0.3
+26.8 light 208.6 box 190.0,0.0 | ginger walk 124.9,0.0 right -1 0.8 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 200.1,0.0 right 0 0.8 | ragdoll walk 143.0,0.0 right -1 0.6
+27.2 light 208.6 box 190.0,0.0 | ginger walk 130.9,0.0 right -1 0.3 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 200.1,0.0 right 0 0.8 | ragdoll walk 147.8,0.0 right -1 1.0
+27.6 light 208.6 box 190.0,0.0 | ginger walk 136.9,0.0 right -1 0.7 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 200.1,0.0 right 0 0.8 | ragdoll walk 152.6,0.0 right -1 0.4
+28.0 light 208.6 box 190.0,0.0 | ginger walk 142.9,0.0 right -1 0.2 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 157.4,0.0 right -1 0.7
+28.4 light 208.6 box 190.0,0.0 | ginger walk 148.9,0.0 right -1 0.7 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 162.2,0.0 right -1 0.1
+28.8 light 208.6 box 190.0,0.0 | ginger walk 154.9,0.0 right -1 0.1 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 167.0,0.0 right -1 0.5
+29.2 light 208.6 box 190.0,0.0 | ginger walk 160.9,0.0 right -1 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 171.8,0.0 right -1 0.8
+29.6 light 208.6 box 190.0,0.0 | ginger walk 166.9,0.0 right -1 0.1 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 176.6,0.0 right -1 0.2
+30.0 light 208.6 box 190.0,0.0 | ginger walk 172.9,0.0 right -1 0.5 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left shut 0.8 | tuxedo lie 200.1,0.0 right shut 0.8 | ragdoll walk 181.4,0.0 right -1 0.6
+30.4 light 208.6 box 190.0,0.0 | ginger sit 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 186.2,0.0 right -1 0.9
+30.8 light 208.6 box 190.0,0.0 | ginger sit 174.6,0.0 right shut 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 191.0,0.0 right -1 0.3
+31.2 light 208.6 box 190.0,0.0 | ginger sit 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 195.8,0.0 right -1 0.7
+31.6 light 208.6 box 190.0,0.0 | ginger sit 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 200.6,0.0 right -1 0.1
+32.0 light 208.6 box 190.0,0.0 | ginger lie 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 205.4,0.0 right -1 0.4
+32.4 light 208.6 box 190.0,0.0 | ginger lie 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 210.2,0.0 right -1 0.8
+32.8 light 208.6 box 190.0,0.0 | ginger lie 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 215.0,0.0 right -1 0.2
+33.2 light 208.6 box 190.0,0.0 | ginger lie 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 219.8,0.0 right -1 0.5
+33.6 light 208.6 box 190.0,0.0 | ginger lie 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 224.6,0.0 right -1 0.9
+34.0 light 208.6 box 190.0,0.0 | ginger lie 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right shut 0.8 | ragdoll walk 229.4,0.0 right -1 0.3
+34.4 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 234.2,0.0 right -1 0.6
+34.8 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 239.0,0.0 right -1 0.0
+35.2 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll walk 243.8,0.0 right -1 0.4
+35.6 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll sit 247.5,0.0 left 0 0.7
+36.0 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 200.1,0.0 right 0 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+36.4 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+36.8 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+37.2 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left shut 0.7
+37.6 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+38.0 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+38.4 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+38.8 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+39.2 light 208.6 box 190.0,0.0 | ginger sleep 174.6,0.0 right shut 0.6 | siamese lie 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sleep 200.1,0.0 right shut 0.8 | ragdoll lie 247.5,0.0 left 0 0.7
+39.6 light 162.1 box 190.0,0.0 | ginger sit 174.6,0.0 right 0 0.6 | siamese sit 220.6,0.0 left 0 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 197.1,0.0 left -1 0.0 | ragdoll sit 247.5,0.0 left 0 0.7
+40.0 light 136.9 box 190.0,0.0 | ginger sit 174.6,0.0 right 0 0.6 | siamese walk 214.6,0.0 left -1 0.9 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 179.5,0.0 left -1 0.4 | ragdoll sit 247.5,0.0 left 0 0.7
+40.4 light 129.8 box 190.0,0.0 | ginger walk 173.1,0.0 left -1 0.8 | siamese walk 202.6,0.0 left -1 0.9 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 161.9,0.0 left -1 0.7 | ragdoll sit 247.5,0.0 left 0 0.7
+40.8 light 127.8 box 190.0,0.0 | ginger walk 167.1,0.0 left -1 0.2 | siamese walk 190.6,0.0 left -1 0.8 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 144.3,0.0 left -1 0.1 | ragdoll walk 244.7,0.0 left -1 0.9
+41.2 light 127.2 box 190.0,0.0 | ginger walk 161.1,0.0 left -1 0.7 | siamese walk 178.6,0.0 left -1 0.7 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 127.5,0.0 left -1 0.4 | ragdoll walk 239.9,0.0 left -1 0.2
+41.6 light 127.1 box 190.0,0.0 | ginger walk 155.1,0.0 left -1 0.1 | siamese walk 166.6,0.0 left -1 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo walk 120.4,0.0 left -1 0.9 | ragdoll walk 235.1,0.0 left -1 0.6
+42.0 light 127.0 box 190.0,0.0 | ginger walk 149.1,0.0 left -1 0.6 | siamese walk 154.6,0.0 left -1 0.5 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 120.1,0.0 right 0 0.9 | ragdoll walk 230.3,0.0 left -1 1.0
+42.4 light 127.0 box 190.0,0.0 | ginger walk 143.1,0.0 left -1 0.1 | siamese walk 143.7,0.0 left -1 0.4 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 120.1,0.0 right 0 0.9 | ragdoll walk 225.5,0.0 left -1 0.4
+42.8 light 127.0 box 190.0,0.0 | ginger walk 137.1,0.0 left -1 0.5 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 120.1,0.0 right 0 0.9 | ragdoll walk 220.7,0.0 left -1 0.7
+43.2 light 127.0 box 190.0,0.0 | ginger walk 131.1,0.0 left -1 1.0 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo sit 120.1,0.0 right 0 0.9 | ragdoll walk 215.9,0.0 left -1 0.1
+43.6 light 127.0 box 190.0,0.0 | ginger walk 125.1,0.0 left -1 0.5 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 211.1,0.0 left -1 0.5
+44.0 light 127.0 box 190.0,0.0 | ginger walk 119.1,0.0 left -1 0.9 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 206.3,0.0 left -1 0.8
+44.4 light 127.0 box 190.0,0.0 | ginger walk 113.1,0.0 left -1 0.4 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 201.5,0.0 left -1 0.2
+44.8 light 127.0 box 190.0,0.0 | ginger walk 107.1,0.0 left -1 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 196.7,0.0 left -1 0.6
+45.2 light 127.0 box 190.0,0.0 | ginger walk 101.1,0.0 left -1 0.3 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 191.9,0.0 left -1 0.9
+45.6 light 127.0 box 190.0,0.0 | ginger walk 95.3,0.0 left -1 0.7 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left shut 0.8 | tuxedo lie 120.1,0.0 right shut 0.9 | ragdoll walk 187.1,0.0 left -1 0.3
+46.0 light 127.0 box 190.0,0.0 | ginger sit 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 182.3,0.0 left -1 0.7
+46.4 light 127.0 box 190.0,0.0 | ginger sit 94.4,0.0 right shut 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 177.5,0.0 left -1 0.0
+46.8 light 127.0 box 190.0,0.0 | ginger sit 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 172.7,0.0 left -1 0.4
+47.2 light 127.0 box 190.0,0.0 | ginger sit 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll walk 168.0,0.0 left -1 0.8
+47.6 light 127.0 box 190.0,0.0 | ginger lie 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll sit 167.4,0.0 left 0 0.8
+48.0 light 127.0 box 190.0,0.0 | ginger lie 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll lie 167.4,0.0 left 0 0.8
+48.4 light 127.0 box 190.0,0.0 | ginger lie 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll lie 167.4,0.0 left 0 0.8
+48.8 light 127.0 box 190.0,0.0 | ginger lie 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll lie 167.4,0.0 left shut 0.8
+49.2 light 127.0 box 190.0,0.0 | ginger lie 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right 0 0.9 | ragdoll lie 167.4,0.0 left 0 0.8
+49.6 light 127.0 box 190.0,0.0 | ginger lie 94.4,0.0 right 0 0.8 | siamese sit 140.5,0.0 left 0 0.6 | calico sit 190.0,0.0 left 0 0.8 | tuxedo lie 120.1,0.0 right shut 0.9 | ragdoll lie 167.4,0.0 left 0 0.8

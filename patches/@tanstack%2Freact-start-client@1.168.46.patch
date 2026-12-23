@@ -1,0 +1,13 @@
+diff --git a/dist/esm/hydration/visible.js b/dist/esm/hydration/visible.js
+index 54f0d7988f57f7666e7e45cd97644f7306e95141..dc2f75d8c69cd1c3c2c5e2204d96f0aa022ed3b9 100644
+--- a/dist/esm/hydration/visible.js
++++ b/dist/esm/hydration/visible.js
+@@ -75,7 +75,7 @@ function visible(options) {
+ 				return;
+ 			}
+ 			const observer = new IntersectionObserver((entries) => {
+-				if (!entries[0].isIntersecting) return;
++				if (!entries.some((entry) => entry.isIntersecting)) return;
+ 				observer.disconnect();
+ 				callback();
+ 			}, {

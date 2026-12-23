@@ -65,7 +65,12 @@ describe("routing", () => {
 		await expect((await get("/")).text()).resolves.toMatch(/<\/script>[a-z]+ \d+ things$/u);
 	});
 
-	it("LIGHT-04 stops the sixty-first request in a minute", async () => {
+	it("LIGHT-04 stops the sixty-first request in a minute", { timeout: 15_000 }, async () => {
+		// The local limiter counts by the minute of the clock, so all of them have to fit in one.
+		const left = 60_000 - (Date.now() % 60_000);
+		if (left < 8000) {
+			await scheduler.wait(left + 50);
+		}
 		const statuses: number[] = [];
 		for (let turn = 0; turn < 61; turn += 1) {
 			const response = await get("/api/spectrum/mine", {

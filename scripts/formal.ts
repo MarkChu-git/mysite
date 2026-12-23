@@ -5,14 +5,19 @@ import { execFile } from "node:child_process";
  *
  * Usage: bun scripts/formal.ts [models|faults]
  */
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
-const ROOT = path.join(import.meta.dirname, "..");
+import { inCopy, plant, ROOT, runAll } from "./formal/broken-copy.ts";
+
 const TLA = path.join(ROOT, "node_modules/.bin/tla");
-const MODELS = ["canvas.tla.ts", "submission.tla.ts", "glass.tla.ts", "Visits.tla"] as const;
+const MODELS = [
+	"box.tla.ts",
+	"canvas.tla.ts",
+	"submission.tla.ts",
+	"mood.tla.ts",
+	"Visits.tla",
+] as const;
 
 interface Fault {
 	readonly model: (typeof MODELS)[number];
@@ -25,7 +30,8 @@ interface Fault {
 
 const LIFECYCLE = "src/scene/lifecycle.ts";
 const SUBMISSION = "src/domain/submission.ts";
-const GLASS = "src/domain/glass.ts";
+const MOOD = "src/domain/mood.ts";
+const BOX = "src/domain/box.ts";
 const VISITS = "formal/Visits.tla";
 
 const FAULTS: readonly Fault[] = [
@@ -86,32 +92,60 @@ const FAULTS: readonly Fault[] = [
 		breaks: "countsOnce",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "order.toSpliced(from, 1)",
-		to: "order.toSpliced(from, 0)",
-		breaks: "keepsEveryGlass",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: "if (facts.isHeld) {",
+		to: 'if (facts.isHeld && mood !== "leap") {',
+		breaks: "hangsFromTheHand",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "order.length - 1 ? -1 : 1",
-		to: "order.length - 1 ? 1 : 1",
-		breaks: "movesWhenTouched",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: 'case "held": {\n\t\t\treturn "fall";',
+		to: 'case "held": {\n\t\t\treturn "rest";',
+		breaks: "neverWalksOnAir",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "to >= order.length",
-		to: "to > order.length",
-		breaks: "goesWhereItIsSent",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: 'return facts.isUp ? mood : "rest";',
+		to: 'return "rest";',
+		breaks: "neverWalksOnAir",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "to < 0",
-		to: "to < -3",
-		breaks: "goesWhereItIsSent",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: 'mood === "rest" ? "notice" : mood',
+		to: 'mood === "rest" ? "rest" : mood',
+		breaks: "isLeft",
+	},
+	{
+		model: "box.tla.ts",
+		file: BOX,
+		from: "claim.isTaken && claim.cat === coat",
+		to: "claim.cat === coat",
+		breaks: "nobodyJumps",
+	},
+	{
+		model: "box.tla.ts",
+		file: BOX,
+		from: "{ cat: closest, isTaken: false }",
+		to: "{ cat: closest, isTaken: true }",
+		breaks: "inTheBoxIsAtTheBox",
+	},
+	{
+		model: "box.tla.ts",
+		file: BOX,
+		from: "{ cat: undefined, isTaken: false } : claim",
+		to: "{ cat: claim.cat, isTaken: false } : claim",
+		breaks: "heldHasNoBox",
+	},
+	{
+		model: "box.tla.ts",
+		file: BOX,
+		from: "{ cat: coat, isTaken: true }",
+		to: "{ cat: coat, isTaken: false }",
+		breaks: "isLeftWithBox",
 	},
 	{
 		model: "Visits.tla",
@@ -161,69 +195,34 @@ const check = async (directory: string, model: string) => {
 };
 
 /** SHIP-07 */
-const checkModel = async (model: string): Promise<string | undefined> => {
+const checkModel = async (model: string): Promise<void> => {
 	const { code, output } = await check(ROOT, model);
 	const skipped = output.split("\n").filter((line) => line.includes("tla-ts calls no"));
 	const states = /([\d,]+) distinct states found, 0 states left/u.exec(output)?.[1];
 	if (code !== 0 || states === undefined || skipped.length > 0) {
-		return `${model} does not hold:\n${skipped.join("\n")}\n${output.slice(-6000)}`;
+		throw new Error(`${model} does not hold:\n${skipped.join("\n")}\n${output.slice(-6000)}`);
 	}
 	console.log(`holds   ${model}: every one of ${states} states`);
-	return undefined;
 };
 
 /** SHIP-08 */
-const checkFault = async ({
-	model,
-	file,
-	from,
-	to,
-	breaks,
-}: Fault): Promise<string | undefined> => {
-	const directory = mkdtempSync(path.join(tmpdir(), "formal-"));
-	try {
-		for (const part of ["formal", "src/domain", "src/scene", "tsconfig.json", "package.json"]) {
-			cpSync(path.join(ROOT, part), path.join(directory, part), { recursive: true });
-		}
-		const target = path.join(directory, file);
-		const text = readFileSync(target, "utf8");
-		if (!text.includes(from)) {
-			return `${file} no longer contains the line to break: ${from}`;
-		}
-		writeFileSync(
-			target,
-			text.replace(from, () => to),
-		);
-		const { code, output } = await check(directory, model);
+const checkFault = ({ model, file, from, to, breaks }: Fault): Promise<void> =>
+	inCopy(["formal", "src/domain", "src/scene", "tsconfig.json", "package.json"], async (copy) => {
+		plant(copy, file, from, to);
+		const { code, output } = await check(copy, model);
 		const names = [
 			...output.matchAll(/(?:nvariant|property|properties) (\w+) (?:is|was|were) violated/gu),
 		];
 		if (code === 0 || !names.some(([, name]) => name === breaks)) {
-			return `${model} did not report ${breaks} when "${from}" became "${to}" (exit ${code}):\n${output.slice(-3000)}`;
+			throw new Error(
+				`${model} did not report ${breaks} when "${from}" became "${to}" (exit ${code}):\n${output.slice(-3000)}`,
+			);
 		}
 		console.log(`caught  ${model}: ${breaks}, broken in ${file}`);
-		return undefined;
-	} finally {
-		rmSync(directory, { recursive: true });
-	}
-};
+	});
 
 const [part = "all"] = process.argv.slice(2);
-const jobs = [
+await runAll([
 	...(part === "faults" ? [] : MODELS.map((model) => () => checkModel(model))),
 	...(part === "models" ? [] : FAULTS.map((fault) => () => checkFault(fault))),
-];
-const problems: string[] = [];
-const work = async (): Promise<void> => {
-	for (let job = jobs.shift(); job; job = jobs.shift()) {
-		const problem = await job();
-		if (problem !== undefined) {
-			problems.push(problem);
-		}
-	}
-};
-await Promise.all(Array.from({ length: availableParallelism() }, work));
-if (problems.length > 0) {
-	console.error(problems.join("\n\n"));
-	process.exit(1);
-}
+]);

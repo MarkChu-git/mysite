@@ -1,0 +1,7 @@
+{
+	"name": "proofs",
+	"private": true,
+	"dependencies": {
+		"lemmascript": "0.6.24"
+	}
+}

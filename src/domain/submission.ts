@@ -3,7 +3,9 @@
  *
  * The answer to a request can be lost after the server has kept the light, so "failed" means "not
  * known to be kept". Sending again is safe, because the server counts a visitor once a day.
- * `formal/submission.tla.ts` checks the page and the server together.
+ * `formal/submission.tla.ts` checks the page and the server together, and
+ * `formal/proofs/submission.dfy` proves what holds for any light and any number of tries. For that,
+ * LemmaScript turns every function marked with `verify` into Dafny.
  */
 
 export type Problem = "busy" | "failed";
@@ -26,6 +28,7 @@ export type SubmissionEvent =
 	| { readonly type: "kept" }
 	| { readonly type: "refused"; readonly problem: Problem };
 
+//@ verify
 export const firstSubmission = (pick: number): Submission => ({
 	pick,
 	sending: undefined,
@@ -35,13 +38,16 @@ export const firstSubmission = (pick: number): Submission => ({
 });
 
 /** What the page may say is kept. */
-export const surelyKept = ({ kept, isUnsure }: Submission): number | undefined =>
-	isUnsure ? undefined : kept;
+//@ verify
+export const surelyKept = (state: Submission): number | undefined =>
+	state.isUnsure ? undefined : state.kept;
 
 /** One request at a time, and none for light that is already kept. */
+//@ verify
 export const canSend = (state: Submission): boolean =>
 	state.sending === undefined && state.pick !== surelyKept(state);
 
+//@ verify
 export const nextSubmission = (state: Submission, event: SubmissionEvent): Submission => {
 	switch (event.type) {
 		case "pick": {

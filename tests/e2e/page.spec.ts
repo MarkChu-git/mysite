@@ -4,21 +4,21 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
-import { expect, glassOrder, goTo, open, openProjects, test, visitAll } from "./setup.ts";
+import { expect, goTo, open, openProjects, test, visitAll } from "./setup.ts";
 
 const LANGUAGES = [
 	{
 		path: "/",
 		lang: "en",
 		other: "/zh",
-		title: "Heliotrope, the personal site of Mark Chu",
+		title: "markOS, the personal site of Mark Chu",
 		intro: "my personal site.",
 	},
 	{
 		path: "/zh",
 		lang: "zh",
 		other: "/",
-		title: "Heliotrope，Mark Chu 的个人主页",
+		title: "markOS，Mark Chu 的个人主页",
 		intro: "我的个人主页。",
 	},
 ] as const;
@@ -32,14 +32,17 @@ const overflow = (page: Page) =>
 
 for (const { path, lang, other, title, intro } of LANGUAGES) {
 	test.describe(`in ${lang}`, () => {
-		test("STAGE-01 the name and the introduction are there without scripts", async ({
-			browser,
-		}) => {
+		test("CAT-01 the introduction and the cats are there without scripts", async ({ browser }) => {
 			const context = await browser.newContext({ javaScriptEnabled: false });
 			const page = await context.newPage();
 			await page.goto(path);
-			await expect(page.getByRole("heading", { level: 1, name: "Mark Chu" })).toBeVisible();
+			await expect(page.getByRole("heading", { level: 1, name: title })).toBeAttached();
 			await expect(page.getByText(intro)).toBeVisible();
+			const cats = page.locator("main picture img");
+			await expect(cats).toBeInViewport();
+			expect(
+				await cats.evaluate(({ naturalWidth }: HTMLImageElement) => naturalWidth),
+			).toBeGreaterThan(100);
 			await context.close();
 		});
 
@@ -52,9 +55,9 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 					links.map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")]),
 				);
 			expect(alternates).toStrictEqual([
-				["en", "https://markchu.work/"],
-				["zh", "https://markchu.work/zh"],
-				["x-default", "https://markchu.work/"],
+				["en", "https://markos.cat/"],
+				["zh", "https://markos.cat/zh"],
+				["x-default", "https://markos.cat/"],
 			]);
 			await page.locator("header a[hreflang]").click();
 			await expect(page).toHaveURL(new URL(other, baseURL).href);
@@ -84,10 +87,10 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 			expect((await meta("description"))?.length).toBeGreaterThan(20);
 			await expect(page).toHaveTitle(title);
 			expect(await meta("og:title")).toBe(title);
-			expect(await meta("og:site_name")).toBe("Heliotrope");
+			expect(await meta("og:site_name")).toBe("markOS");
 			expect(await meta("twitter:card")).toBe("summary_large_image");
 			expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toBe(
-				`https://markchu.work${path}`,
+				`https://markos.cat${path}`,
 			);
 			const pathOf = async (name: string) => new URL((await meta(name)) ?? "").pathname;
 			expect(await pathOf("og:image")).toMatch(new RegExp(`^/share/${lang}-[a-z]+\\.jpg$`, "u"));
@@ -114,7 +117,7 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 			);
 			expect(site).toMatchObject({
 				"@type": "WebSite",
-				name: "Heliotrope",
+				name: "markOS",
 				about: { "@type": "Person", name: "Mark Chu" },
 			});
 		});
@@ -123,7 +126,7 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 			const response = await page.goto(`${path === "/" ? "" : path}/no/such/page`);
 			expect(response?.status()).toBe(404);
 			await page.getByRole("main").getByRole("link").click();
-			await expect(page.getByRole("heading", { level: 1, name: "Mark Chu" })).toBeVisible();
+			await expect(page.getByRole("heading", { level: 1, name: title })).toBeAttached();
 			await expect(page.locator("html")).toHaveAttribute("lang", lang);
 		});
 
@@ -292,6 +295,54 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 	expect(value, what.join("\n")).toBeLessThan(0.02);
 });
 
+// `patches/` holds the fix for the framework, which looked only at the oldest of such news.
+test("SHELL-17 a part in sight works on a device that is late with its news", async ({ page }) => {
+	await page.addInitScript(() => {
+		const Real = IntersectionObserver;
+		const late = new Set<() => void>();
+		let isLate = true;
+		globalThis.IntersectionObserver = class extends Real {
+			constructor(tell: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+				let news: IntersectionObserverEntry[] = [];
+				super((entries, observer) => {
+					news.push(...entries);
+					const tellAll = () => {
+						if (news.length > 0) {
+							tell(news, observer);
+							news = [];
+						}
+					};
+					if (isLate) {
+						late.add(tellAll);
+					} else {
+						tellAll();
+					}
+				}, options);
+			}
+		};
+		addEventListener("caught-up", () => {
+			isLate = false;
+			for (const tellAll of late) {
+				tellAll();
+			}
+		});
+	});
+	await open(page);
+	const light = page.locator("#light");
+	// The page watches the place of this part, and has been told that it is not in sight.
+	await page.waitForFunction(() => {
+		const place = document.querySelector("#light")!.parentElement!;
+		return Object.keys(place).some((key) => key.startsWith("__reactFiber"));
+	});
+	await page.waitForTimeout(300);
+	await light.evaluate((element) => {
+		element.scrollIntoView({ behavior: "instant" });
+	});
+	await page.waitForTimeout(300);
+	await page.evaluate(() => dispatchEvent(new Event("caught-up")));
+	await expect(light.getByRole("status")).toHaveText("12 visitors so far.");
+});
+
 for (const width of [320, 390, 1440]) {
 	test(`SHELL-08 the number of visitors has its place before it comes, at ${width}px`, async ({
 		page,
@@ -332,92 +383,18 @@ test("SHELL-10 the policy that protects the page lets all of it work", async ({ 
 	await expect(sound).toHaveAttribute("aria-pressed", "true");
 	await openProjects(page);
 	await page.keyboard.press("Escape");
-	await page.getByRole("button", { name: /^Prism/u }).press("ArrowRight");
+	await page.getByRole("slider", { name: "Where the light falls" }).press("ArrowRight");
 	await page.locator("#light input").fill("600");
 	await page.locator(".dither-veil canvas").hover();
 	expect(broken).toStrictEqual([]);
 });
 
-test("STAGE-02 a screen reader meets the name once, and no canvas", async ({ page }) => {
+test("CAT-02 a screen reader meets the title once, and no canvas", async ({ page }) => {
 	await open(page);
-	await expect(page.getByRole("heading", { name: "Mark Chu" })).toHaveCount(1);
+	await expect(page.locator("main canvas").first()).toBeAttached();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 	for (const canvas of await page.locator("canvas").all()) {
 		await expect(canvas).toHaveAttribute("aria-hidden", "true");
-	}
-});
-
-test("STAGE-05 without WebGPU there is a picture of the glass in the right order", async ({
-	page,
-}) => {
-	await open(page);
-	const picture = page.locator("main section picture img");
-	await picture.scrollIntoViewIfNeeded();
-	await expect(picture).toHaveJSProperty("complete", true);
-	expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
-		500,
-	);
-	const folder = await page.evaluate(() => (innerHeight > innerWidth ? "/stage/tall" : "/stage"));
-	const source = () => picture.evaluate((image: HTMLImageElement) => image.currentSrc);
-	expect(await source()).toContain(`${folder}/prism-reeds-lens.avif`);
-	for (const [name, order] of [
-		["Prism", "reeds-prism-lens"],
-		["Prism", "reeds-lens-prism"],
-		["Ribbed glass", "lens-reeds-prism"],
-		["Ribbed glass", "lens-prism-reeds"],
-		["Lens", "prism-lens-reeds"],
-	] as const) {
-		await page.getByRole("button", { name: new RegExp(`^${name}`, "u") }).press("ArrowRight");
-		await expect.poll(source).toContain(`${folder}/${order}.avif`);
-		expect(await glassOrder(page)).toStrictEqual(order.split("-"));
-		await expect
-			.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
-			.toBeGreaterThan(500);
-	}
-});
-
-test("STAGE-10 a glass that is dragged past another trades places with it", async ({ page }) => {
-	await open(page);
-	const prism = page.getByRole("button", { name: /^Prism/u });
-	await prism.scrollIntoViewIfNeeded();
-	const [from, to] = [
-		(await prism.boundingBox())!,
-		(await page.getByRole("button", { name: /^Ribbed/u }).boundingBox())!,
-	];
-	const y = from.y + from.height / 2;
-	await page.mouse.move(from.x + from.width / 2, y);
-	await page.mouse.down();
-	await page.mouse.move(to.x + to.width * 0.8, y, { steps: 12 });
-	await expect.poll(() => glassOrder(page)).toStrictEqual(["reeds", "prism", "lens"]);
-	await page.mouse.up();
-	// Letting go is not a touch: the glass stays where it was put.
-	await page.waitForTimeout(400);
-	expect(await glassOrder(page)).toStrictEqual(["reeds", "prism", "lens"]);
-});
-
-test("STAGE-11 a glass that is only touched trades places too", async ({ page }) => {
-	await open(page);
-	await page.getByRole("button", { name: /^Lens/u }).click();
-	expect(await glassOrder(page)).toStrictEqual(["prism", "lens", "reeds"]);
-	await page.getByRole("button", { name: /^Prism/u }).click();
-	expect(await glassOrder(page)).toStrictEqual(["lens", "prism", "reeds"]);
-});
-
-test("STAGE-12 the arrow keys move a glass, which keeps the focus and says where it is", async ({
-	page,
-}) => {
-	await open(page);
-	const prism = page.getByRole("button", { name: /^Prism/u });
-	await prism.focus();
-	for (const [key, place] of [
-		["ArrowLeft", 1],
-		["ArrowRight", 2],
-		["ArrowRight", 3],
-		["ArrowRight", 3],
-		["ArrowLeft", 2],
-	] as const) {
-		await page.keyboard.press(key);
-		await expect(prism).toHaveAccessibleName(`Prism, ${place} of 3`);
-		await expect(prism).toBeFocused();
 	}
 });
 
@@ -446,9 +423,8 @@ test("SHELL-14 the bar says what is being read, and the name only once it has go
 	await expect(name).toHaveAttribute("inert");
 });
 
-/** How many pixels of the portrait have a colour. */
-const colourIn = async (page: Page) => {
-	const shot = await page.locator("#contact img").screenshot();
+/** How many pixels in a picture of the portrait have a colour. */
+const colourIn = async (shot: Buffer) => {
 	const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 	let count = 0;
 	for (let at = 0; at < data.length; at += 3) {
@@ -467,17 +443,20 @@ test("SHELL-15 the head is made of dots, and a pointer brings out its colours", 
 	await expect(veil.locator("canvas")).toBeVisible();
 	// The dots come up from nothing.
 	await page.waitForTimeout(3000);
-	const before = await colourIn(page);
+	const head = page.locator("#contact img");
+	const before = await colourIn(await head.screenshot());
 	expect(before).toBeLessThan(100);
 	const box = (await veil.boundingBox())!;
-	for (let step = 0; step < 12; step += 1) {
-		await page.mouse.move(
-			box.x + box.width * (0.35 + step * 0.02),
-			box.y + box.height * (0.3 + step * 0.02),
-		);
-		await page.waitForTimeout(40);
-	}
-	expect(await colourIn(page)).toBeGreaterThan(before + 1000);
+	// Under a pointer the head is drawn all the time, which takes every core of a machine without a
+	// graphics card. So it is one stroke, and the counting waits until the pointer has left.
+	const stroke = async () => {
+		await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.3);
+		await page.mouse.move(box.x + box.width * 0.57, box.y + box.height * 0.52);
+		const shot = await head.screenshot();
+		await page.mouse.move(1, 1);
+		return colourIn(shot);
+	};
+	await expect.poll(stroke, { timeout: 25_000 }).toBeGreaterThan(before + 1000);
 });
 
 test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
@@ -492,7 +471,7 @@ test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
 	await expect
 		.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
 		.toBeGreaterThan(500);
-	expect(await colourIn(page)).toBeGreaterThan(1000);
+	expect(await colourIn(await page.locator("#contact img").screenshot())).toBeGreaterThan(1000);
 });
 
 /** Lines of text that run into each other or off the screen, as the visitor sees them. */
@@ -600,7 +579,7 @@ test("looks as it should", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await open(page);
 	await visitAll(page);
-	await expect(page.locator("main picture img")).toHaveJSProperty("complete", true);
+	await expect(page.locator("main canvas").first()).toBeAttached();
 	await expect(page).toHaveScreenshot("home.png", { fullPage: true });
 	await openProjects(page);
 	await expect(page).toHaveScreenshot("projects.png");

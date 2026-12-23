@@ -1,9 +1,8 @@
-import { type Gen, gen, property } from "@anomaly/tear/pbt";
+import { gen, property } from "@anomaly/tear/pbt";
 import { propTest } from "@anomaly/tear/pbt/vitest";
 import { expect } from "vite-plus/test";
 
 import { dateAt, layout, summarise, weeks } from "#/domain/contributions.ts";
-import { GLASSES, move, nudge, type Order } from "#/domain/glass.ts";
 import { NM_MAX, NM_MIN, binOf, toBins, toRgb, clampWavelength } from "#/domain/spectrum.ts";
 import {
 	canSend,
@@ -13,38 +12,7 @@ import {
 	type SubmissionEvent,
 } from "#/domain/submission.ts";
 
-const orders: Gen<Order> = gen
-	.uniqueArray(gen.constantFrom(...GLASSES), { minLength: 3, maxLength: 3 })
-	.map((order) => order);
 const nms = gen.int({ min: NM_MIN, max: NM_MAX });
-
-propTest(
-	"STAGE-12 moving a glass there and back changes nothing, and leaves the others as they were",
-	property(
-		orders,
-		gen.constantFrom(...GLASSES),
-		gen.int({ min: -3, max: 3 }),
-		(start, glass, by) => {
-			const moved = move(start, glass, by);
-			expect([...moved].toSorted()).toStrictEqual([...GLASSES].toSorted());
-			if (moved !== start) {
-				expect(moved.indexOf(glass)).toBe(start.indexOf(glass) + by);
-				expect(move(moved, glass, -by)).toStrictEqual(start);
-				const others = (order: Order) => order.filter((name) => name !== glass);
-				expect(others(moved)).toStrictEqual(others(start));
-			}
-		},
-	),
-);
-
-propTest(
-	"STAGE-11 a touch always trades places with a neighbour",
-	property(orders, gen.constantFrom(...GLASSES), (start, glass) => {
-		const moved = nudge(start, glass);
-		expect(Math.abs(moved.indexOf(glass) - start.indexOf(glass))).toBe(1);
-		expect(start.filter((name, place) => moved[place] === name)).toHaveLength(1);
-	}),
-);
 
 propTest(
 	"SUM-05 the weeks hold every day once",

@@ -30,12 +30,12 @@
 		"test:model": "bun scripts/model-test.ts",
 		"test:mutation": "stryker run config/stryker.config.json",
 		"formal": "bun scripts/formal.ts",
-		"lighthouse": "lhci autorun --config=config/lighthouserc.json",
+		"proofs": "bun scripts/proofs.ts",
+		"lighthouse": "lhci autorun --config=config/lighthouserc.json && lhci autorun --config=config/lighthouserc.desktop.json",
 		"font:zh": "bun scripts/subset-chinese.ts",
 		"card": "bun scripts/render-card.ts",
-		"icon": "bun scripts/render-icon.ts",
-		"share": "bun scripts/render-share.ts",
-		"stills": "bun scripts/render-stills.ts"
+		"cats": "bun scripts/render-cats.ts",
+		"share": "bun scripts/render-share.ts"
 	},
 	"dependencies": {
 		"@effect/atom-react": "^4.2.1",
@@ -103,5 +103,8 @@
 		"tar": "^8.0.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
 	},
-	"packageManager": "bun@1.4.5"
+	"packageManager": "bun@1.4.5",
+	"patchedDependencies": {
+		"@tanstack/react-start-client@1.168.46": "patches/@tanstack%2Freact-start-client@1.168.46.patch"
+	}
 }

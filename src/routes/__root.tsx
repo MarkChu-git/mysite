@@ -21,7 +21,7 @@ import "../styles/global.css";
 
 const address = (locale: "en" | "zh") => `${SITE_URL}${localizeHref("/", { locale })}`;
 
-/** What a link to the page shows: a flower, in the light of one of the visitors. */
+/** What a link to the page shows: cats, in the light of one of the visitors. */
 const preview = (light: Colour) => {
 	const file = `${SITE_URL}/share/${getLocale()}-${light}`;
 	const size = { width: "1200", height: "630" };
