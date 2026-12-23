@@ -1,0 +1,586 @@
+import { gzipSync } from "node:zlib";
+
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import sharp from "sharp";
+
+import { expect, glassOrder, goTo, open, openProjects, test, visitAll } from "./setup.ts";
+
+const LANGUAGES = [
+	{ path: "/", lang: "en", other: "/zh", intro: "Hi, good to see you here." },
+	{ path: "/zh", lang: "zh", other: "/", intro: "嗨，很高兴你来。" },
+] as const;
+
+/** Everything that can be pressed now. */
+const controls = (page: Page) =>
+	page.locator("a[href]:not([href='#main'], [popover] *), button").filter({ visible: true }).all();
+
+const overflow = (page: Page) =>
+	page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+for (const { path, lang, other, intro } of LANGUAGES) {
+	test.describe(`in ${lang}`, () => {
+		test("STAGE-01 the name and the introduction are there without scripts", async ({
+			browser,
+		}) => {
+			const context = await browser.newContext({ javaScriptEnabled: false });
+			const page = await context.newPage();
+			await page.goto(path);
+			await expect(page.getByRole("heading", { level: 1, name: "Mark Chu" })).toBeVisible();
+			await expect(page.getByText(intro)).toBeVisible();
+			await context.close();
+		});
+
+		test("SHELL-01 says its language and points to the other one", async ({ page, baseURL }) => {
+			await page.goto(path);
+			await expect(page.locator("html")).toHaveAttribute("lang", lang);
+			const alternates = await page
+				.locator('link[rel="alternate"]')
+				.evaluateAll((links) =>
+					links.map((link) => [link.getAttribute("hreflang"), link.getAttribute("href")]),
+				);
+			expect(alternates).toStrictEqual([
+				["en", "https://markchu.work/"],
+				["zh", "https://markchu.work/zh"],
+				["x-default", "https://markchu.work/"],
+			]);
+			await page.locator("header a[hreflang]").click();
+			await expect(page).toHaveURL(new URL(other, baseURL).href);
+		});
+
+		test("SHELL-04 has no accessibility faults that axe can find", async ({ page }) => {
+			await open(page, path);
+			await visitAll(page);
+			const faults = async () => {
+				const { violations } = await new AxeBuilder({ page })
+					.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+					.analyze();
+				return violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]);
+			};
+			expect(await faults()).toStrictEqual([]);
+			// With a note open over the text.
+			await page.locator("main a[href='#days'] svg").hover();
+			await expect(page.locator(":popover-open")).toBeVisible();
+			await page.waitForTimeout(300);
+			expect(await faults()).toStrictEqual([]);
+		});
+
+		test("SHELL-11 has what a shared link needs", async ({ page, request }) => {
+			await page.goto(path);
+			const meta = (name: string) =>
+				page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute("content");
+			expect((await meta("description"))?.length).toBeGreaterThan(20);
+			expect(await meta("og:title")).toBe("Mark Chu");
+			expect(await meta("twitter:card")).toBe("summary_large_image");
+			expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toBe(
+				`https://markchu.work${path}`,
+			);
+			const picture = await request.get(new URL((await meta("og:image")) ?? "").pathname);
+			expect(picture.headers()["content-type"]).toBe("image/jpeg");
+			expect((await picture.body()).length).toBeLessThan(300_000);
+			const person = JSON.parse(
+				(await page.locator('script[type="application/ld+json"]').textContent()) ?? "",
+			);
+			expect(person).toMatchObject({ "@type": "Person", name: "Mark Chu" });
+		});
+
+		test("SHELL-12 a page that does not exist leads home", async ({ page }) => {
+			const response = await page.goto(`${path === "/" ? "" : path}/no/such/page`);
+			expect(response?.status()).toBe(404);
+			await page.getByRole("main").getByRole("link").click();
+			await expect(page.getByRole("heading", { level: 1, name: "Mark Chu" })).toBeVisible();
+			await expect(page.locator("html")).toHaveAttribute("lang", lang);
+		});
+
+		test("reads well to a screen reader", async ({ page }) => {
+			await open(page, path);
+			await visitAll(page);
+			await expect(page.getByText("Newest")).toBeAttached();
+			await expect(page.locator("body")).toMatchAriaSnapshot({ name: `${lang}.aria.yml` });
+		});
+	});
+}
+
+test("SHELL-05 Tab reaches everything, in the order of the page, and shows where it is", async ({
+	page,
+}) => {
+	await open(page);
+	await visitAll(page);
+	const all = await page
+		.locator("a[href], button, input, [role=slider]")
+		.evaluateAll(
+			(elements) =>
+				elements.filter(
+					(element) =>
+						element instanceof HTMLElement &&
+						element.tabIndex >= 0 &&
+						element.checkVisibility() &&
+						!element.closest("[inert]"),
+				).length,
+		);
+	let seen = 0;
+	let lastTop = -1;
+	for (let turn = 0; turn < all; turn += 1) {
+		await page.keyboard.press("Tab");
+		const now = await page.evaluate(() => {
+			const element = document.activeElement!;
+			const store = globalThis as { visited?: Set<Element> };
+			store.visited ??= new Set();
+			const { visited } = store;
+			visited.add(element);
+			// The slider covers the whole spectrum, so its knob shows the focus.
+			const knob = element.matches("[type=range]") && element.nextElementSibling?.lastElementChild;
+			// The small slider shows it around all of its colours.
+			const around = element.closest(".wake-slider")?.parentElement;
+			const style = getComputedStyle(around ?? element);
+			const hasRing = knob instanceof Element && getComputedStyle(knob).boxShadow.includes("6px");
+			const box = element.getBoundingClientRect();
+			return {
+				name: element.outerHTML.slice(0, 80),
+				isMarked:
+					hasRing || (style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 2),
+				isOnScreen: box.bottom > 0 && box.top < innerHeight && box.width > 0,
+				top: box.top + scrollY,
+				visited: visited.size,
+			};
+		});
+		expect(now.isMarked, `${now.name} shows no focus`).toBe(true);
+		expect(now.isOnScreen, `${now.name} is out of sight`).toBe(true);
+		if (turn > 0) {
+			expect(now.top, `${now.name} comes too early`).toBeGreaterThan(lastTop - 120);
+		}
+		lastTop = now.top;
+		seen = now.visited;
+	}
+	expect(seen).toBe(all);
+});
+
+test("SHELL-05 the first Tab offers to skip the navigation", async ({ page }) => {
+	await open(page);
+	await page.keyboard.press("Tab");
+	await expect(page.getByRole("link", { name: "Skip to content" })).toBeInViewport();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/#main$/u);
+});
+
+for (const [name, width, height] of [
+	["on the narrowest phone", 320, 568],
+	["at 200% zoom", 640, 400],
+	["on its side", 844, 390],
+	["on a very wide screen", 2560, 1080],
+] as const) {
+	test(`SHELL-06 fits ${name}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		await open(page);
+		await visitAll(page);
+		expect(await overflow(page)).toBeLessThanOrEqual(0);
+		// Nothing that can be pressed is cut off or covered.
+		for (const control of await controls(page)) {
+			await control.scrollIntoViewIfNeeded();
+			// Scrolling stops at whole pixels, so up to one of them may be outside.
+			const { height: tall } = (await control.boundingBox())!;
+			await expect(control).toBeInViewport({ ratio: 1 - 1 / tall });
+			expect(
+				await control.evaluate((element) => {
+					// The first line of a link that takes two, or the title of a sheet under another one.
+					const [box] = element.getClientRects();
+					const top =
+						box &&
+						document.elementFromPoint(box.x + box.width / 2, box.y + Math.min(box.height / 2, 60));
+					return element.contains(top ?? null);
+				}),
+				await control.evaluate(({ outerHTML }) => outerHTML.slice(0, 90)),
+			).toBe(true);
+		}
+	});
+}
+
+test("SHELL-06 fits with text twice as large", async ({ page }) => {
+	await open(page);
+	await page.evaluate(() => {
+		document.documentElement.style.fontSize = "200%";
+	});
+	await visitAll(page);
+	expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("everything that can be pressed is large enough for a finger", async ({ page }) => {
+	await open(page);
+	await visitAll(page);
+	for (const control of await controls(page)) {
+		const box = (await control.boundingBox())!;
+		expect(
+			Math.min(box.width, box.height),
+			(await control.textContent()) ?? "",
+		).toBeGreaterThanOrEqual(24);
+	}
+});
+
+test("SHELL-08 nothing jumps while the page loads and is read", async ({ page }) => {
+	await page.addInitScript(() => {
+		const total = { value: 0, what: [] as string[] };
+		Object.assign(globalThis, { shift: total });
+		new PerformanceObserver((list) => {
+			for (const entry of list.getEntries() as (PerformanceEntry & {
+				value: number;
+				hadRecentInput: boolean;
+				sources: { node?: Element; previousRect: DOMRect; currentRect: DOMRect }[];
+			})[]) {
+				if (entry.hadRecentInput) {
+					continue;
+				}
+				total.value += entry.value;
+				for (const { node, previousRect, currentRect } of entry.sources) {
+					const text = node?.textContent.slice(0, 40) ?? "";
+					total.what.push(`${text}: y ${previousRect.y} to ${currentRect.y}`);
+				}
+			}
+		}).observe({ type: "layout-shift", buffered: true });
+	});
+	await open(page);
+	await visitAll(page);
+	await page.waitForTimeout(500);
+	const { value, what } = await page.evaluate(
+		() => (globalThis as unknown as { shift: { value: number; what: string[] } }).shift,
+	);
+	expect(value, what.join("\n")).toBeLessThan(0.02);
+});
+
+for (const width of [320, 390, 1440]) {
+	test(`SHELL-08 the number of visitors has its place before it comes, at ${width}px`, async ({
+		page,
+		api,
+	}) => {
+		const answer = Promise.withResolvers<true>();
+		await page.route("**/api/spectrum", async (route) => {
+			await answer.promise;
+			await route.fulfill({ json: api.spectrum });
+		});
+		await page.setViewportSize({ width, height: 800 });
+		await open(page);
+		await goTo(page, "light");
+		const height = () =>
+			page.locator("#light").evaluate((element) => element.getBoundingClientRect().height);
+		const before = await height();
+		answer.resolve(true);
+		await expect(page.locator("#light [role=status]")).toContainText("12");
+		expect(await height()).toBe(before);
+	});
+}
+
+test("SHELL-10 the policy that protects the page lets all of it work", async ({ page }) => {
+	const broken: string[] = [];
+	await page.exposeFunction("report", (text: string) => broken.push(text));
+	await page.addInitScript(() => {
+		document.addEventListener("securitypolicyviolation", (event) => {
+			const { violatedDirective, blockedURI } = event;
+			(globalThis as unknown as { report: (text: string) => void }).report(
+				`${violatedDirective} ${blockedURI}`,
+			);
+		});
+	});
+	await open(page);
+	await visitAll(page);
+	const sound = page.getByRole("button", { name: "Sound" });
+	await sound.click();
+	await expect(sound).toHaveAttribute("aria-pressed", "true");
+	await openProjects(page);
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: /^Prism/u }).press("ArrowRight");
+	await page.locator("#light input").fill("600");
+	await page.locator(".dither-veil canvas").hover();
+	expect(broken).toStrictEqual([]);
+});
+
+test("STAGE-02 a screen reader meets the name once, and no canvas", async ({ page }) => {
+	await open(page);
+	await expect(page.getByRole("heading", { name: "Mark Chu" })).toHaveCount(1);
+	for (const canvas of await page.locator("canvas").all()) {
+		await expect(canvas).toHaveAttribute("aria-hidden", "true");
+	}
+});
+
+test("STAGE-05 without WebGPU there is a picture of the glass in the right order", async ({
+	page,
+}) => {
+	await open(page);
+	const picture = page.locator("main section picture img");
+	await picture.scrollIntoViewIfNeeded();
+	await expect(picture).toHaveJSProperty("complete", true);
+	expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
+		500,
+	);
+	const folder = await page.evaluate(() => (innerHeight > innerWidth ? "/stage/tall" : "/stage"));
+	const source = () => picture.evaluate((image: HTMLImageElement) => image.currentSrc);
+	expect(await source()).toContain(`${folder}/prism-reeds-lens.avif`);
+	for (const [name, order] of [
+		["Prism", "reeds-prism-lens"],
+		["Prism", "reeds-lens-prism"],
+		["Ribbed glass", "lens-reeds-prism"],
+		["Ribbed glass", "lens-prism-reeds"],
+		["Lens", "prism-lens-reeds"],
+	] as const) {
+		await page.getByRole("button", { name: new RegExp(`^${name}`, "u") }).press("ArrowRight");
+		await expect.poll(source).toContain(`${folder}/${order}.avif`);
+		expect(await glassOrder(page)).toStrictEqual(order.split("-"));
+		await expect
+			.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+			.toBeGreaterThan(500);
+	}
+});
+
+test("STAGE-10 a glass that is dragged past another trades places with it", async ({ page }) => {
+	await open(page);
+	const prism = page.getByRole("button", { name: /^Prism/u });
+	await prism.scrollIntoViewIfNeeded();
+	const [from, to] = [
+		(await prism.boundingBox())!,
+		(await page.getByRole("button", { name: /^Ribbed/u }).boundingBox())!,
+	];
+	const y = from.y + from.height / 2;
+	await page.mouse.move(from.x + from.width / 2, y);
+	await page.mouse.down();
+	await page.mouse.move(to.x + to.width * 0.8, y, { steps: 12 });
+	await expect.poll(() => glassOrder(page)).toStrictEqual(["reeds", "prism", "lens"]);
+	await page.mouse.up();
+	// Letting go is not a touch: the glass stays where it was put.
+	await page.waitForTimeout(400);
+	expect(await glassOrder(page)).toStrictEqual(["reeds", "prism", "lens"]);
+});
+
+test("STAGE-11 a glass that is only touched trades places too", async ({ page }) => {
+	await open(page);
+	await page.getByRole("button", { name: /^Lens/u }).click();
+	expect(await glassOrder(page)).toStrictEqual(["prism", "lens", "reeds"]);
+	await page.getByRole("button", { name: /^Prism/u }).click();
+	expect(await glassOrder(page)).toStrictEqual(["lens", "prism", "reeds"]);
+});
+
+test("STAGE-12 the arrow keys move a glass, which keeps the focus and says where it is", async ({
+	page,
+}) => {
+	await open(page);
+	const prism = page.getByRole("button", { name: /^Prism/u });
+	await prism.focus();
+	for (const [key, place] of [
+		["ArrowLeft", 1],
+		["ArrowRight", 2],
+		["ArrowRight", 3],
+		["ArrowRight", 3],
+		["ArrowLeft", 2],
+	] as const) {
+		await page.keyboard.press(key);
+		await expect(prism).toHaveAccessibleName(`Prism, ${place} of 3`);
+		await expect(prism).toBeFocused();
+	}
+});
+
+test("SHELL-14 the bar says what is being read, and the name only once it has gone by", async ({
+	page,
+}) => {
+	await open(page);
+	await visitAll(page);
+	const bar = page.getByRole("banner");
+	const name = bar.locator("a[href='#main']");
+	const current = bar.locator("[aria-current]");
+	await expect(name).toHaveAttribute("inert");
+	await expect(current).toHaveCount(0);
+	for (const [link, id] of [
+		["Days", "days"],
+		["Colour", "light"],
+	] as const) {
+		await bar.getByRole("link", { name: link }).click();
+		await expect(page).toHaveURL(new RegExp(`#${id}$`, "u"));
+		await expect(current).toHaveText(link);
+		await expect(name).not.toHaveAttribute("inert");
+	}
+	await page.evaluate(() => {
+		scrollTo({ top: 0, behavior: "instant" });
+	});
+	await expect(name).toHaveAttribute("inert");
+});
+
+/** How many pixels of the portrait have a colour. */
+const colourIn = async (page: Page) => {
+	const shot = await page.locator("#contact img").screenshot();
+	const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+	let count = 0;
+	for (let at = 0; at < data.length; at += 3) {
+		const rgb = [data[at] ?? 0, data[at + 1] ?? 0, data[at + 2] ?? 0];
+		count += Math.max(...rgb) - Math.min(...rgb) > 60 ? 1 : 0;
+	}
+	return count;
+};
+
+test("SHELL-15 the head is made of dots, and a pointer brings out its colours", async ({
+	page,
+}) => {
+	await open(page);
+	await goTo(page, "contact");
+	const veil = page.locator(".dither-veil");
+	await expect(veil.locator("canvas")).toBeVisible();
+	// The dots come up from nothing.
+	await page.waitForTimeout(3000);
+	const before = await colourIn(page);
+	expect(before).toBeLessThan(100);
+	const box = (await veil.boundingBox())!;
+	for (let step = 0; step < 12; step += 1) {
+		await page.mouse.move(
+			box.x + box.width * (0.35 + step * 0.02),
+			box.y + box.height * (0.3 + step * 0.02),
+		);
+		await page.waitForTimeout(40);
+	}
+	expect(await colourIn(page)).toBeGreaterThan(before + 1000);
+});
+
+test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
+	await page.addInitScript(() => {
+		HTMLCanvasElement.prototype.getContext = () => null;
+	});
+	await open(page);
+	await goTo(page, "contact");
+	const picture = page.locator("#contact img");
+	await expect(picture).toBeVisible();
+	await expect(page.locator(".dither-veil")).toHaveCount(0);
+	await expect
+		.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+		.toBeGreaterThan(500);
+	expect(await colourIn(page)).toBeGreaterThan(1000);
+});
+
+/** Lines of text that run into each other or off the screen, as the visitor sees them. */
+const collisions = (page: Page) =>
+	page.evaluate(() => {
+		const lines: { text: string; box: DOMRect; parent: Element }[] = [];
+		/** Once the page has moved, its text passes behind the glass of the bar. */
+		const isBehindBar = (a: Element, b: Element) =>
+			scrollY > 0 && (a.closest("header") === null) !== (b.closest("header") === null);
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const parent = node.parentElement!;
+			const text = node.textContent?.trim() ?? "";
+			if (
+				text === "" ||
+				!parent.checkVisibility({ opacityProperty: true }) ||
+				parent.closest("script, style, option, h1") ||
+				// Said, not shown.
+				parent.offsetWidth <= 1
+			) {
+				continue;
+			}
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			for (const box of range.getClientRects()) {
+				if (box.width > 1 && box.top + scrollY >= 0) {
+					lines.push({ text, box, parent });
+				}
+			}
+		}
+		const off = lines.filter(({ box }) => box.left < 0 || box.right > innerWidth);
+		const pairs = lines.flatMap((a, index) =>
+			lines
+				.slice(index + 1)
+				.filter(({ parent, box }) => {
+					const across = Math.min(a.box.right, box.right) - Math.max(a.box.left, box.left);
+					const down = Math.min(a.box.bottom, box.bottom) - Math.max(a.box.top, box.top);
+					// The boxes of two lines of one text may touch.
+					return (
+						parent !== a.parent &&
+						!isBehindBar(parent, a.parent) &&
+						across > 1 &&
+						down > Math.min(a.box.height, box.height) / 3
+					);
+				})
+				.map(({ text }) => `${a.text} / ${text}`),
+		);
+		return [...new Set([...off.map(({ text }) => `${text} leaves the screen`), ...pairs])];
+	});
+
+for (const path of ["/", "/zh"]) {
+	for (const width of [320, 390]) {
+		for (const percent of [100, 200]) {
+			test(`SHELL-06 ${path} keeps its texts apart at ${width}px and ${percent}% text`, async ({
+				page,
+			}) => {
+				await page.setViewportSize({ width, height: 800 });
+				const browser = await page.context().newCDPSession(page);
+				await browser.send("Page.setFontSizes", {
+					fontSizes: { standard: (16 * percent) / 100 },
+				});
+				await open(page, path);
+				expect(await collisions(page)).toStrictEqual([]);
+				expect(await overflow(page)).toBeLessThanOrEqual(0);
+				await goTo(page, "contact");
+				expect(await collisions(page)).toStrictEqual([]);
+				expect(await overflow(page)).toBeLessThanOrEqual(0);
+			});
+		}
+	}
+}
+
+test("GRAIN-06 GRAIN-07 without WebGPU every finished line is there, with its facts in words", async ({
+	page,
+}) => {
+	await open(page);
+	const heading = page.getByRole("heading", { name: "Every day of making things." });
+	await heading.scrollIntoViewIfNeeded();
+	await expect(heading).toBeVisible();
+	await expect(
+		page.getByText(/1,271 things in all\. The brightest day, .+, had \d+\./u),
+	).toBeAttached();
+	const drawn = page.locator("#days svg[preserveAspectRatio='none']").filter({ visible: true });
+	await expect(drawn).toHaveCount(1);
+	expect(
+		await drawn.locator("path").evaluate((path) => path.getAttribute("d")?.match(/M/gu)?.length),
+	).toBe(1271);
+});
+
+test("GRAIN-07 the dates of the data are in the text", async ({ page }) => {
+	await open(page);
+	await expect(page.getByText(/There was something on \d+ days, from .+ to .+\./u)).toBeAttached();
+});
+
+test("sound is off until it is asked for", async ({ page }) => {
+	await open(page);
+	const toggle = page.getByRole("button", { name: "Sound" });
+	for (const isOn of ["false", "true", "false"]) {
+		await expect(toggle).toHaveAttribute("aria-pressed", isOn);
+		await toggle.click();
+	}
+});
+
+test("looks as it should", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await open(page);
+	await visitAll(page);
+	await expect(page.locator("main picture img")).toHaveJSProperty("complete", true);
+	await expect(page).toHaveScreenshot("home.png", { fullPage: true });
+	await openProjects(page);
+	await expect(page).toHaveScreenshot("projects.png");
+});
+
+test("SHELL-07 the first load brings at most 220 KB of JavaScript, and no graphics", async ({
+	request,
+}) => {
+	const text = (path: string) => request.get(path).then((response) => response.text());
+	const urls = new Set((await text("/")).match(/\/assets\/[^"' ]+\.js/gu));
+	// What the page names, and what those files need before they can run.
+	for (const url of urls) {
+		for (const [, name] of (await text(url)).matchAll(
+			/(?:from|import)\s*["'`]\.\/([^"'`]+\.js)["'`]/gu,
+		)) {
+			urls.add(`/assets/${name}`);
+		}
+	}
+	expect(urls.size).toBeGreaterThan(1);
+	let size = 0;
+	for (const url of urls) {
+		const code = await text(url);
+		expect(code, url).not.toContain("createRenderPipeline");
+		size += gzipSync(code).length;
+	}
+	expect(size / 1024).toBeLessThan(220);
+	// The test above would also pass if the graphics were nowhere.
+	expect(size / 1024).toBeGreaterThan(100);
+});
