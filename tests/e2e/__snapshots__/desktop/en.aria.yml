@@ -1,0 +1,81 @@
+- link "Skip to content":
+  - /url: "#main"
+- banner:
+  - link "Mark Chu":
+    - /url: "#main"
+  - navigation "Main":
+    - button "Projects"
+    - link "Days":
+      - /url: /#days
+    - link "Colour":
+      - /url: /#light
+    - link "Blog":
+      - /url: https://me.markchu.work
+  - button "Sound"
+  - link "中 中文":
+    - /url: /zh
+    - text: ""
+- main:
+  - text: Hi, good to see you here. I study computer science at
+  - button "Monash University"
+  - text: ", and in between I"
+  - button "build things"
+  - text: ", mostly for agents."
+  - link "Here is every day of it":
+    - /url: "#days"
+  - text: . I
+  - link "write":
+    - /url: https://me.markchu.work
+  - text: ", too. The light on this page is yours:"
+  - slider "Colour of the light"
+  - link "make it any colour":
+    - /url: "#light"
+  - text: ", and leave it here if you like. Or just"
+  - button "say hello"
+  - status
+  - text: .
+  - heading "Mark Chu" [level=1]
+  - list "Three pieces of glass":
+    - listitem:
+      - button "Prism, 1 of 3"
+    - listitem:
+      - button "Ribbed glass, 2 of 3"
+    - listitem:
+      - button "Lens, 3 of 3"
+  - heading "Every day of making things." [level=2]
+  - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Jan \d+ to Dec \d+\./
+  - heading "Writing." [level=2]
+  - list:
+    - listitem:
+      - link /Newest December \d+, \d+/:
+        - /url: https://me.markchu.work/posts/newest
+        - text: ""
+        - time: /December \d+, \d+/
+    - listitem:
+      - link /Middle November 2, \d+/:
+        - /url: https://me.markchu.work/posts/middle
+        - text: ""
+        - time: /November 2, \d+/
+    - listitem:
+      - link /Oldest October 1, \d+/:
+        - /url: https://me.markchu.work/posts/oldest
+        - text: ""
+        - time: /October 1, \d+/
+  - heading "Leave a colour." [level=2]
+  - slider "Colour of the light": /\d+/
+  - button "Leave this colour"
+  - status: /\d+ visitors so far\./
+- contentinfo:
+  - heading "Say hello." [level=2]
+  - link "hello@mail.markchu.work":
+    - /url: mailto:hello@mail.markchu.work
+  - list "Elsewhere":
+    - listitem:
+      - link "GitHub":
+        - /url: https://github.com/MarkChu-git
+    - listitem:
+      - link "LinkedIn":
+        - /url: https://www.linkedin.com/in/hanyang-chu-8836252a7
+    - listitem:
+      - link "Blog":
+        - /url: https://me.markchu.work

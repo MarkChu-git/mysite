@@ -34,10 +34,18 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Generated code is up to date (routes and messages)
+        run: |
+          bun run build
+          git diff --exit-code -- src
       - name: Format, and lint with types
         run: bun run check
       - name: Types
         run: bun run types
+      - name: Nothing unused
+        run: bun run knip
+      - name: Parts keep to their side
+        run: bun run deps
       - name: Nothing copied
         run: bun run copies
       - name: TypeScript only
@@ -57,6 +65,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - run: bun run build
       - run: bun run test:unit
       - name: Changed lines are covered
         if: github.event_name == 'pull_request'
@@ -75,6 +84,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - run: bun run build
       - run: bun run test:worker
 
   formal:
@@ -103,6 +113,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - run: bun run build
       # Only what changed since the last run is tried again.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -118,6 +129,163 @@ jobs:
           name: mutation-report
           path: reports/mutation/
           retention-days: 14
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run build
+      - name: A database made from nothing
+        run: bunx cf d1 migrations apply "$D1_DATABASE_ID" --local
+      - run: tar -czf site.tgz .cloudflare
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: site.tgz
+          retention-days: 3
+          compression-level: 0
+
+  browser:
+    name: Browser (${{ matrix.device }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, phone]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/site
+        with:
+          browser: "true"
+      - env:
+          DEVICE: ${{ matrix.device }}
+        run: bunx playwright test --config config/playwright.config.ts --project "$DEVICE"
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-${{ matrix.device }}
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
+  graphics:
+    name: Graphics (${{ matrix.part }} of 3)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/site
+        with:
+          browser: "true"
+      # The software renderer in Chromium takes minutes to compile the glass. Mesa's takes a second.
+      - run: |
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          driver=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' | head -1)
+          test -n "$driver" || { echo "::error::Mesa brought no software renderer"; exit 1; }
+          echo "VK_ICD_FILENAMES=$driver" >> "$GITHUB_ENV"
+      - env:
+          PART: ${{ matrix.part }}
+        run: bunx playwright test --config config/playwright.config.ts --project graphics --shard "$PART/3"
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: graphics-${{ matrix.part }}
+          path: test-results/
+          retention-days: 7
+
+  speed:
+    name: Speed and load
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/scanners
+      - uses: ./.github/actions/site
+        with:
+          start: "true"
+          browser: "true"
+      - name: Lighthouse
+        run: |
+          CHROME_PATH=$(find ~/.cache/ms-playwright -path '*chrome-linux*/chrome' -type f | head -1)
+          export CHROME_PATH
+          bun run lighthouse
+      - name: Load
+        run: k6 run tests/load/home.ts
+      - if: failure()
+        run: tail -50 preview.log
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lighthouse
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 7
+
+  contract:
+    name: API contract
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/scanners
+      - name: The description matches the code
+        run: bun run openapi:check
+      - name: Nothing that others rely on is broken
+        run: |
+          if git show "$BASE_SHA:openapi.json" > base.json 2>/dev/null; then
+            oasdiff breaking base.json openapi.json --fail-on ERR
+          else
+            echo "::notice::The main branch has no API yet, so there is nothing to compare with"
+          fi
+      - uses: ./.github/actions/site
+        with:
+          start: "true"
+      - name: Thousands of odd requests
+        run: >-
+          schemathesis --config-file config/schemathesis.toml run openapi.json
+          --url http://localhost:5200
+      - name: The site before this change works with the database after it
+        run: |
+          if ! git cat-file -e "$BASE_SHA:src/routes" 2>/dev/null; then
+            echo "::notice::The branch below has no site yet, so there is nothing to upgrade"
+            exit 0
+          fi
+          git worktree add --detach ../base "$BASE_SHA"
+          cd ../base
+          bun install --frozen-lockfile
+          bun run build
+          bunx cf d1 migrations apply "$D1_DATABASE_ID" --local
+          cp -r "$GITHUB_WORKSPACE/migrations/." migrations/
+          bunx cf d1 migrations apply "$D1_DATABASE_ID" --local
+          bun run test:worker
 
   security:
     name: Security
@@ -149,10 +317,49 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --config config/zizmor.yml .github
 
+  attack:
+    name: Attack on the running site
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/site
+        with:
+          start: "true"
+      - name: ZAP
+        run: |
+          mkdir -p zap && chmod 777 zap && cp config/zap.tsv zap/
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:2.17.0 \
+            zap-baseline.py -t http://localhost:5200 -c zap.tsv -J report.json
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: zap
+          path: zap/report.json
+          retention-days: 7
+
   passed:
     name: CI passed
     if: always()
-    needs: [code, unit, worker, formal, mutation, security]
+    needs:
+      [
+        code,
+        unit,
+        worker,
+        formal,
+        mutation,
+        build,
+        browser,
+        graphics,
+        speed,
+        contract,
+        security,
+        attack,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

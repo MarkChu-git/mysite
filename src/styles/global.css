@@ -1,0 +1,138 @@
+@import "@fontsource-variable/geist/wght.css";
+@import "../fonts/source-han-sans.css";
+
+/* Arial in the measure of Geist, so that nothing moves when Geist arrives. */
+@font-face {
+	font-family: "Geist Fallback";
+	font-weight: 200 500;
+	src: local("Arial"), local("Liberation Sans");
+	size-adjust: 105.4%;
+	ascent-override: 95.3%;
+	descent-override: 28%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Geist Fallback";
+	font-weight: 501 900;
+	src: local("Arial Bold"), local("Liberation Sans Bold");
+	size-adjust: 101.1%;
+	ascent-override: 99.4%;
+	descent-override: 29.2%;
+	line-gap-override: 0%;
+}
+
+@layer reset, base;
+
+@layer reset {
+	*,
+	::before,
+	::after {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+
+	ol,
+	ul {
+		list-style: none;
+	}
+
+	a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	button,
+	select,
+	input {
+		font: inherit;
+		color: inherit;
+		letter-spacing: inherit;
+		background: none;
+		border: 0;
+		border-radius: 0;
+	}
+
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+
+	canvas,
+	img,
+	svg {
+		display: block;
+	}
+}
+
+@layer base {
+	:root {
+		/* Everything on the optical table is measured in this: a glass is about this tall. */
+		--unit: min(15.6vw, 22svh);
+		/* The size of the name. It stands behind the glass, and is taller, so that it can be read. */
+		--em: calc(var(--unit) * 1.333);
+		/* From one glass to the next, and how far the middle one is from the middle of the page. */
+		--slot: calc(var(--unit) * 1.97);
+		--aside: calc(var(--unit) * 0.21);
+		--stage-height: 1.98;
+		/* How far down the middle of the name, and the middle of the glass, are. */
+		--word-y: 1.09;
+		--table-y: 1.25;
+		/* How far the picture goes on above the middle of the glass. */
+		--above: 1.85;
+		--table: calc(var(--unit) * var(--stage-height));
+		/* The wavelength that a visitor has picked, which every drawing is lit with. */
+		--light: rgb(255 214 150);
+		color-scheme: dark;
+		background: #080808;
+		/* What is jumped to stops under the bar. */
+		scroll-padding-top: 4.5rem;
+		-webkit-text-size-adjust: 100%;
+	}
+
+	/* A narrow window has room for a large name on two lines. */
+	@media (max-aspect-ratio: 1/1) {
+		:root {
+			--unit: min(22vw, 13svh);
+			--em: calc(var(--unit) * 1.66);
+			--slot: calc(var(--unit) * 1.48);
+			--aside: 0px;
+			--stage-height: 3.26;
+			--word-y: 1.52;
+			--table-y: 2.54;
+			--above: 2.84;
+		}
+	}
+
+	/* The page waits while the card lies over it, and does not move to the side. */
+	:root:has(:modal) {
+		overflow: hidden;
+		scrollbar-gutter: stable;
+	}
+
+	body {
+		overflow-x: clip;
+		color: #f4f4f2;
+		background: #080808;
+		font-family:
+			"Geist Variable", "Geist Fallback", "Source Han Sans", "Noto Sans SC", "PingFang SC",
+			"Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+		font-size: 1rem;
+		font-weight: 500;
+		line-height: 1.5;
+		overflow-wrap: break-word;
+		font-optical-sizing: auto;
+		-webkit-font-smoothing: antialiased;
+		text-rendering: optimizeLegibility;
+	}
+
+	:focus-visible {
+		outline: 2px solid rgb(244 244 242 / 0.6);
+		outline-offset: 3px;
+	}
+
+	::selection {
+		color: #080808;
+		background: #f4f4f2;
+	}
+}

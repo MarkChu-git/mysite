@@ -1,0 +1,81 @@
+- link "跳到正文":
+  - /url: "#main"
+- banner:
+  - link "Mark Chu":
+    - /url: "#main"
+  - navigation "主导航":
+    - button "项目"
+    - link "每一天":
+      - /url: /zh#days
+    - link "颜色":
+      - /url: /zh#light
+    - link "博客":
+      - /url: https://me.markchu.work
+  - button "声音"
+  - link "EN English":
+    - /url: /
+    - text: ""
+- main:
+  - text: 嗨，很高兴你来。我在
+  - button "Monash 大学"
+  - text: 读计算机，课余
+  - button "做点东西"
+  - text: ，多半是给 agent 的。
+  - link "每一天都在这里":
+    - /url: "#days"
+  - text: 。我也
+  - link "写东西":
+    - /url: https://me.markchu.work
+  - text: 。这一页的光由你决定：
+  - slider "光的颜色"
+  - link "换一种颜色":
+    - /url: "#light"
+  - text: ，喜欢的话就把它留下。或者，
+  - button "打个招呼"
+  - status
+  - text: 吧。
+  - heading "Mark Chu" [level=1]
+  - list "三块玻璃":
+    - listitem:
+      - button "棱镜，第 1 块，共 3 块"
+    - listitem:
+      - button "长虹玻璃，第 2 块，共 3 块"
+    - listitem:
+      - button "透镜，第 3 块，共 3 块"
+  - heading "做东西的每一天。" [level=2]
+  - paragraph: /一共 \d+,\d+ 件。最亮的一天是 \d+年\d+月\d+日，有 \d+ 件。 \d+年1月到\d+年\d+月，有 \d+ 天做了些什么。/
+  - heading "文章。" [level=2]
+  - list:
+    - listitem:
+      - link /Newest \d+年\d+月\d+日/:
+        - /url: https://me.markchu.work/posts/newest
+        - text: ""
+        - time: /\d+年\d+月\d+日/
+    - listitem:
+      - link /Middle \d+年\d+月2日/:
+        - /url: https://me.markchu.work/posts/middle
+        - text: ""
+        - time: /\d+年\d+月2日/
+    - listitem:
+      - link /Oldest \d+年\d+月1日/:
+        - /url: https://me.markchu.work/posts/oldest
+        - text: ""
+        - time: /\d+年\d+月1日/
+  - heading "留下一种颜色。" [level=2]
+  - slider "光的颜色": /\d+/
+  - button "留下这种颜色"
+  - status: /到现在有 \d+ 位访客留下了光。/
+- contentinfo:
+  - heading "打个招呼吧。" [level=2]
+  - link "hello@mail.markchu.work":
+    - /url: mailto:hello@mail.markchu.work
+  - list "其他地方":
+    - listitem:
+      - link "GitHub":
+        - /url: https://github.com/MarkChu-git
+    - listitem:
+      - link "LinkedIn":
+        - /url: https://www.linkedin.com/in/hanyang-chu-8836252a7
+    - listitem:
+      - link "Blog":
+        - /url: https://me.markchu.work

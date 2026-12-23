@@ -1,0 +1,8 @@
+/* Made by scripts/subset-chinese.ts. */
+@font-face {
+	font-family: "Source Han Sans";
+	font-weight: 400 700;
+	font-display: swap;
+	src: url("./source-han-sans.woff2") format("woff2");
+	unicode-range: U+3002, U+4e00, U+4e09-4e0b, U+4e1c, U+4e2a, U+4e3b, U+4e48, U+4e5f, U+4e86, U+4e8b, U+4e9b, U+4eae, U+4eba, U+4ec0, U+4ed6, U+4ee5, U+4ef6, U+4f4d, U+4f59, U+4f5c, U+4f60, U+4fdd, U+505a, U+5149, U+5171, U+5173-5174, U+5176, U+518d, U+5199, U+51b3, U+5206, U+5230, U+5236, U+529f, U+534a, U+535a, U+5361, U+53ea, U+53ef, U+5427, U+5468, U+547c, U+548c, U+559c, U+55e8, U+56de, U+56e2, U+5728, U+5730, U+5757, U+58f0, U+590d, U+591a, U+5927, U+5929-592a, U+5b50, U+5b58, U+5b66, U+5b83, U+5b9a, U+5ba2, U+5bfc, U+5c31, U+5de5, U+5df2, U+5e26, U+5f88, U+60f3, U+6210-6211, U+6216, U+6253, U+628a, U+62db, U+6362, U+6389, U+653e, U+6587, U+65b9, U+662f, U+66ff-6700, U+6709, U+673a, U+6765, U+68f1, U+6a59, U+6b21-6b22, U+6b63, U+6b65, U+6bcf, U+6ca1, U+70b9, U+7247, U+73b0, U+73bb, U+7483, U+751f, U+7531, U+7559, U+7684, U+76ee, U+79cd, U+7ae0, U+7b2c, U+7b49, U+7b97, U+7d2b, U+7ea2, U+7ecf, U+7ed9, U+7eff, U+8005, U+81f4, U+822a, U+8272, U+84dd, U+8679, U+897f, U+8ba1, U+8ba9, U+8bbf, U+8bd5, U+8bdd, U+8bfb, U+8bfe, U+8c03, U+8d77, U+8df3, U+8fd9, U+9009, U+900f, U+90a3, U+90fd, U+91cc, U+949f, U+955c, U+957f, U+95ed, U+961f, U+9752, U+9762, U+97f3, U+9875, U+9879, U+989c, U+9ad8, U+9ec4, U+9ed1, U+ff0c, U+ff1a;
+}

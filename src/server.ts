@@ -1,3 +1,6 @@
+import handler from "@tanstack/react-start/server-entry";
+
+import { paraglideMiddleware } from "./paraglide/server.js";
 import { makeApp, type App, type Bindings } from "./server/app.ts";
 import { makeNonce, secure } from "./server/security.ts";
 
@@ -14,7 +17,19 @@ const appFor = (env: Bindings): App => {
 	return app;
 };
 
+const page = async (request: Request, env: Bindings, nonce: string): Promise<Response> => {
+	const history = await appFor(env).history();
+	return paraglideMiddleware(request, () =>
+		handler.fetch(request, { context: { nonce, history } }),
+	);
+};
+
 export default {
-	fetch: async (request, env) => secure(await appFor(env).fetch(request), makeNonce()),
+	fetch: async (request, env) => {
+		const nonce = makeNonce();
+		const { pathname } = new URL(request.url);
+		const isApi = pathname === "/api" || pathname.startsWith("/api/");
+		return secure(await (isApi ? appFor(env).fetch(request) : page(request, env, nonce)), nonce);
+	},
 	scheduled: (_event, env) => appFor(env).tend(),
 } satisfies ExportedHandler<Bindings>;
