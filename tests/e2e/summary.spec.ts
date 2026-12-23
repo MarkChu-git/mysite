@@ -36,6 +36,9 @@ test.describe("the student card", () => {
 	const student = (page: Page) => page.getByRole("dialog", { name: /^Student card/u });
 	const university = (page: Page) => page.getByRole("button", { name: "Monash University" });
 
+	// Fewer dots, because the machines that run the tests draw without a graphics card.
+	test.use({ deviceScaleFactor: 1 });
+
 	const ways = {
 		"by Escape": (page: Page) => page.keyboard.press("Escape"),
 		"by its button": (page: Page) => student(page).getByRole("button", { name: "Close" }).click(),
@@ -54,10 +57,13 @@ test.describe("the student card", () => {
 			// The fall and the first swings are too wild to aim at. Near the ring, the card moves least.
 			await page.waitForTimeout(2500);
 			await expect
-				.poll(async () => {
-					await page.mouse.move(width / 2, height * (width < 600 ? 0.33 : 0.5));
-					return canvas.evaluate((element) => element.style.cursor);
-				})
+				.poll(
+					async () => {
+						await page.mouse.move(width / 2, height * (width < 600 ? 0.33 : 0.5));
+						return canvas.evaluate((element) => element.style.cursor);
+					},
+					{ timeout: 30_000 },
+				)
 				.toBe("grab");
 			await page.mouse.down();
 			await page.mouse.up();
@@ -70,20 +76,31 @@ test.describe("the student card", () => {
 		});
 	}
 
-	test("SUM-04 is a picture without WebGL", async ({ page }) => {
-		await page.addInitScript(() => {
-			HTMLCanvasElement.prototype.getContext = () => null;
+	for (const lack of ["WebGL", "a graphics card"]) {
+		test(`SUM-04 is a picture without ${lack}`, async ({ page }) => {
+			await page.addInitScript((hasSlowWebGl) => {
+				const { getContext } = HTMLCanvasElement.prototype;
+				HTMLCanvasElement.prototype.getContext = function get(
+					this: HTMLCanvasElement,
+					kind: string,
+					options?: WebGLContextAttributes,
+				) {
+					return hasSlowWebGl && options?.failIfMajorPerformanceCaveat !== true
+						? getContext.call(this, kind, options)
+						: null;
+				} as typeof getContext;
+			}, lack !== "WebGL");
+			await open(page);
+			await university(page).click();
+			const picture = student(page).locator("img");
+			await expect(picture).toBeInViewport({ ratio: 1 });
+			await expect
+				.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
+				.toBeGreaterThan(700);
+			await page.mouse.click(12, 400);
+			await expect(student(page)).toBeHidden();
 		});
-		await open(page);
-		await university(page).click();
-		const picture = student(page).locator("img");
-		await expect(picture).toBeInViewport({ ratio: 1 });
-		await expect
-			.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
-			.toBeGreaterThan(700);
-		await page.mouse.click(12, 400);
-		await expect(student(page)).toBeHidden();
-	});
+	}
 
 	test("SUM-04 is a picture without scripts", async ({ browser }) => {
 		const context = await browser.newContext({ javaScriptEnabled: false });

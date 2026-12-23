@@ -57,13 +57,20 @@ export const open = async (page: Page, path = "/") => {
 	});
 };
 
-/** Puts a part of the page at the top of the window. */
+/** Puts a part of the page at the top of the window, or as near to it as it gets. */
 export const goTo = async (page: Page, id: "light" | "contact") => {
-	// What loads on the way changes where the part is.
-	await page.locator(`#${id}`).scrollIntoViewIfNeeded();
-	await page.locator(`#${id}`).evaluate((element) => {
-		element.scrollIntoView({ behavior: "instant" });
-	});
+	const part = page.locator(`#${id}`);
+	// What loads on the way changes where the part is, so this goes there until it stays.
+	await expect(async () => {
+		const place = () => part.evaluate((element) => element.getBoundingClientRect().top + scrollY);
+		await part.evaluate((element) => {
+			element.scrollIntoView({ behavior: "instant" });
+		});
+		const before = await place();
+		await page.waitForTimeout(150);
+		expect(await place()).toBe(before);
+		await expect(part).toBeInViewport();
+	}).toPass();
 };
 
 /** Opens the card with the projects, and waits until it has arrived. */

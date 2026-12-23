@@ -12,7 +12,10 @@ const Lanyard = lazy(() => import("#/bits/Lanyard.tsx"));
 const FRONT = "/card/front.webp";
 const BACK = "/card/back.webp";
 
-/** A student card on a lanyard, which drops from above. Without WebGL it is a picture of the card. */
+/**
+ * A student card on a lanyard, which drops from above. Without WebGL, or a graphics card to run it,
+ * it is a picture of the card.
+ */
 export const StudentCard = () => {
 	const [isOpen, setIsOpen] = useState(false);
 	const card = useRef<HTMLDialogElement>(null);
@@ -57,7 +60,11 @@ export const StudentCard = () => {
 	const [canDraw, setCanDraw] = useState(false);
 	useEffect(() => {
 		if (isOpen) {
-			setCanDraw(document.createElement("canvas").getContext("webgl2") !== null);
+			// Without a graphics card it would fall in slow motion, and a picture is better than that.
+			const context = document
+				.createElement("canvas")
+				.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+			setCanDraw(context !== null);
 		}
 	}, [isOpen]);
 	return (

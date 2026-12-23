@@ -21,6 +21,12 @@ regexes = [
 	'''@example\.(?:com|org)$''',
 	'''^git@github\.com$''',
 ]
+# The address that the first versions of the page gave, which every commit of its owner shows too.
+[[rules.allowlists]]
+condition = "AND"
+commits = ["5eaac3f0f629d2fdbbfbc2dfd91eaed07f3dff09", "756b5ce87c2c3328f3dae0f75d9cb59bfd5cf31c"]
+regexTarget = "match"
+regexes = ['''^markchu2022@gmail\.com$''']
 
 [[rules]]
 id = "home-directory"
@@ -33,3 +39,8 @@ regexes = ['''^/home/(?:runner|user)/$''']
 [[allowlists]]
 description = "Checksums in the lockfile, and faults that the tests plant on purpose"
 paths = ['''^bun\.lock$''', '''^tests/gates/''']
+
+[[allowlists]]
+description = "Pipelines in the addresses of the first versions, which look random to a scanner"
+regexTarget = "match"
+regexes = ['''(?:grep|sort|head)\.[a-z0-9]+-(?:grep|sort|head)\.''']
