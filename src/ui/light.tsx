@@ -126,7 +126,7 @@ export const Light = () => {
 				>
 					{sending === undefined ? m.light_leave() : m.light_leaving()}
 				</button>
-				<p role="status" {...stylex.props(type.small, type.numbers, type.quiet)}>
+				<p role="status" {...stylex.props(type.small, type.numbers, type.quiet, styles.status)}>
 					{status()}
 				</p>
 			</div>
@@ -223,6 +223,8 @@ const styles = stylex.create({
 		"::-moz-range-thumb": thumb,
 	},
 	controls: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "1rem 1.5rem" },
+	// It has its place before there is anything to say.
+	status: { flex: "1 1 9rem", minHeight: "1lh" },
 	button: {
 		minHeight: "2.75rem",
 		minWidth: "min(10.5rem, 100%)",

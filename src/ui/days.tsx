@@ -1,6 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { motion, type MotionStyle, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type CSSProperties,
+} from "react";
 
 import {
 	layout,
@@ -95,7 +103,8 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 	// Without the grains there is nothing to scroll through, so the section gets shorter. Not under the
 	// eyes of someone who is already reading it, though.
 	const [isShort, setIsShort] = useState(false);
-	useEffect(() => {
+	// In the same step as the look at the place, so that no scrolling comes in between.
+	useLayoutEffect(() => {
 		const top = section.current?.getBoundingClientRect().top ?? 0;
 		setIsShort(isStill && top >= innerHeight);
 	}, [isStill]);

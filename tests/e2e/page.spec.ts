@@ -246,6 +246,28 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 	expect(value, what.join("\n")).toBeLessThan(0.02);
 });
 
+for (const width of [320, 390, 1440]) {
+	test(`SHELL-08 the number of visitors has its place before it comes, at ${width}px`, async ({
+		page,
+		api,
+	}) => {
+		const answer = Promise.withResolvers<true>();
+		await page.route("**/api/spectrum", async (route) => {
+			await answer.promise;
+			await route.fulfill({ json: api.spectrum });
+		});
+		await page.setViewportSize({ width, height: 800 });
+		await open(page);
+		await goTo(page, "light");
+		const height = () =>
+			page.locator("#light").evaluate((element) => element.getBoundingClientRect().height);
+		const before = await height();
+		answer.resolve(true);
+		await expect(page.locator("#light [role=status]")).toContainText("12");
+		expect(await height()).toBe(before);
+	});
+}
+
 test("SHELL-10 the policy that protects the page lets all of it work", async ({ page }) => {
 	const broken: string[] = [];
 	await page.exposeFunction("report", (text: string) => broken.push(text));
@@ -430,7 +452,10 @@ test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
 /** Lines of text that run into each other or off the screen, as the visitor sees them. */
 const collisions = (page: Page) =>
 	page.evaluate(() => {
-		const lines: { text: string; box: DOMRect; parent: unknown }[] = [];
+		const lines: { text: string; box: DOMRect; parent: Element }[] = [];
+		/** Once the page has moved, its text passes behind the glass of the bar. */
+		const isBehindBar = (a: Element, b: Element) =>
+			scrollY > 0 && (a.closest("header") === null) !== (b.closest("header") === null);
 		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
 			const parent = node.parentElement!;
@@ -460,7 +485,12 @@ const collisions = (page: Page) =>
 					const across = Math.min(a.box.right, box.right) - Math.max(a.box.left, box.left);
 					const down = Math.min(a.box.bottom, box.bottom) - Math.max(a.box.top, box.top);
 					// The boxes of two lines of one text may touch.
-					return parent !== a.parent && across > 1 && down > Math.min(a.box.height, box.height) / 3;
+					return (
+						parent !== a.parent &&
+						!isBehindBar(parent, a.parent) &&
+						across > 1 &&
+						down > Math.min(a.box.height, box.height) / 3
+					);
 				})
 				.map(({ text }) => `${a.text} / ${text}`),
 		);

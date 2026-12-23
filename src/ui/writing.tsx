@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { postsAtom } from "#/client/api.ts";
 import { linesOf } from "#/domain/sheet.ts";
@@ -27,8 +28,13 @@ const useRoom = (hasPosts: boolean) => {
 		}
 		// Everything from the bottom of the window up, so that only what is below it is outside.
 		const observer = new IntersectionObserver(
-			(entries) => {
-				setHasRoom(entries.at(-1)?.isIntersecting === false);
+			() => {
+				// Looks again, and puts them there at once, so that no scrolling comes in between.
+				if (current.getBoundingClientRect().top >= innerHeight) {
+					flushSync(() => {
+						setHasRoom(true);
+					});
+				}
 			},
 			{ rootMargin: "1000000px 0px 0px 0px" },
 		);
