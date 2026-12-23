@@ -5,6 +5,7 @@
  * All lengths are pixels of the drawing. A room is a value: events and time give a new one, so the
  * same visit always goes the same way.
  */
+import { arrive, isInBox, leave, offer, type Claim } from "./box.ts";
 import { CALM, COATS, drawCat, type Coat, type Look } from "./cats.ts";
 import { think, type Mood } from "./mood.ts";
 
@@ -127,13 +128,10 @@ export interface Ball {
 	readonly left: number;
 }
 
-export interface Box {
+export interface Box extends Claim {
 	readonly x: number;
 	readonly y: number;
 	readonly rise: number;
-	/** Whose it is, and whether that one has got there. */
-	readonly cat?: Coat | undefined;
-	readonly isTaken: boolean;
 }
 
 export interface Room {
@@ -287,17 +285,15 @@ const moveHand = (room: Room, x: number, height: number): Room => {
 const grab = (room: Room, thing: Thing): Room => ({
 	...room,
 	hand: { x: 0, height: 0, speed: 0, still: 0, ...room.hand, holds: thing },
-	// Whoever sits in the box and is picked up has left it.
-	box: room.box.cat === thing ? { ...room.box, cat: undefined, isTaken: false } : room.box,
+	box: { ...room.box, ...leave(room.box, thing) },
 });
 
 const drop = (room: Room): Room => ({
 	...room,
 	hand: room.hand && { ...room.hand, speed: 0, holds: undefined },
-	// A box in a new place is a new box.
 	box:
 		room.hand?.holds === "box"
-			? { ...room.box, cat: room.box.cat ?? nearest(room.cats, room.box.x) }
+			? { ...room.box, ...offer(room.box, nearest(room.cats, room.box.x)) }
 			: room.box,
 });
 
@@ -345,12 +341,15 @@ const flight = (y: number, rise: number) => {
 };
 
 /** Whether a cat sits in the box, so that only its upper half is to be seen. */
-export const isBoxed = ({ coat }: Cat, { box }: Room): boolean => box.isTaken && box.cat === coat;
+export const isBoxed = ({ coat }: Cat, { box }: Room): boolean => isInBox(box, coat);
 
-/** Its owner has to walk to the box. From then on it goes where the box goes. */
-const isTaken = (box: Box, cats: readonly Cat[]): boolean =>
-	box.isTaken ||
-	cats.some(({ coat, mood, x }) => coat === box.cat && mood === "rest" && Math.abs(x - box.x) < 1);
+/** Its owner has to walk to the box, and is in it after a rest there. */
+const enter = (box: Box, cats: readonly Cat[]): Box => {
+	const owner = cats.find(
+		({ coat, mood, x }) => coat === box.cat && mood === "rest" && Math.abs(x - box.x) < 1,
+	);
+	return owner ? { ...box, ...arrive(box, owner.coat) } : box;
+};
 
 /** Where something moves that a cat would like to catch: the ball, or a hand that is quick and low. */
 const preyIn = ({ ball, hand }: Room): number | undefined =>
@@ -377,21 +376,25 @@ const isTempted = (cat: Cat, room: Room, prey: number | undefined): boolean =>
 	// After a leap it catches its breath.
 	(cat.mood !== "rest" || cat.since > 0.5);
 
+/** No cat gets out of the room, not even in a hand. */
+const inside = (x: number, { width }: Room) => clamp(x, 10, width - 10);
+
 /** What a cat does in each mood, in one tick. */
 const MOVES: Readonly<
 	Record<Mood, (cat: Cat, room: Room, aim: number, prey: number | undefined) => Partial<Cat>>
 > = {
-	held: ({ coat, x: before }, { hand }) => {
-		const { x = before, height = 0 } = hand ?? {};
+	held: ({ coat, x: before }, room) => {
+		const { x: to = before, height = 0 } = room.hand ?? {};
+		const x = inside(to, room);
 		return { x, y: Math.max(0, height + rowOf(coat) - ARM), rise: 0, drift: x - before };
 	},
 	fall: ({ y, rise }) => flight(y, rise),
-	leap: (cat, { width }, _aim, prey = cat.x) => {
+	leap: (cat, room, _aim, prey = cat.x) => {
 		const isOff = cat.since === 0;
 		// Just far enough to land on it, if it stays where it is.
 		const drift = isOff ? clamp(prey - cat.x, -46, 46) / 0.55 : cat.drift;
 		return {
-			x: clamp(cat.x + drift * TICK, 10, width - 10),
+			x: inside(cat.x + drift * TICK, room),
 			...flight(cat.y, isOff ? GRAVITY * 0.275 : cat.rise),
 			drift,
 			looksRight: drift > 0,
@@ -491,8 +494,7 @@ export const tick = (room: Room): Room => {
 			: { ...room.box, ...flight(room.box.y, room.box.rise) },
 	};
 	const cats = moved.cats.map((cat) => live(cat, moved));
-	const box = { ...moved.box, isTaken: isTaken(moved.box, cats) };
-	return { ...moved, cats, box, ball: ball && roll(ball, cats, moved) };
+	return { ...moved, cats, box: enter(moved.box, cats), ball: ball && roll(ball, cats, moved) };
 };
 
 /** Where something lies on the picture: from its left end, and up from the middle of the floor. */

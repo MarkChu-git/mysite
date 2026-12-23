@@ -43,8 +43,18 @@ const eventOf = (kind: number, x: number): RoomEvent => {
 	return events[kind]!;
 };
 
+/**
+ * How far a cat gets in one tick: a leap goes 46 pixels in 0.55 seconds and nothing is quicker.
+ * `formal/box.tla.ts` checks the rules of the box. This checks that the whole room follows them.
+ */
+const STEP = 46 / 0.55 / TICKS_PER_SECOND + 0.001;
+
 /** What has to be true at every moment. */
-const check = (room: Room) => {
+const check = (room: Room, before: Room) => {
+	for (const [index, { coat, x, mood }] of room.cats.entries()) {
+		const isCarried = mood === "held" || (isBoxed(room.cats[index]!, before) && room.box.x === x);
+		expect(isCarried || Math.abs(x - before.cats[index]!.x) <= STEP, `${coat} jumps`).toBe(true);
+	}
 	for (const cat of room.cats) {
 		expect(cat.y).toBeGreaterThanOrEqual(0);
 		if (cat.y > 0) {
@@ -73,8 +83,9 @@ propTest(
 		for (const [kind, x, pause] of all) {
 			room = act(room, eventOf(kind, x));
 			for (let count = 0; count <= pause; count += 1) {
-				room = tick(room);
-				check(room);
+				const before = room;
+				room = tick(before);
+				check(room, before);
 			}
 			for (const cat of room.cats) {
 				expect(drawCat(lookOf(cat, room)).length).toBeGreaterThan(150);

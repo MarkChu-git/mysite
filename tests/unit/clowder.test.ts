@@ -230,6 +230,18 @@ describe("CAT-06 a cat in the hand", () => {
 		const low = wait(act(held, { type: "hand", x: 90, height: -80 }), 0.2);
 		expect(catOf(low, "ginger").y).toBe(0);
 	});
+
+	it.each([
+		[-200, 10],
+		[9, 10],
+		[11, 11],
+		[room.width - 11, room.width - 11],
+		[room.width - 9, room.width - 10],
+		[room.width + 200, room.width - 10],
+	])("never leaves the room: a hand at %d holds it at %d", (to, edge) => {
+		const far = tick(act(held, { type: "hand", x: to, height: 40 }));
+		expect(catOf(far, "ginger").x).toBe(edge);
+	});
 });
 
 describe("CAT-07 something quick on the floor", () => {

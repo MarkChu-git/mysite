@@ -45,7 +45,7 @@ src/ui/        what people see and touch
 src/bits/      components from React Bits, unchanged
 src/server/    the API
 src/client/    the browser's side of the API
-formal/        models of the protocols, for TLA+
+formal/        models of the protocols for TLA+, and proofs for Dafny
 openspec/      what the site must do, why it is built this way, and what is done
 ```
 
@@ -64,6 +64,7 @@ Every scenario in [`openspec/`](openspec/) has a number, and at least one test w
 | `bun run test:graphics`                        | WebGPU, on a software renderer. Run it alone                                                                 |
 | `bun run test:mutation`                        | Changes the code in over 800 ways and expects a test to notice                                               |
 | `bun run formal`                               | Walks every state of the protocols with TLA+                                                                 |
+| `bun run proofs`                               | Proves the protocols for any number of visitors and days. `bun run proofs install` once, needs .NET 8        |
 | `bun run test:model`                           | Runs the real store under simulated overlap                                                                  |
 | `bun run test:gates`                           | Puts a fault into a copy of this repository for each gate and expects the gate to find it                    |
 
