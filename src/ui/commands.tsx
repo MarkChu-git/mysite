@@ -183,7 +183,7 @@ const styles = stylex.create({
 	stage: { position: "relative" },
 	pipe: {
 		position: "absolute",
-		bottom: { default: "0.625rem", [TIGHT]: "2.25rem" },
+		bottom: { default: "0.625rem", [TIGHT]: "2.5rem" },
 		width: "2ch",
 		marginInlineStart: "-1ch",
 		textAlign: "center",
@@ -227,7 +227,7 @@ const styles = stylex.create({
 		fontFamily: font.mono,
 		fontSize: "min(1rem, 5.5vw)",
 		fontWeight: 500,
-		minHeight: { default: "2.75rem", [TIGHT]: "1.75rem" },
+		minHeight: { default: "2.75rem", [TIGHT]: "2.25rem" },
 		cursor: "inherit",
 		borderRadius: 4,
 	},

@@ -17,7 +17,7 @@
       - combobox "Keep projects about":
         - option "everything" [selected]
         - option "AI"
-        - option "infrastructure"
+        - option "infra"
         - option "the web"
         - option "study"
     - listitem:
@@ -40,6 +40,7 @@
   - paragraph: Studying computer science, finance and product at Monash University.
   - region "Projects":
     - status: 4 of 7 projects
+    - button "Show all"
     - list:
       - listitem:
         - link /typesafe-mcp An MCP server that checks an agent's decisions Dec \d+/:
@@ -87,7 +88,7 @@
   - paragraph: Pick a wavelength and add your light to everyone else's. One a day, no name, no account.
   - slider "Wavelength in nanometres": /\d+/
   - button /Leave \d+ nm/
-  - status: /\d+ visitors so far\./
+  - status: /\d+ visitors so far\. The brighter a line, the more of them chose it\./
 - contentinfo:
   - heading "Say hello." [level=2]
   - link "markchu2022@gmail.com":

@@ -135,10 +135,11 @@ test("PIPE-12 a result cut short by the order says so", async ({ page }) => {
 
 test("what is below stays when the projects change", async ({ page }) => {
 	await open(page);
+	// Not the year, which gets shorter by itself where there is no WebGPU.
 	const heights = () =>
 		page
 			.locator("main > div")
-			.evaluateAll((parts) => parts.slice(-3).map((part) => part.getBoundingClientRect().height));
+			.evaluateAll((parts) => parts.slice(-2).map((part) => part.getBoundingClientRect().height));
 	const before = await heights();
 	expect(Math.min(...before)).toBeGreaterThan(200);
 	await page.getByLabel("Keep projects about").selectOption("infra");

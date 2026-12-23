@@ -40,6 +40,7 @@
   - paragraph: 在 Monash 大学读计算机、金融与产品。
   - region "项目":
     - status: 共 7 个项目，显示 4 个
+    - button "看全部"
     - list:
       - listitem:
         - link /typesafe-mcp 检查 agent 决策的 MCP 服务 \d+年\d+月/:
@@ -84,10 +85,10 @@
   - link "全部文章":
     - /url: https://me.markchu.work
   - heading "留下一种颜色。" [level=2]
-  - paragraph: 选一个波长，把你的光和所有人的放在一起。每天一次，匿名，无需注册。
+  - paragraph: 选一个波长，和所有人的光放在一起。每天一次，匿名，无需注册。
   - slider "波长（纳米）": /\d+/
   - button /留下 \d+ nm/
-  - status: /到现在有 \d+ 位访客留下了光。/
+  - status: /到现在有 \d+ 位访客留下了光。线越亮，选它的人越多。/
 - contentinfo:
   - heading "打个招呼吧。" [level=2]
   - link "markchu2022@gmail.com":

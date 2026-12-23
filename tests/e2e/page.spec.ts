@@ -156,7 +156,9 @@ for (const [name, width, height] of [
 		// Nothing that can be pressed is cut off or covered.
 		for (const control of await page.locator("a[href]:not([href='#main']), button, select").all()) {
 			await control.scrollIntoViewIfNeeded();
-			await expect(control).toBeInViewport({ ratio: 0.99 });
+			// Scrolling stops at whole pixels, so up to one of them may be outside.
+			const { height: tall } = (await control.boundingBox())!;
+			await expect(control).toBeInViewport({ ratio: 1 - 1 / tall });
 			await control.click({ trial: true });
 		}
 	});
