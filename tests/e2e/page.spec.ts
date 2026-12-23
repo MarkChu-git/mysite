@@ -255,13 +255,24 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 	await page.addInitScript(() => {
 		const total = { value: 0, what: [] as string[] };
 		Object.assign(globalThis, { shift: total });
+		// When this test goes to another place, all that was in sight is gone, so nothing can jump. If
+		// something below the window grows in that same frame, the browser still counts it as a jump.
+		const frames: { start: number; moved: boolean }[] = [];
+		let last = scrollY;
+		const look = () => {
+			frames.push({ start: performance.now(), moved: Math.abs(scrollY - last) > innerHeight / 4 });
+			last = scrollY;
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
 		new PerformanceObserver((list) => {
 			for (const entry of list.getEntries() as (PerformanceEntry & {
 				value: number;
 				hadRecentInput: boolean;
 				sources: { node?: Element; previousRect: DOMRect; currentRect: DOMRect }[];
 			})[]) {
-				if (entry.hadRecentInput) {
+				const frame = frames.findLast(({ start }) => start <= entry.startTime);
+				if (entry.hadRecentInput || frame?.moved === true) {
 					continue;
 				}
 				total.value += entry.value;
