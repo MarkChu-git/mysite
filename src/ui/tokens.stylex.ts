@@ -10,10 +10,6 @@ export const color = stylex.defineVars({
 	faint: "rgb(244 244 242 / 0.06)",
 });
 
-export const font = stylex.defineVars({
-	mono: '"Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace',
-});
-
 export const ease = stylex.defineVars({
 	out: "cubic-bezier(0.23, 1, 0.32, 1)",
 });

@@ -17,7 +17,7 @@ skillsScope: project
 
 rules:
   specs:
-    - 每个 Scenario 标题以唯一编号开头，例如 PIPE-01；测试标题必须引用该编号
+    - 每个 Scenario 标题以唯一编号开头，例如 STAGE-01；测试标题必须引用该编号
     - 场景必须可以被自动验证，写可观察的结果，不写实现
   design:
     - 每个依赖写明选它而不是自己写的理由

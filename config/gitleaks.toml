@@ -16,7 +16,7 @@ regex = '''\b[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.(?:com|work|edu|au|cn|net|org|dev|io|
 [[rules.allowlists]]
 regexTarget = "match"
 regexes = [
-	'''^markchu2022@gmail\.com$''',
+	'''^hello@mail\.markchu\.work$''',
 	'''^noreply@anthropic\.com$''',
 	'''@example\.(?:com|org)$''',
 	'''^git@github\.com$''',
@@ -33,8 +33,3 @@ regexes = ['''^/home/(?:runner|user)/$''']
 [[allowlists]]
 description = "Checksums in the lockfile, and faults that the tests plant on purpose"
 paths = ['''^bun\.lock$''', '''^tests/gates/''']
-
-[[allowlists]]
-description = "Pipelines in addresses, which look random to a scanner"
-regexTarget = "match"
-regexes = ['''(?:grep|sort|head)\.[a-z0-9]+-(?:grep|sort|head)\.''']

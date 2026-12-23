@@ -1,24 +1,24 @@
-@import "@fontsource-variable/mona-sans/wght.css";
-@import "@fontsource-variable/geist-mono/wght.css";
+@import "@fontsource-variable/geist/wght.css";
+@import "../fonts/source-han-sans.css";
 
-/* Arial in the measure of Mona Sans, so that nothing moves when Mona Sans arrives. */
+/* Arial in the measure of Geist, so that nothing moves when Geist arrives. */
 @font-face {
-	font-family: "Mona Sans Fallback";
+	font-family: "Geist Fallback";
 	font-weight: 200 500;
 	src: local("Arial"), local("Liberation Sans");
-	size-adjust: 104.6%;
-	ascent-override: 104.2%;
-	descent-override: 30.6%;
+	size-adjust: 105.4%;
+	ascent-override: 95.3%;
+	descent-override: 28%;
 	line-gap-override: 0%;
 }
 
 @font-face {
-	font-family: "Mona Sans Fallback";
+	font-family: "Geist Fallback";
 	font-weight: 501 900;
 	src: local("Arial Bold"), local("Liberation Sans Bold");
-	size-adjust: 101.5%;
-	ascent-override: 107.4%;
-	descent-override: 31.5%;
+	size-adjust: 101.1%;
+	ascent-override: 99.4%;
+	descent-override: 29.2%;
 	line-gap-override: 0%;
 }
 
@@ -80,8 +80,13 @@
 		--table-y: 1.25;
 		/* How far the picture goes on above the middle of the glass. */
 		--above: 1.85;
+		--table: calc(var(--unit) * var(--stage-height));
+		/* The wavelength that a visitor has picked, which every drawing is lit with. */
+		--light: rgb(255 214 150);
 		color-scheme: dark;
 		background: #080808;
+		/* What is jumped to stops under the bar. */
+		scroll-padding-top: 4.5rem;
 		-webkit-text-size-adjust: 100%;
 	}
 
@@ -99,14 +104,21 @@
 		}
 	}
 
+	/* The page waits while the card lies over it, and does not move to the side. */
+	:root:has(:modal) {
+		overflow: hidden;
+		scrollbar-gutter: stable;
+	}
+
 	body {
 		overflow-x: clip;
 		color: #f4f4f2;
 		background: #080808;
 		font-family:
-			"Mona Sans Variable", "Mona Sans Fallback", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC",
-			"Microsoft YaHei", system-ui, sans-serif;
+			"Geist Variable", "Geist Fallback", "Source Han Sans", "Noto Sans SC", "PingFang SC",
+			"Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
 		font-size: 1rem;
+		font-weight: 500;
 		line-height: 1.5;
 		overflow-wrap: break-word;
 		font-optical-sizing: auto;

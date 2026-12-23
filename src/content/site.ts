@@ -7,10 +7,12 @@ export const NAME = "Mark Chu";
 export const LINKS = {
 	blog: "https://me.markchu.work",
 	github: "https://github.com/MarkChu-git",
-	source: "https://github.com/MarkChu-git/mysite",
 	linkedin: "https://www.linkedin.com/in/hanyang-chu-8836252a7",
-	email: "markchu2022@gmail.com",
+	email: "hello@mail.markchu.work",
 } as const;
 
 /** Where the skip link leads. */
 export const MAIN = "main";
+
+/** The crest of the university, as it publishes it. Its rules do not allow any change to it. */
+export const CREST = "/monash.svg";

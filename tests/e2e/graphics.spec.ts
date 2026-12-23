@@ -5,7 +5,8 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 
-import { expect, open, test } from "./setup.ts";
+import { GLASSES } from "../../src/domain/glass.ts";
+import { expect, glassOrder, open as openPage, test } from "./setup.ts";
 
 interface Counters {
 	frames: number;
@@ -52,6 +53,14 @@ test.beforeEach(async ({ page }) => {
 	});
 });
 
+/** Opens the page with the glass in the window. The bar at the top stays clear of it. */
+const open = async (page: Page) => {
+	await openPage(page);
+	await page.locator("main ol").evaluate((table) => {
+		scrollTo({ top: table.getBoundingClientRect().top + scrollY - 64, behavior: "instant" });
+	});
+};
+
 const live = (page: Page) =>
 	page.locator("main canvas").first().waitFor({ state: "attached", timeout: 60_000 });
 const settled = (page: Page) =>
@@ -66,7 +75,14 @@ interface Pixels {
 }
 const look = async (page: Page, height = 330): Promise<Pixels> => {
 	const { width } = page.viewportSize()!;
-	const shot = await page.screenshot({ clip: { x: 0, y: 60, width, height }, timeout: 60_000 });
+	const top = await page
+		.locator("main canvas")
+		.first()
+		.evaluate((canvas) => canvas.getBoundingClientRect().top);
+	const shot = await page.screenshot({
+		clip: { x: 0, y: Math.max(64, top), width, height },
+		timeout: 60_000,
+	});
 	const { data, info } = await sharp(shot)
 		.removeAlpha()
 		.raw()
@@ -92,31 +108,31 @@ const colourNear = ({ width, height, at }: Pixels, column: number): number => {
 	}
 	return sum;
 };
-/** The command whose glass makes the most colour. Of the three, that has to be the prism. */
+/** Which piece makes the most colour. Of the three, that has to be the prism. */
 const mostColourful = async (page: Page): Promise<string> => {
 	const picture = await look(page);
 	const all = await Promise.all(
-		["grep", "sort", "head"].map(async (name) => ({
+		GLASSES.map(async (name) => ({
 			name,
 			colour: colourNear(picture, await middleOf(page, name)),
 		})),
 	);
 	return all.toSorted((one, other) => other.colour - one.colour)[0]!.name;
 };
-const middleOf = async (page: Page, command: string) => {
-	const box = (await page.locator(`li[data-stage="${command}"]`).boundingBox())!;
+const middleOf = async (page: Page, glass: string) => {
+	const box = (await page.locator(`li[data-stage="${glass}"]`).boundingBox())!;
 	return box.x + box.width / 2;
 };
 
-test("STAGE-03 STAGE-04 STAGE-08 the glass stands where its command is, and colour stays inside the glass", async ({
+test("STAGE-03 STAGE-04 STAGE-08 the glass stands where the page says, and colour stays inside the glass", async ({
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await open(page);
 	await settled(page);
 	const picture = await look(page);
-	expect(await mostColourful(page)).toBe("grep");
-	const slots = await Promise.all(["grep", "sort", "head"].map((name) => middleOf(page, name)));
+	expect(await mostColourful(page)).toBe("prism");
+	const slots = await Promise.all(GLASSES.map((name) => middleOf(page, name)));
 	let strays = 0;
 	for (let y = 0; y < picture.height; y += 2) {
 		for (let x = 0; x < picture.width; x += 2) {
@@ -131,11 +147,13 @@ test("STAGE-03 STAGE-04 STAGE-08 the glass stands where its command is, and colo
 	await page.waitForTimeout(1500);
 	expect(await frames(page)).toBe(before);
 
-	await page.getByRole("button", { name: /^grep/u }).press("ArrowRight");
-	await page.getByRole("button", { name: /^grep/u }).press("ArrowRight");
-	await expect.poll(() => middleOf(page, "grep")).toBeGreaterThan(slots[1]!);
+	await page.getByRole("button", { name: /^Prism/u }).press("ArrowRight");
+	await page.getByRole("button", { name: /^Prism/u }).press("ArrowRight");
+	await expect.poll(() => middleOf(page, "prism")).toBeGreaterThan(slots[1]!);
 	await settled(page);
-	await expect.poll(() => mostColourful(page), { timeout: 60_000, intervals: [3000] }).toBe("grep");
+	await expect
+		.poll(() => mostColourful(page), { timeout: 60_000, intervals: [3000] })
+		.toBe("prism");
 });
 
 test("STAGE-08 a picture at rest is drawn again when the window changes", async ({ page }) => {
@@ -146,7 +164,7 @@ test("STAGE-08 a picture at rest is drawn again when the window changes", async 
 	await page.setViewportSize({ width: 800, height: 600 });
 	await expect.poll(() => frames(page), { timeout: 60_000 }).toBeGreaterThan(before);
 	await settled(page);
-	expect(await mostColourful(page)).toBe("grep");
+	expect(await mostColourful(page)).toBe("prism");
 });
 
 test("STAGE-07 nothing is drawn once the glass is out of sight", async ({ page }) => {
@@ -176,9 +194,9 @@ test("STAGE-06 a lost graphics card leaves a picture and a page that works", asy
 			device.destroy();
 		}
 	});
-	await expect(page.locator("main section img")).toBeVisible();
-	await page.getByLabel("Keep projects about").selectOption("web");
-	await expect(page.getByText("1 of 7 projects")).toBeVisible();
+	await expect(page.locator("main picture img")).toBeVisible();
+	await page.getByRole("button", { name: /^Prism/u }).click();
+	expect(await glassOrder(page)).toStrictEqual(["reeds", "prism", "lens"]);
 });
 
 test("STAGE-05 a browser that refuses to give a device gets the picture", async ({ page }) => {
@@ -186,7 +204,7 @@ test("STAGE-05 a browser that refuses to give a device gets the picture", async 
 		GPUAdapter.prototype.requestDevice = () => Promise.reject(new Error("refused"));
 	});
 	await open(page);
-	await expect(page.locator("main section img")).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator("main picture img")).toBeVisible({ timeout: 30_000 });
 });
 
 test("STAGE-09 going away and coming back leaves nothing behind", async ({ page }) => {
@@ -229,7 +247,7 @@ test("GRAIN-04 GRAIN-05 noise turns into a year while the page scrolls, and a po
 	page,
 }) => {
 	await open(page);
-	const heading = page.getByRole("heading", { name: /contributions in a year/u });
+	const heading = page.getByRole("heading", { name: /A year of making/u });
 	const top = await heading.evaluate((element) => element.closest("section")!.offsetTop);
 	const height = await heading.evaluate((element) => element.closest("section")!.offsetHeight);
 	const to = async (part: number) => {
@@ -272,7 +290,7 @@ test("GRAIN-04 GRAIN-05 noise turns into a year while the page scrolls, and a po
 	expect(year.gathered).toBeGreaterThan(noise.gathered * 1.5);
 	expect(year.colour).toBeLessThan(40);
 	const box = (await page
-		.locator("svg[preserveAspectRatio='none']")
+		.locator("#year svg[preserveAspectRatio='none']")
 		.first()
 		.locator("..")
 		.boundingBox())!;

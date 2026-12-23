@@ -1,4 +1,4 @@
-import monaSans from "@fontsource-variable/mona-sans/files/mona-sans-latin-wght-normal.woff2?url";
+import geist from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import {
 	createRootRoute,
 	HeadContent,
@@ -11,8 +11,9 @@ import { useEffect } from "react";
 import { LINKS, MAIN, NAME, SITE_URL } from "#/content/site.ts";
 import { m } from "#/paraglide/messages.js";
 import { getLocale, localizeHref } from "#/paraglide/runtime.js";
+import { Bar } from "#/ui/bar.tsx";
 import { Missing } from "#/ui/missing.tsx";
-import { Footer, Header, SkipLink } from "#/ui/shell.tsx";
+import { Footer, SkipLink } from "#/ui/shell.tsx";
 
 import "../styles/global.css";
 
@@ -51,7 +52,7 @@ export const Route = createRootRoute({
 			...(import.meta.env.DEV ? [{ rel: "stylesheet", href: "/virtual:stylex.css" }] : []),
 			{
 				rel: "preload",
-				href: monaSans,
+				href: geist,
 				as: "font",
 				type: "font/woff2",
 				crossOrigin: "anonymous",
@@ -84,7 +85,7 @@ function Root() {
 			</head>
 			<body>
 				<SkipLink />
-				<Header otherLanguage={localizeHref(href, { locale: locale === "en" ? "zh" : "en" })} />
+				<Bar otherLanguage={localizeHref(href, { locale: locale === "en" ? "zh" : "en" })} />
 				<main id={MAIN}>
 					<Outlet />
 				</main>

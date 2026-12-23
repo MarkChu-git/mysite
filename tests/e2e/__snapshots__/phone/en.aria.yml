@@ -2,6 +2,8 @@
   - /url: "#main"
 - banner:
   - navigation "Main":
+    - link "Projects":
+      - /url: "#projects"
     - link "Writing":
       - /url: "#writing"
     - link "Contact":
@@ -36,8 +38,7 @@
         - option "6"
         - option "7"
         - option "8"
-  - paragraph: I'm Mark Chu. I build tools for agents, and for the people who work with them.
-  - paragraph: Studying computer science, finance and product at Monash University.
+  - paragraph: I build tools for agents, and for the people who work with them.
   - region "Projects":
     - status: 4 of 7 projects
     - button "Show all"
@@ -63,8 +64,7 @@
           - text: ""
           - time: /Aug \d+/
   - heading /\d+,\d+ contributions in a year\./ [level=2]
-  - paragraph: /One grain of light each\. The brightest day, November \d+, \d+, had \d+\./
-  - paragraph: /\d+ active days of public GitHub activity, Dec \d+ to Dec \d+\./
+  - paragraph: /The brightest day, November \d+, \d+, had \d+\. \d+ active days of public GitHub activity, Dec \d+ to Dec \d+\./
   - heading "Writing." [level=2]
   - list:
     - listitem:
@@ -85,10 +85,9 @@
   - link "All posts":
     - /url: https://me.markchu.work
   - heading "Leave a colour." [level=2]
-  - paragraph: Pick a wavelength and add your light to everyone else's. One a day, no name, no account.
   - slider "Wavelength in nanometres": /\d+/
   - button /Leave \d+ nm/
-  - status: /\d+ visitors so far\. The brighter a line, the more of them chose it\./
+  - status: /\d+ visitors so far\./
 - contentinfo:
   - heading "Say hello." [level=2]
   - link "markchu2022@gmail.com":
@@ -106,3 +105,4 @@
     - listitem:
       - link "Source":
         - /url: https://github.com/MarkChu-git/mysite
+  - paragraph: Studying computer science, finance and product at Monash University.

@@ -1,0 +1,370 @@
+import { ParaglideMessage } from "@inlang/paraglide-js-react";
+import * as stylex from "@stylexjs/stylex";
+import { useAtom } from "@tanstack/react-store";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+
+import WakeSlider from "#/bits/WakeSlider.tsx";
+import { pickAtom } from "#/client/pick.ts";
+import { CREST, LINKS } from "#/content/site.ts";
+import { weeks } from "#/domain/contributions.ts";
+import { NM_MAX, NM_MIN } from "#/domain/spectrum.ts";
+import { m } from "#/paraglide/messages.js";
+import data from "#data/contributions.json";
+
+import { nameOf } from "./colour-name.ts";
+import { opens } from "./controls.ts";
+import { formatDay } from "./format.ts";
+import { glowOf, RAINBOW } from "./rainbow.ts";
+import { color, ease } from "./tokens.stylex.ts";
+import { page, type } from "./type.ts";
+
+interface PartProps {
+	readonly children?: ReactNode;
+}
+
+/** Joins words to what opens over them. */
+const useAnchor = () => {
+	const id = useId();
+	const name = `--${id.replaceAll(/[^\w-]/gu, "")}`;
+	return {
+		anchor: { anchorName: name } as CSSProperties,
+		over: { positionAnchor: name } as CSSProperties,
+	};
+};
+
+/** The crest stands before the name of the university, as its rules ask. */
+const Monash = ({ children }: PartProps) => (
+	<button type="button" {...opens("student")} {...stylex.props(styles.part, styles.words)}>
+		<img src={CREST} alt="" width={24} height={26} {...stylex.props(styles.glyph, styles.crest)} />
+		{children}
+	</button>
+);
+
+/** The way to the projects: a few cards, which spread when they are pointed at. */
+const Projects = ({ children }: PartProps) => (
+	<button
+		type="button"
+		{...opens("projects")}
+		{...stylex.props(styles.part, styles.words, styles.deck)}
+	>
+		<svg viewBox="0 0 30 16" aria-hidden="true" {...stylex.props(styles.glyph)}>
+			<rect x={1} y={1} width={16} height={14} rx={3} {...stylex.props(styles.sheet)} />
+			<rect
+				x={7}
+				y={1}
+				width={16}
+				height={14}
+				rx={3}
+				{...stylex.props(styles.sheet, styles.middle)}
+			/>
+			<rect
+				x={13}
+				y={1}
+				width={16}
+				height={14}
+				rx={3}
+				{...stylex.props(styles.sheet, styles.front)}
+			/>
+		</svg>
+		{children}
+	</button>
+);
+
+const WEEKS = weeks(data);
+const MOST = Math.max(...WEEKS.map(({ count }) => count));
+
+/** The year as a line of bars. A mouse or a finger on them reads out one week. */
+const Year = ({ children }: PartProps) => {
+	const { anchor, over } = useAnchor();
+	const [at, setAt] = useState<number>();
+	const week = at === undefined ? undefined : WEEKS[at];
+	const note = useRef<HTMLSpanElement>(null);
+	useEffect(() => {
+		note.current?.togglePopover(week !== undefined);
+	}, [week]);
+	return (
+		<>
+			<a href="#year" {...stylex.props(styles.part, styles.words)}>
+				<svg
+					viewBox={`0 0 ${WEEKS.length * 3} 40`}
+					preserveAspectRatio="none"
+					aria-hidden="true"
+					onPointerMove={({ clientX, currentTarget }) => {
+						const { left, width } = currentTarget.getBoundingClientRect();
+						const place = Math.floor(((clientX - left) / width) * WEEKS.length);
+						setAt(Math.max(0, Math.min(WEEKS.length - 1, place)));
+					}}
+					onPointerLeave={() => {
+						setAt(undefined);
+					}}
+					{...stylex.props(styles.year)}
+					style={anchor}
+				>
+					{WEEKS.map(({ date, count }, index) => {
+						// The root keeps one great week from hiding all the others.
+						const height = 2 + Math.sqrt(count / MOST) * 38;
+						return (
+							<rect
+								key={date}
+								x={index * 3}
+								y={40 - height}
+								width={2}
+								height={height}
+								{...stylex.props(styles.bar, index === at && styles.lightFill)}
+							/>
+						);
+					})}
+				</svg>
+				{children}
+			</a>
+			<span
+				ref={note}
+				popover="manual"
+				aria-hidden="true"
+				{...stylex.props(type.small, type.numbers, styles.over, styles.note)}
+				style={over}
+			>
+				{week && m.summary_week({ count: week.count, date: formatDay(week.date) })}
+			</span>
+		</>
+	);
+};
+
+/** A spectrum in the size of a word. What is picked here lights every drawing on the page. */
+const Colour = ({ children }: PartProps) => {
+	const [pick, setPick] = useAtom(pickAtom);
+	useEffect(() => {
+		document.documentElement.style.setProperty("--light", glowOf(pick));
+	}, [pick]);
+	return (
+		<>
+			<span {...stylex.props(styles.spectrum)} style={{ backgroundImage: RAINBOW }}>
+				<WakeSlider
+					value={pick}
+					onChange={setPick}
+					min={NM_MIN}
+					max={NM_MAX}
+					bars={24}
+					gap={2}
+					height={40}
+					restHeight={14}
+					fillColor="#fff"
+					trackColor="#555"
+					className={stylex.props(styles.bars).className ?? ""}
+					ariaLabel={m.summary_colour()}
+					formatValue={nameOf}
+				/>
+			</span>
+			<a href="#light" {...stylex.props(styles.part, styles.words)}>
+				{children}
+			</a>
+		</>
+	);
+};
+
+const SAID_MS = 2400;
+
+/** Copies the address, or writes a letter where copying is not allowed. */
+const Hello = ({ children }: PartProps) => {
+	const { anchor, over } = useAnchor();
+	const note = useRef<HTMLSpanElement>(null);
+	const [isCopied, setIsCopied] = useState(false);
+	useEffect(() => {
+		note.current?.togglePopover(isCopied);
+		if (!isCopied) {
+			return;
+		}
+		const timer = setTimeout(() => {
+			setIsCopied(false);
+		}, SAID_MS);
+		// oxlint-disable-next-line consistent-return -- nothing was started above, so nothing to undo
+		return () => {
+			clearTimeout(timer);
+		};
+	}, [isCopied]);
+	const copy = async () => {
+		try {
+			await navigator.clipboard.writeText(LINKS.email);
+			setIsCopied(true);
+		} catch {
+			location.href = `mailto:${LINKS.email}`;
+		}
+	};
+	return (
+		<>
+			<button
+				type="button"
+				onClick={() => void copy()}
+				{...stylex.props(styles.part, styles.words)}
+				style={anchor}
+			>
+				{children}
+			</button>
+			<span role="status">
+				<span
+					ref={note}
+					popover="manual"
+					{...stylex.props(type.small, styles.over, styles.note)}
+					style={over}
+				>
+					{isCopied && m.summary_copied({ email: LINKS.email })}
+				</span>
+			</span>
+		</>
+	);
+};
+
+const Writing = ({ children }: PartProps) => (
+	<a href={LINKS.blog} {...stylex.props(styles.part, styles.words)}>
+		{children}
+	</a>
+);
+/** What each marked part of the text becomes. The names are those in `messages/`. */
+const PARTS = {
+	monash: Monash,
+	projects: Projects,
+	year: Year,
+	writing: Writing,
+	colour: Colour,
+	hello: Hello,
+};
+
+/** Everything about the owner in one paragraph, whose words can be played with. */
+export const Summary = () => (
+	<section {...stylex.props(page.column, styles.section)}>
+		<div {...stylex.props(styles.text)}>
+			<ParaglideMessage message={m.summary} markup={PARTS} />
+		</div>
+	</section>
+);
+
+const CHIP_HEIGHT = "0.82em";
+/** The words to play with light up one after another. */
+const wake = stylex.keyframes({ from: { color: color.quiet } });
+
+const styles = stylex.create({
+	section: {
+		display: "grid",
+		alignContent: "center",
+		minHeight: "calc(100svh - 4rem)",
+		paddingBlockEnd: "4rem",
+	},
+	text: {
+		maxWidth: { default: "24.5em", ":lang(zh)": "23em" },
+		fontSize: "min(clamp(1.625rem, 0.9rem + 2.35vw, 3.125rem), 9vw)",
+		// White on black looks heavier than it is, and dense characters more so.
+		fontWeight: { default: 560, ":lang(zh)": 540 },
+		lineHeight: { default: 1.34, ":lang(zh)": 1.58 },
+		letterSpacing: { default: "-0.035em", ":lang(zh)": "0" },
+		textWrap: "pretty",
+		color: {
+			default: color.quiet,
+			":has(:is(a, button, input):hover)": {
+				default: null,
+				"@media (hover: hover)": "rgb(244 244 242 / 0.5)",
+			},
+		},
+		transitionProperty: "color",
+		transitionDuration: "240ms",
+		transitionTimingFunction: ease.out,
+	},
+	part: {
+		display: "inline",
+		color: color.text,
+		letterSpacing: "inherit",
+		textAlign: "start",
+		borderRadius: 4,
+		animationName: { default: wake, "@media (prefers-reduced-motion: reduce)": "none" },
+		animationDuration: "900ms",
+		animationDelay: "calc(sibling-index() * 90ms)",
+		animationFillMode: "backwards",
+		animationTimingFunction: ease.out,
+	},
+	words: {
+		textDecorationLine: "underline",
+		textDecorationThickness: 1,
+		textUnderlineOffset: "0.2em",
+		textDecorationColor: {
+			default: "rgb(244 244 242 / 0.28)",
+			":hover": { default: null, "@media (hover: hover)": "var(--light)" },
+			":focus-visible": "var(--light)",
+		},
+		transitionProperty: "text-decoration-color",
+		transitionDuration: "160ms",
+	},
+	glyph: {
+		display: "inline-block",
+		height: CHIP_HEIGHT,
+		width: "auto",
+		marginInline: { default: "0 0.22em", ":lang(zh)": "0.14em 0.22em" },
+		verticalAlign: "-0.09em",
+		fill: "none",
+		stroke: "currentColor",
+		strokeWidth: 1.2,
+		overflow: "visible",
+	},
+	crest: { verticalAlign: "-0.12em" },
+	deck: { "--spread": { default: "0px", ":is(:hover, :focus-visible)": "1.5px" } },
+	sheet: {
+		fill: color.page,
+		transform: "translateX(calc(-1 * var(--spread)))",
+		transitionProperty: "transform",
+		transitionDuration: "240ms",
+		transitionTimingFunction: ease.out,
+	},
+	middle: { transform: "none" },
+	front: { stroke: "var(--light)", transform: "translateX(var(--spread))" },
+	lightFill: { fill: "var(--light)", stroke: "var(--light)" },
+	year: {
+		display: "inline-block",
+		width: "4.2em",
+		height: CHIP_HEIGHT,
+		marginInlineEnd: "0.22em",
+		verticalAlign: "-0.06em",
+	},
+	bar: { fill: "currentColor" },
+	// The bars let the colours behind them through, and what is between the bars stays as dark as the page.
+	spectrum: {
+		display: "inline-flex",
+		width: "3.6em",
+		marginBlock: "-1rem",
+		marginInlineEnd: "0.24em",
+		verticalAlign: "middle",
+		lineHeight: 1,
+		mixBlendMode: "lighten",
+		borderRadius: 6,
+		outline: { default: "none", ":has(:focus-visible)": `2px solid ${color.text}` },
+		outlineOffset: "-0.375rem",
+	},
+	bars: { backgroundColor: "#000", mixBlendMode: "multiply" },
+	// Lies over the page, above the words it belongs to, or under them where there is no room.
+	over: {
+		position: "fixed",
+		inset: "auto",
+		positionArea: "top",
+		justifySelf: "anchor-center",
+		positionTryFallbacks: "flip-block",
+		marginBlock: "0.625rem",
+		marginInline: "0.75rem",
+		color: color.text,
+		backgroundColor: color.raised,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: color.line,
+		opacity: { default: 0, ":popover-open": { default: 1, "@starting-style": 0 } },
+		transform: {
+			default: "translateY(6px) scale(0.98)",
+			":popover-open": { default: "none", "@starting-style": "translateY(6px) scale(0.98)" },
+		},
+		transitionProperty: "opacity, transform, display, overlay",
+		transitionBehavior: "allow-discrete",
+		transitionDuration: "200ms",
+		transitionTimingFunction: ease.out,
+	},
+	note: {
+		paddingInline: "0.625rem",
+		paddingBlock: "0.25rem",
+		borderRadius: 8,
+		whiteSpace: "nowrap",
+	},
+});

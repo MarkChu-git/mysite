@@ -48,7 +48,7 @@ const soften = (source: OffscreenCanvas, by: number): Uint8ClampedArray => {
 /** Draws the word in the page's own font and keeps it sharp, soft and very soft in one texture. */
 export const makeWord = (gpu: Gpu, lines: readonly string[], family: string, em: number): Word => {
 	const measure = context2d(1, 1);
-	const font = (size: number) => `620 ${size}px ${family}`;
+	const font = (size: number) => `600 ${size}px ${family}`;
 	measure.font = font(100);
 	measure.letterSpacing = "-4px";
 	const { fontBoundingBoxAscent: up, fontBoundingBoxDescent: down100 } = measure.measureText("M");

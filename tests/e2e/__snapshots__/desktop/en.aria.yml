@@ -1,70 +1,72 @@
 - link "Skip to content":
   - /url: "#main"
 - banner:
+  - link "Mark Chu":
+    - /url: "#main"
   - navigation "Main":
-    - link "Writing":
-      - /url: "#writing"
-    - link "Contact":
-      - /url: "#contact"
-  - 'button "Sound: off"'
-  - link "中文":
+    - link "Projects":
+      - /url: /#projects
+    - link "Year":
+      - /url: /#year
+    - link "Colour":
+      - /url: /#light
+    - link "Blog":
+      - /url: https://me.markchu.work
+  - button "Sound"
+  - link "中 中文":
     - /url: /zh
+    - text: ""
 - main:
+  - text: Hi, good to see you here. I study computer science at Monash University, and in between I build things for agents. One
+  - link "checks what they decide":
+    - /url: https://github.com/MarkChu-git/typesafe-mcp
+  - text: ", one"
+  - link "takes them to university":
+    - /url: https://github.com/MarkChu-git/Always-Ontrack
+  - text: ", one"
+  - link "keeps files wherever you like":
+    - /url: https://github.com/MarkChu-git/davloom
+  - text: .
+  - link "This is what a year of it looks like":
+    - /url: "#year"
+  - text: . I
+  - link "write":
+    - /url: https://me.markchu.work
+  - text: ", too. Before you go,"
+  - slider "Colour of the light"
+  - link "leave a colour":
+    - /url: "#light"
+  - text: or
+  - button "say hello"
+  - status
+  - text: .
   - heading "Mark Chu" [level=1]
-  - list "Commands, in the order they run":
+  - list "Three pieces of glass":
     - listitem:
-      - button "grep, step 1 of 3"
-      - combobox "Keep projects about":
-        - option "everything" [selected]
-        - option "AI"
-        - option "infra"
-        - option "the web"
-        - option "study"
+      - button "Prism, 1 of 3"
     - listitem:
-      - button "sort, step 2 of 3"
-      - combobox "Sort by":
-        - option "most recent" [selected]
-        - option "name"
+      - button "Ribbed glass, 2 of 3"
     - listitem:
-      - button "head, step 3 of 3"
-      - combobox "Show the first":
-        - option "1"
-        - option "2"
-        - option "3"
-        - option "4" [selected]
-        - option "5"
-        - option "6"
-        - option "7"
-        - option "8"
-  - paragraph: I'm Mark Chu. I build tools for agents, and for the people who work with them.
-  - paragraph: Studying computer science, finance and product at Monash University.
-  - region "Projects":
-    - status: 4 of 7 projects
-    - button "Show all"
-    - list:
-      - listitem:
-        - link /typesafe-mcp An MCP server that checks an agent's decisions Dec \d+/:
-          - /url: https://github.com/MarkChu-git/typesafe-mcp
-          - text: ""
-          - time: /Dec \d+/
-      - listitem:
-        - link /Always-OnTrack Lets agents work with Monash's OnTrack, from the command line or over MCP Dec \d+/:
-          - /url: https://github.com/MarkChu-git/Always-Ontrack
-          - text: ""
-          - time: /Dec \d+/
-      - listitem:
-        - link /davloom WebDAV storage on Cloudflare or your own server Dec \d+/:
-          - /url: https://github.com/MarkChu-git/davloom
-          - text: ""
-          - time: /Dec \d+/
-      - listitem:
-        - link /OnTrack Pair Relay Pairs devices for OnTrack Aug \d+/:
-          - /url: https://github.com/MarkChu-git/ontrack-pair-relay
-          - text: ""
-          - time: /Aug \d+/
-  - heading /\d+,\d+ contributions in a year\./ [level=2]
-  - paragraph: /One grain of light each\. The brightest day, November \d+, \d+, had \d+\./
-  - paragraph: /\d+ active days of public GitHub activity, Dec \d+ to Dec \d+\./
+      - button "Lens, 3 of 3"
+  - heading "Projects" [level=2]
+  - list:
+    - listitem:
+      - link "Checks what an agent decides typesafe-mcp":
+        - /url: https://github.com/MarkChu-git/typesafe-mcp
+    - listitem:
+      - link "Takes agents to university Always-OnTrack":
+        - /url: https://github.com/MarkChu-git/Always-Ontrack
+    - listitem:
+      - link "Keeps your files wherever you like davloom":
+        - /url: https://github.com/MarkChu-git/davloom
+    - listitem:
+      - link "Finds the jobs a résumé fits AI Resume Match":
+        - /url: https://github.com/MarkChu-git/AI-Resume-Match
+    - listitem:
+      - link "A hand with filling in forms Google Forms AI":
+        - /url: https://github.com/MarkChu-git/google-forms-ai
+  - heading "A year of making things." [level=2]
+  - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Dec \d+ to Dec \d+\./
   - heading "Writing." [level=2]
   - list:
     - listitem:
@@ -85,14 +87,13 @@
   - link "All posts":
     - /url: https://me.markchu.work
   - heading "Leave a colour." [level=2]
-  - paragraph: Pick a wavelength and add your light to everyone else's. One a day, no name, no account.
-  - slider "Wavelength in nanometres": /\d+/
-  - button /Leave \d+ nm/
-  - status: /\d+ visitors so far\. The brighter a line, the more of them chose it\./
+  - slider "Colour of the light": /\d+/
+  - button "Leave this colour"
+  - status: /\d+ visitors so far\./
 - contentinfo:
   - heading "Say hello." [level=2]
-  - link "markchu2022@gmail.com":
-    - /url: mailto:markchu2022@gmail.com
+  - link "hello@mail.markchu.work":
+    - /url: mailto:hello@mail.markchu.work
   - list "Elsewhere":
     - listitem:
       - link "GitHub":
@@ -103,6 +104,3 @@
     - listitem:
       - link "Blog":
         - /url: https://me.markchu.work
-    - listitem:
-      - link "Source":
-        - /url: https://github.com/MarkChu-git/mysite

@@ -15,7 +15,7 @@ const spoil = (page: Parameters<typeof open>[0], css: string) =>
 
 test("SHIP-03 axe finds text that is too dark, and a button without a name", async ({ page }) => {
 	await open(page);
-	await spoil(page, "main p { color: #333 !important }");
+	await spoil(page, "main section:first-of-type div { color: #333 !important }");
 	await page.evaluate(() => {
 		document.querySelector("main")!.appendChild(document.createElement("button"));
 	});

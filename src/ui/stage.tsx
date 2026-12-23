@@ -2,17 +2,11 @@ import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef } from "react";
 
 import { NAME } from "#/content/site.ts";
-import type { Command, Pipeline } from "#/domain/pipeline.ts";
+import type { Order } from "#/domain/glass.ts";
 import type { StageLayout, StageRenderer } from "#/scene/stage/renderer.ts";
 import { useCanvas } from "#/scene/use-canvas.ts";
 
 import { color, ease } from "./tokens.stylex.ts";
-
-/** Which glass stands for which command. */
-const GLASS = { grep: "prism", sort: "reeds", head: "lens" } as const satisfies Record<
-	Command,
-	keyof StageLayout
->;
 
 const LINE_HEIGHT = 0.86;
 /** How far the picture goes on below the middle of the glass. */
@@ -26,7 +20,7 @@ const centre = (element: Element, left: number, top: number) => {
 const sizeOf = (element: Element | null): number =>
 	element ? Number.parseFloat(getComputedStyle(element).fontSize) : 1;
 
-/** Reads where the page has put the word and the three commands. */
+/** Reads where the page has put the word and the three pieces of glass. */
 const measure = (host: HTMLElement): StageLayout => {
 	const { left, top, height } = host.getBoundingClientRect();
 	const find = (name: string) => {
@@ -42,25 +36,25 @@ const measure = (host: HTMLElement): StageLayout => {
 		lines: word && word.offsetHeight > em * LINE_HEIGHT * 1.5 ? NAME.split(" ") : [NAME],
 		unit,
 		table: height - unit * BELOW,
-		[GLASS.grep]: find("grep").x,
-		[GLASS.sort]: find("sort").x,
-		[GLASS.head]: find("head").x,
+		prism: find("prism").x,
+		reeds: find("reeds").x,
+		lens: find("lens").x,
 	};
 };
 
-export const Stage = ({ order }: { readonly order: Pipeline["order"] }) => {
+export const Stage = ({ order }: { readonly order: Order }) => {
 	const host = useRef<HTMLDivElement>(null);
 	const start = useCallback(async (canvas: HTMLCanvasElement, onLost: () => void) => {
 		const [{ createStage }] = await Promise.all([
 			import("#/scene/stage/renderer.ts"),
-			document.fonts.load("620 100px 'Mona Sans Variable'"),
+			document.fonts.load("600 100px 'Geist Variable'"),
 		]);
 		const element = canvas.parentElement;
 		if (!element) {
 			throw new Error("The canvas has left the page");
 		}
 		return createStage(canvas, {
-			family: "'Mona Sans Variable'",
+			family: "'Geist Variable'",
 			layout: () => measure(element),
 			onLost,
 		});
@@ -112,7 +106,7 @@ const styles = stylex.create({
 		left: "50%",
 		top: "calc(var(--unit) * var(--word-y))",
 		fontSize: "var(--em)",
-		fontWeight: 620,
+		fontWeight: 600,
 		lineHeight: LINE_HEIGHT,
 		letterSpacing: "-0.04em",
 		textAlign: "center",
@@ -122,7 +116,7 @@ const styles = stylex.create({
 		transform: "translate(-50%, -50%)",
 	},
 	line: { display: "block" },
-	// Ends in darkness above the commands, so that nothing shines behind the text.
+	// Ends in darkness under the glass, so that it has no edge.
 	scene: {
 		position: "absolute",
 		// The size of the text says what a unit is to whoever measures the picture.

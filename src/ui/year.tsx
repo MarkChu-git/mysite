@@ -20,7 +20,6 @@ const SUMMARY = summarise(data);
 const MONTHS = monthStarts(data).filter((_, index) => index % 2 === 0);
 const along = (day: number) =>
 	({ "--at": `${((day + 0.5) / data.days.length) * 100}%` }) as CSSProperties & MotionStyle;
-const BUSIEST = data.days.indexOf(SUMMARY.busiest.count);
 const REACH = Math.max(...GRAINS.map(({ offset }) => Math.abs(offset)));
 
 /** Every grain as a dot in one path, for visitors without WebGPU and before it starts. */
@@ -102,20 +101,18 @@ export const Year = () => {
 
 	const labels = isLive && isCalm !== true ? { opacity: settled } : {};
 	return (
-		<section ref={section} {...stylex.props(styles.section, isShort && styles.short)}>
+		<section ref={section} id="year" {...stylex.props(styles.section, isShort && styles.short)}>
 			<div {...stylex.props(styles.screen)}>
 				<div ref={host} {...stylex.props(styles.host, !isLive && styles.away)} />
 				<div {...stylex.props(page.column, styles.text)}>
-					<h2 {...stylex.props(type.statement, styles.title)}>
-						{m.grains_title({ total: formatNumber(SUMMARY.total) })}
-					</h2>
-					<p {...stylex.props(type.lead, type.quiet)}>
+					<h2 {...stylex.props(type.statement, styles.title)}>{m.grains_title()}</h2>
+					{/* What the picture shows, for whoever cannot see it. */}
+					<p {...stylex.props(type.hidden)}>
 						{m.grains_detail({
+							total: formatNumber(SUMMARY.total),
 							date: formatDay(SUMMARY.busiest.date),
 							count: SUMMARY.busiest.count,
-						})}
-					</p>
-					<p {...stylex.props(type.small, type.quiet, styles.source)}>
+						})}{" "}
 						{m.grains_source({
 							active: SUMMARY.activeDays,
 							from: formatMonth(SUMMARY.from),
@@ -139,9 +136,6 @@ export const Year = () => {
 						>
 							<path d={TALL_PATH} {...stylex.props(styles.dots)} />
 						</svg>
-						<motion.span {...stylex.props(styles.most)} style={{ ...along(BUSIEST), ...labels }}>
-							{SUMMARY.busiest.count}
-						</motion.span>
 					</div>
 					<motion.div {...stylex.props(styles.axis)} style={labels}>
 						{MONTHS.map(({ date, day }) => (
@@ -179,7 +173,7 @@ const styles = stylex.create({
 		inset: 0,
 		// Loose grains keep clear of the text.
 		maskImage:
-			"linear-gradient(to bottom, transparent calc(clamp(3.5rem, 11svh, 7rem) + 11rem), #000 calc(clamp(3.5rem, 11svh, 7rem) + 15rem))",
+			"linear-gradient(to bottom, transparent calc(clamp(3.5rem, 11svh, 7rem) + 5.5rem), #000 calc(clamp(3.5rem, 11svh, 7rem) + 9.5rem))",
 		transitionProperty: "opacity",
 		transitionDuration: "600ms",
 		transitionTimingFunction: ease.out,
@@ -194,7 +188,6 @@ const styles = stylex.create({
 		pointerEvents: "none",
 	},
 	title: { maxWidth: "15em" },
-	source: { marginBlockStart: "-0.625rem" },
 	// Time runs to the right, and down the screen where there is more room that way.
 	time: {
 		display: "grid",
@@ -219,16 +212,6 @@ const styles = stylex.create({
 		minHeight: 0,
 	},
 	axis: { position: "relative", gridColumn: 1, gridRow: { default: 2, [TALL_MEDIA]: 1 } },
-	// Where the brightest day ends.
-	most: {
-		position: "absolute",
-		top: { default: "auto", [TALL_MEDIA]: "var(--at)" },
-		bottom: { default: "calc(100% + 0.75rem)", [TALL_MEDIA]: "auto" },
-		left: { default: "var(--at)", [TALL_MEDIA]: "calc(100% + 0.625rem)" },
-		transform: { default: "translateX(-50%)", [TALL_MEDIA]: "translateY(-50%)" },
-		fontSize: "min(0.8125rem, 4.5vw)",
-		lineHeight: 1,
-	},
 	month: {
 		position: "absolute",
 		fontSize: "min(0.8125rem, 4.5vw)",

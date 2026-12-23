@@ -57,6 +57,27 @@ export const open = async (page: Page, path = "/") => {
 	});
 };
 
+/** Puts a part of the page at the top of the window. */
+export const goTo = async (page: Page, id: "light" | "contact") => {
+	// What loads on the way changes where the part is.
+	await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+	await page.locator(`#${id}`).evaluate((element) => {
+		element.scrollIntoView({ behavior: "instant" });
+	});
+};
+
+/** Opens the card with the projects, and waits until it has arrived. */
+export const openProjects = async (page: Page) => {
+	await page.getByRole("main").getByRole("button", { name: "build things" }).click();
+	await expect(page.locator("#projects")).toHaveCSS("opacity", "1");
+};
+
+/** The glass from left to right. */
+export const glassOrder = (page: Page) =>
+	page
+		.locator("main ol [data-stage]")
+		.evaluateAll((items) => items.map((item) => item.dataset["stage"]));
+
 /** Scrolls through the page so that every part has loaded, and comes back. */
 export const visitAll = async (page: Page) => {
 	for (const place of [0.2, 0.4, 0.6, 0.8, 1, 0]) {

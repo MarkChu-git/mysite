@@ -1,5 +1,5 @@
 import { Hydrate } from "@tanstack/react-start";
-import { visible } from "@tanstack/react-start/hydration";
+import { idle, visible } from "@tanstack/react-start/hydration";
 
 import { Light } from "./light.tsx";
 import { Writing } from "./writing.tsx";
@@ -7,14 +7,15 @@ import { Year } from "./year.tsx";
 
 /**
  * Everything under the first screen. The HTML is there from the start, and each part loads its code
- * one screen before it is reached.
+ * one screen before it is reached. The posts do not wait for that: they take up room once they are
+ * there, which must not push away what someone is looking at.
  */
 export const Below = () => (
 	<>
 		<Hydrate when={visible({ rootMargin: "100%" })}>
 			<Year />
 		</Hydrate>
-		<Hydrate when={visible({ rootMargin: "100%" })}>
+		<Hydrate when={idle()}>
 			<Writing />
 		</Hydrate>
 		<Hydrate when={visible({ rootMargin: "100%" })}>

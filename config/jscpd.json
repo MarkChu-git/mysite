@@ -4,6 +4,6 @@
 	"minLines": 6,
 	"reporters": ["console"],
 	"format": ["typescript", "tsx"],
-	"ignore": ["**/paraglide/**", "**/routeTree.gen.ts", "**/tests/**"],
+	"ignore": ["**/paraglide/**", "**/routeTree.gen.ts", "**/tests/**", "**/bits/**"],
 	"exitCode": 1
 }

@@ -6,23 +6,24 @@
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
-import { COMMANDS, DEFAULT_PIPELINE, encode, reorder } from "../src/domain/pipeline.ts";
+import { GLASSES } from "../src/domain/glass.ts";
 
 const site = process.argv[2] ?? "http://localhost:5200";
-const [grep, sort, head] = COMMANDS;
+const [prism, reeds, lens] = GLASSES;
 const ORDERS = [
-	[grep, sort, head],
-	[grep, head, sort],
-	[sort, grep, head],
-	[sort, head, grep],
-	[head, grep, sort],
-	[head, sort, grep],
+	[prism, reeds, lens],
+	[prism, lens, reeds],
+	[reeds, prism, lens],
+	[reeds, lens, prism],
+	[lens, prism, reeds],
+	[lens, reeds, prism],
 ] as const;
 
 /** Only the picture: the page around it is hidden, and the picture fills the window. */
 const ONLY_PICTURE = `
-	header, footer, main > :not(:first-child), main > :first-child > :not(div) { visibility: hidden !important; }
-	main > :first-child > :not(:has(canvas)) { opacity: 0; }
+	header { visibility: hidden; }
+	footer, main > :not(:has([data-stage])) { display: none !important; }
+	section > :not(:has(canvas)) { opacity: 0; }
 `;
 
 /** The windows, the unit of the picture in them (see global.css), and how many of those it is tall. */
@@ -57,8 +58,15 @@ const photograph = async (
 		bypassCSP: true,
 	});
 	const page = await context.newPage();
-	await page.goto(`${site}/?p=${encode(reorder(DEFAULT_PIPELINE, order))}`);
+	await page.goto(site);
 	await page.addStyleTag({ content: ONLY_PICTURE + style });
+	await page.locator("main canvas").first().waitFor({ state: "attached" });
+	// Sent to the left one by one, the last first, the pieces end up in this order.
+	for (const glass of order.toReversed()) {
+		const piece = page.locator(`[data-stage="${glass}"] button`);
+		await piece.press("ArrowLeft");
+		await piece.press("ArrowLeft");
+	}
 	// The picture is smoothed over a number of frames, and software rendering is slow.
 	await page.locator("main canvas[data-rest]").waitFor({ timeout: 120_000 });
 	await page.waitForTimeout(1500);
@@ -94,7 +102,7 @@ if (only === undefined || only === "share") {
 	const { picture } = await photograph(
 		ORDERS[0],
 		{ width: 1200, height: 630, scale: 1 },
-		":root { --unit: 187px !important; } header { height: 5.5rem !important; }",
+		":root { --unit: 187px !important; } main > section { margin-block: 1rem 0 !important; }",
 	);
 	await sharp(picture).jpeg({ quality: 88, mozjpeg: true }).toFile("public/share.jpg");
 	console.log("share");

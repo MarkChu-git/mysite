@@ -9,7 +9,7 @@ const phrases = { default: "normal", ":lang(zh)": "keep-all" } as const;
 export const type = stylex.create({
 	statement: {
 		fontSize: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 11vw)",
-		fontWeight: 560,
+		fontWeight: 660,
 		// Chinese characters fill their square, and need more air than Latin letters.
 		lineHeight: { default: 1.06, ":lang(zh)": 1.22 },
 		letterSpacing: { default: "-0.03em", ":lang(zh)": "0" },
@@ -18,7 +18,7 @@ export const type = stylex.create({
 	},
 	lead: {
 		fontSize: "min(clamp(1.125rem, 1rem + 0.5vw, 1.375rem), 7.5vw)",
-		fontWeight: 480,
+		fontWeight: 560,
 		lineHeight: 1.36,
 		letterSpacing: { default: "-0.012em", ":lang(zh)": "0" },
 		wordBreak: phrases,

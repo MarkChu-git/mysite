@@ -1,12 +1,16 @@
 # Mark Chu's homepage
 
-A name made of light, and three pieces of glass in front of it. Each glass is a command: `grep`, `sort`, `head`. Drag one past another and the list of projects changes, because the order of a pipeline decides its result.
+It opens with one paragraph. The words in it can be played with: one opens a card with the projects, each as a drawing, one reads out a year, one changes the light of the whole page.
 
-![The first screen](public/share.jpg)
+Then comes the name, made of light, behind three pieces of glass that can be moved.
 
-Below that: a year of contributions, one grain of light each. The latest posts from the blog. A spectrum to which every visitor can add one wavelength.
+![The name behind the glass](public/share.jpg)
+
+Below that: a year with one grain of light for each thing made, the latest posts from the blog as sheets of paper if there are any, a spectrum to which every visitor can add one colour, and a head made of dots.
 
 Without WebGPU, without motion or without JavaScript the page is still complete. It speaks English and Chinese.
+
+The student card is a drawing, not a document: `bun run card` makes it.
 
 ## Run it
 
@@ -22,7 +26,7 @@ bun dev
 
 | Part                          | With                                                                                           |
 | ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| Pages, rendered on the server | TanStack Start and Router, React 19, StyleX, Motion, Paraglide                                 |
+| Pages, rendered on the server | TanStack Start and Router, React 19, StyleX, Motion, React Bits, Paraglide                     |
 | Glass and grains              | WebGPU through [vgpu](https://github.com/vercel-labs/vgpu), shaders in WGSL                    |
 | API                           | Effect 4: one contract gives the server, the browser client and [`openapi.json`](openapi.json) |
 | Data                          | Cloudflare D1                                                                                  |
@@ -33,13 +37,14 @@ src/domain/    what the page is about, as pure functions
 src/content/   the projects and links
 src/scene/     the two WebGPU scenes and when they run
 src/ui/        what people see and touch
+src/bits/      components from React Bits, unchanged
 src/server/    the API
 src/client/    the browser's side of the API
 formal/        models of the protocols, for TLA+
 openspec/      what the site must do, why it is built this way, and what is done
 ```
 
-To add a project, edit [`src/content/projects.ts`](src/content/projects.ts). To change words, edit `messages/en.json` and `messages/zh.json`.
+To add a project, edit [`src/content/projects.ts`](src/content/projects.ts), and draw it in [`src/ui/figures.tsx`](src/ui/figures.tsx). To change words, edit `messages/en.json` and `messages/zh.json`, then run `bun run font:zh`: the Chinese font holds only the characters that the page says. To change the head at the end, replace `public/portrait.jpg`.
 
 ## How it is checked
 
@@ -88,4 +93,4 @@ If the site's address is not `https://markchu.work`, change `SITE_URL` in [`src/
 
 ## Thanks
 
-The glass began as vgpu's `glass-sculpture` example (MIT). Fonts: Mona Sans and Geist Mono (OFL).
+The glass began as vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).

@@ -20,3 +20,35 @@ export const quietControl = stylex.create({
 		transitionTimingFunction: ease.out,
 	},
 });
+
+/** What lies over the page once someone asks for it. */
+export type CardId = "projects" | "student";
+
+/** For a browser that does not know commands yet. */
+const byHand = (id: CardId, act: (card: HTMLDialogElement) => void) => () => {
+	const card = document.querySelector(`#${id}`);
+	if (!("commandForElement" in HTMLButtonElement.prototype) && card instanceof HTMLDialogElement) {
+		act(card);
+	}
+};
+
+/**
+ * What a button needs to open a card. The browser does it, even without scripts. React passes the
+ * command on, but does not know its type yet.
+ */
+export const opens = (id: CardId): object => ({
+	"aria-haspopup": "dialog",
+	command: "show-modal",
+	commandfor: id,
+	onClick: byHand(id, (card) => {
+		card.showModal();
+	}),
+});
+
+export const closes = (id: CardId): object => ({
+	command: "close",
+	commandfor: id,
+	onClick: byHand(id, (card) => {
+		card.close();
+	}),
+});

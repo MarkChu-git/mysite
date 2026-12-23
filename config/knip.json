@@ -17,10 +17,10 @@
 		"formal/**/*.ts",
 		"config/**/*.ts"
 	],
+	"ignoreIssues": { "src/bits/**": ["types"] },
 	"ignoreDependencies": [
 		"k6",
 		"tla",
-		"@fontsource-variable/geist-mono",
 		"@vgpu/wgsl-std",
 		"@inlang/plugin-message-format",
 		"@stylexjs/babel-plugin"

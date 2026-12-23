@@ -80,3 +80,16 @@ export const layout = (days: readonly number[]): readonly Grain[] =>
 			offset: index % 2 === 1 ? (index + 1) / 2 : 0 - index / 2,
 		})),
 	);
+
+export interface Week {
+	/** Its first day. */
+	readonly date: string;
+	readonly count: number;
+}
+
+/** The days in groups of seven, from the first one on. */
+export const weeks = ({ from, days }: Contributions): readonly Week[] =>
+	Array.from({ length: Math.ceil(days.length / 7) }, (_, index) => ({
+		date: dateAt(from, index * 7),
+		count: days.slice(index * 7, index * 7 + 7).reduce((sum, count) => sum + count, 0),
+	}));

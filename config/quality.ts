@@ -30,6 +30,8 @@ export const lint: NonNullable<UserConfig["lint"]> = {
 		"src/paraglide/**",
 		"src/routeTree.gen.ts",
 		"project.inlang/**",
+		// Not ours, and kept as it came.
+		"src/bits/**",
 	],
 	rules: {
 		"sort-keys": "off",
@@ -252,5 +254,7 @@ export const fmt: NonNullable<UserConfig["fmt"]> = {
 		".claude/**",
 		"tests/e2e/__snapshots__/**",
 		"openapi.json",
+		"src/fonts/**",
+		"src/bits/**",
 	],
 };

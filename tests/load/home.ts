@@ -18,7 +18,7 @@ export const options: Options = {
 };
 
 export default function visit(): void {
-	const page = http.get(`${SITE}/?p=grep.ai-sort.name-head.3`, { tags: { kind: "page" } });
+	const page = http.get(`${SITE}/`, { tags: { kind: "page" } });
 	check(page, {
 		"the page answers": ({ status }) => status === 200,
 		"with its content": ({ body }) => typeof body === "string" && body.includes("Mark Chu"),

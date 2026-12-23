@@ -2,24 +2,8 @@ import { type Gen, gen, property } from "@anomaly/tear/pbt";
 import { propTest } from "@anomaly/tear/pbt/vitest";
 import { expect } from "vite-plus/test";
 
-import { layout, summarise } from "#/domain/contributions.ts";
-import {
-	COMMANDS,
-	DEFAULT_PIPELINE,
-	HEAD_MAX,
-	HEAD_MIN,
-	SORT_KEYS,
-	TOPICS,
-	decode,
-	encode,
-	grep,
-	head,
-	move,
-	run,
-	sort,
-	stages,
-	type Pipeline,
-} from "#/domain/pipeline.ts";
+import { layout, summarise, weeks } from "#/domain/contributions.ts";
+import { GLASSES, move, nudge, type Order } from "#/domain/glass.ts";
 import { NM_MAX, NM_MIN, binOf, toBins, toRgb, clampWavelength } from "#/domain/spectrum.ts";
 import {
 	canSend,
@@ -29,138 +13,46 @@ import {
 	type SubmissionEvent,
 } from "#/domain/submission.ts";
 
-const orders = COMMANDS.flatMap((a) =>
-	COMMANDS.flatMap((b) =>
-		COMMANDS.filter((c) => new Set([a, b, c]).size === 3).map((c) => [a, b, c] as const),
-	),
-);
-const pipelines: Gen<Pipeline> = gen.record({
-	order: gen.constantFrom(...orders),
-	grep: gen.constantFrom(...TOPICS),
-	sort: gen.constantFrom(...SORT_KEYS),
-	head: gen.int({ min: HEAD_MIN, max: HEAD_MAX }),
-});
-// Few names and few days, so that ties are common.
-const items = gen.array(
-	gen.record({
-		id: gen.constantFrom("a", "b", "c", "d", "e"),
-		updated: gen.constantFrom("2026-01-01", "2026-01-02", "2026-02-01"),
-		topics: gen.uniqueArray(gen.constantFrom("ai", "web", "infra", "study"), { maxLength: 3 }),
-	}),
-	{ maxLength: 12 },
-);
+const orders: Gen<Order> = gen
+	.uniqueArray(gen.constantFrom(...GLASSES), { minLength: 3, maxLength: 3 })
+	.map((order) => order);
 const nms = gen.int({ min: NM_MIN, max: NM_MAX });
 
 propTest(
-	"PIPE-05 every pipeline survives being written into an address and read back",
-	property(pipelines, (pipeline) => {
-		const text = encode(pipeline);
-		expect(decode(text)).toStrictEqual(pipeline);
-		expect(new URLSearchParams({ p: text }).toString()).toBe(`p=${text}`);
-	}),
-);
-
-propTest(
-	"PIPE-06 any text gives a pipeline that can be written back as it was, or the default",
+	"STAGE-12 moving a glass there and back changes nothing, and leaves the others as they were",
 	property(
-		gen.oneOf(
-			gen.string({ maxLength: 40 }),
-			gen
-				.array(gen.constantFrom("grep", "sort", "head", ".", "-", "ai", "name", "4", "9", "all"), {
-					maxLength: 12,
-				})
-				.map((parts) => parts.join("")),
-		),
-		(text) => {
-			const pipeline = decode(text);
-			if (pipeline !== DEFAULT_PIPELINE) {
-				expect(encode(pipeline)).toBe(text);
-			}
-		},
-	),
-);
-
-propTest(
-	"PIPE-01 grep keeps exactly the matching items",
-	property(items, gen.constantFrom(...TOPICS), (input, topic) => {
-		const kept = grep(input, topic);
-		const wanted = (item: (typeof input)[number]) =>
-			topic === "all" || (item.topics as readonly string[]).includes(topic);
-		expect(kept.every(wanted)).toBe(true);
-		expect(kept).toHaveLength(input.filter(wanted).length);
-		expect(grep(kept, topic)).toStrictEqual(kept);
-	}),
-);
-
-propTest(
-	"PIPE-02 sort only rearranges, and leaves neighbours in order",
-	property(items, gen.constantFrom(...SORT_KEYS), (input, key) => {
-		const sorted = sort(input, key);
-		const count = (list: typeof input | typeof sorted) =>
-			list.map((item) => JSON.stringify(item)).toSorted();
-		expect(count(sorted)).toStrictEqual(count(input));
-		for (const [index, item] of sorted.entries()) {
-			const after = sorted[index + 1];
-			if (after) {
-				const isInOrder =
-					key === "name"
-						? item.id <= after.id
-						: item.updated > after.updated ||
-							(item.updated === after.updated && item.id <= after.id);
-				expect(isInOrder).toBe(true);
-			}
-		}
-		expect(sort(sorted, key)).toStrictEqual(sorted);
-	}),
-);
-
-propTest(
-	"PIPE-03 PIPE-04 the result never grows, and each step reads the one before",
-	property(items, pipelines, (input, pipeline) => {
-		const steps = stages(input, pipeline);
-		expect(steps[2]).toStrictEqual(run(input, pipeline));
-		let before: readonly (typeof input)[number][] = input;
-		for (const [index, command] of pipeline.order.entries()) {
-			const now = steps[index] ?? [];
-			expect(now.length).toBeLessThanOrEqual(before.length);
-			if (command === "head") {
-				expect(now).toStrictEqual(head(before, pipeline.head));
-				expect(now).toHaveLength(Math.min(before.length, pipeline.head));
-			}
-			before = now;
-		}
-	}),
-);
-
-propTest(
-	"PIPE-04 grep and sort can swap, because only head cares about what came before",
-	property(items, pipelines, (input, pipeline) => {
-		const first = run(input, { ...pipeline, order: ["grep", "sort", "head"] });
-		expect(run(input, { ...pipeline, order: ["sort", "grep", "head"] })).toStrictEqual(first);
-		// Taking first can only lose results.
-		expect(run(input, { ...pipeline, order: ["head", "grep", "sort"] }).length).toBeLessThanOrEqual(
-			first.length,
-		);
-	}),
-);
-
-propTest(
-	"moving a command there and back changes nothing, and every order can be reached",
-	property(
-		pipelines,
-		gen.constantFrom(...COMMANDS),
+		orders,
+		gen.constantFrom(...GLASSES),
 		gen.int({ min: -3, max: 3 }),
-		(start, command, by) => {
-			const moved = move(start, command, by);
-			expect([...moved.order].toSorted()).toStrictEqual([...COMMANDS].toSorted());
+		(start, glass, by) => {
+			const moved = move(start, glass, by);
+			expect([...moved].toSorted()).toStrictEqual([...GLASSES].toSorted());
 			if (moved !== start) {
-				expect(moved.order.indexOf(command)).toBe(start.order.indexOf(command) + by);
-				expect(move(moved, command, -by)).toStrictEqual(start);
-				const others = (order: Pipeline["order"]) => order.filter((name) => name !== command);
-				expect(others(moved.order)).toStrictEqual(others(start.order));
+				expect(moved.indexOf(glass)).toBe(start.indexOf(glass) + by);
+				expect(move(moved, glass, -by)).toStrictEqual(start);
+				const others = (order: Order) => order.filter((name) => name !== glass);
+				expect(others(moved)).toStrictEqual(others(start));
 			}
 		},
 	),
+);
+
+propTest(
+	"STAGE-11 a touch always trades places with a neighbour",
+	property(orders, gen.constantFrom(...GLASSES), (start, glass) => {
+		const moved = nudge(start, glass);
+		expect(Math.abs(moved.indexOf(glass) - start.indexOf(glass))).toBe(1);
+		expect(start.filter((name, place) => moved[place] === name)).toHaveLength(1);
+	}),
+);
+
+propTest(
+	"SUM-05 the weeks hold every day of the year once",
+	property(gen.array(gen.int({ min: 0, max: 30 }), { maxLength: 60 }), (days) => {
+		const all = weeks({ from: "2026-01-01", total: 0, days });
+		expect(all).toHaveLength(Math.ceil(days.length / 7));
+		expect(all.reduce((sum, { count }) => sum + count, 0)).toBe(days.reduce((a, b) => a + b, 0));
+	}),
 );
 
 propTest(

@@ -7,8 +7,8 @@ const placeholders = (text: unknown) =>
 	JSON.stringify(text)
 		.match(/\{\w+\}/gu)
 		?.toSorted() ?? [];
-/** A name, a word both languages use, and the way back to the other language. */
-const SHARED = new Set(["$schema", "page_title", "topic_ai", "other_language"]);
+/** A name, and the way back to the other language. */
+const SHARED = new Set(["$schema", "page_title", "other_language"]);
 
 describe("SHELL-02 the two languages", () => {
 	it("say the same things", () => {
@@ -43,5 +43,21 @@ describe("SHELL-02 the two languages", () => {
 				expect(JSON.stringify(text), key).toMatch(/\p{Script=Han}/u);
 			}
 		}
+	});
+});
+
+/** Words for those who build such things. A visitor should not need them. */
+const JARGON =
+	/\b(?:api|cli|mcp|webdav|webgpu|repo\w*|commit\w*|contributions?|pipeline|grep|sort|head|nm|wavelengths?|tools?|assistants?|github)\b|命令|管道|波长|协议|仓库|提交|贡献|接口|纳米|助手|工具/iu;
+
+describe("SUM-02 the words of the page", () => {
+	it.each([
+		["en", en],
+		["zh", zh],
+	] as const)("are plain in %s", (_, messages) => {
+		const jargon = Object.entries(messages)
+			.filter(([key, text]) => key !== "$schema" && JARGON.test(JSON.stringify(text)))
+			.map(([key]) => key);
+		expect(jargon).toStrictEqual([]);
 	});
 });

@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const TLA = path.join(ROOT, "node_modules/.bin/tla");
-const MODELS = ["canvas.tla.ts", "submission.tla.ts", "pipeline.tla.ts", "Visits.tla"] as const;
+const MODELS = ["canvas.tla.ts", "submission.tla.ts", "glass.tla.ts", "Visits.tla"] as const;
 
 interface Fault {
 	readonly model: (typeof MODELS)[number];
@@ -25,7 +25,7 @@ interface Fault {
 
 const LIFECYCLE = "src/scene/lifecycle.ts";
 const SUBMISSION = "src/domain/submission.ts";
-const PIPELINE = "src/domain/pipeline.ts";
+const GLASS = "src/domain/glass.ts";
 const VISITS = "formal/Visits.tla";
 
 const FAULTS: readonly Fault[] = [
@@ -86,32 +86,32 @@ const FAULTS: readonly Fault[] = [
 		breaks: "countsOnce",
 	},
 	{
-		model: "pipeline.tla.ts",
-		file: PIPELINE,
-		from: "export const HEAD_MAX = 8",
-		to: "export const HEAD_MAX = 7",
-		breaks: "survivesTheAddress",
+		model: "glass.tla.ts",
+		file: GLASS,
+		from: "order.toSpliced(from, 1)",
+		to: "order.toSpliced(from, 0)",
+		breaks: "keepsEveryGlass",
 	},
 	{
-		model: "pipeline.tla.ts",
-		file: PIPELINE,
-		from: "items.slice(0, count)",
-		to: "items.slice(0, count + 1)",
-		breaks: "neverGrows",
+		model: "glass.tla.ts",
+		file: GLASS,
+		from: "order.length - 1 ? -1 : 1",
+		to: "order.length - 1 ? 1 : 1",
+		breaks: "movesWhenTouched",
 	},
 	{
-		model: "pipeline.tla.ts",
-		file: PIPELINE,
-		from: "items.filter((item) => item.topics.includes(topic))",
-		to: "items",
-		breaks: "onlyTheTopic",
+		model: "glass.tla.ts",
+		file: GLASS,
+		from: "to >= order.length",
+		to: "to > order.length",
+		breaks: "goesWhereItIsSent",
 	},
 	{
-		model: "pipeline.tla.ts",
-		file: PIPELINE,
-		from: ".toSpliced(from, 1).toSpliced(to, 0, command);\n\treturn isOrder(order) ?",
-		to: ".toSpliced(to, 1, command);\n\treturn order.length > 0 ?",
-		breaks: "usesEveryCommandOnce",
+		model: "glass.tla.ts",
+		file: GLASS,
+		from: "to < 0",
+		to: "to < -3",
+		breaks: "goesWhereItIsSent",
 	},
 	{
 		model: "Visits.tla",

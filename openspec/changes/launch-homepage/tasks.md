@@ -4,11 +4,11 @@
 
 - [x] 1.1 验证 TanStack Start、StyleX、Vite+、Effect 4、vgpu 能一起构建并在 Workers 运行时工作（构建并请求页面与接口）
 - [x] 1.2 严格的 TypeScript、lint 与格式配置（`vp check` 通过）
-- [x] 1.3 双语路由与文案（SHELL-01、SHELL-02、SHELL-03）
+- [x] 1.3 双语路由与文案（SHELL-01、SHELL-02）
 
 ## 2. 领域
 
-- [x] 2.1 管道纯函数与网址编解码（PIPE-01 至 PIPE-06，含性质测试）
+- [x] 2.1 玻璃换位规则（STAGE-11、STAGE-12，含性质测试与模型）
 - [x] 2.2 贡献数据、布局与同步脚本（GRAIN-01 至 GRAIN-03）
 - [x] 2.3 波长、分箱与显示颜色（LIGHT-03）
 
@@ -24,7 +24,11 @@
 
 - [x] 4.1 设计变量、字体与页面骨架
 - [x] 4.2 光学台：着色器、渲染器、降级画面（STAGE-01 至 STAGE-09）
-- [x] 4.3 管道控件与项目列表（PIPE-07 至 PIPE-11）
+- [x] 4.3 一段话与可以玩的词（SUM-01 至 SUM-08）
+- [x] 4.3b 项目卡片（WALL-01 至 WALL-05）
+- [x] 4.3c 挪动玻璃（STAGE-10 至 STAGE-12）
+- [x] 4.3d 导航与点阵头像（SHELL-14、SHELL-15）
+- [x] 4.3e Geist 与思源黑体子集（SHELL-03）
 - [x] 4.4 贡献光粒（GRAIN-04 至 GRAIN-07）
 - [x] 4.5 访客光谱与文章（LIGHT-07、WRITE-01）
 - [x] 4.6 分享信息、404、站点地图（SHELL-11、SHELL-12）

@@ -62,8 +62,8 @@ export default defineConfig({
 		},
 		...(process.env["BROWSERS"] === "all"
 			? [
-					{ name: "firefox", testMatch: /page|pipeline/u, use: { ...devices["Desktop Firefox"] } },
-					{ name: "webkit", testMatch: /page|pipeline/u, use: { ...devices["Desktop Safari"] } },
+					{ name: "firefox", testMatch: /page|summary/u, use: { ...devices["Desktop Firefox"] } },
+					{ name: "webkit", testMatch: /page|summary/u, use: { ...devices["Desktop Safari"] } },
 				]
 			: []),
 	],

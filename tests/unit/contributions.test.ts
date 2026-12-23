@@ -6,6 +6,7 @@ import {
 	monthStarts,
 	summarise,
 	validate,
+	weeks,
 	type Contributions,
 } from "#/domain/contributions.ts";
 import data from "#data/contributions.json";
@@ -86,5 +87,16 @@ describe("validation", () => {
 		["a day that does not exist", { from: "2025-13-41" }, "Not a date"],
 	])("GRAIN-03 rejects %s", (_case, change, message) => {
 		expect(() => validate(year(change))).toThrow(message);
+	});
+});
+
+describe("weeks", () => {
+	it("SUM-05 adds up seven days at a time, and names each by its first", () => {
+		expect(
+			weeks({ from: "2026-02-26", total: 0, days: [1, 0, 0, 0, 0, 0, 2, 4, 1] }),
+		).toStrictEqual([
+			{ date: "2026-02-26", count: 3 },
+			{ date: "2026-03-05", count: 5 },
+		]);
 	});
 });

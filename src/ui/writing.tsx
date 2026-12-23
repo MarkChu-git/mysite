@@ -3,117 +3,129 @@ import * as stylex from "@stylexjs/stylex";
 import { AsyncResult } from "effect/reactivity";
 
 import { postsAtom } from "#/client/api.ts";
-import { LINKS } from "#/content/site.ts";
+import { linesOf } from "#/domain/sheet.ts";
 import { m } from "#/paraglide/messages.js";
 
-import { Arrow } from "./arrow.tsx";
 import { formatDay } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 const COUNT = 3;
-const PLACES = Array.from({ length: COUNT }, (_, index) => index);
 
-const Posts = () => {
+/** The latest posts, once there are any: sheets of paper, with light where the text is. */
+export const Writing = () => {
 	const latest = useAtomValue(postsAtom);
 	const posts = AsyncResult.isSuccess(latest) ? latest.value.posts.slice(0, COUNT) : [];
-	if (posts.length > 0) {
-		return (
-			<ul {...stylex.props(styles.list)}>
-				{posts.map(({ title, href, date }) => (
-					<li key={href}>
-						<a href={href} {...stylex.props(styles.row)}>
-							<span {...stylex.props(type.lead, styles.title)}>
-								{title}
-								<Arrow />
-							</span>
-							<time dateTime={date} {...stylex.props(type.small, type.numbers, type.quiet)}>
-								{formatDay(date)}
-							</time>
-						</a>
-					</li>
-				))}
-			</ul>
-		);
-	}
-	if (!AsyncResult.isInitial(latest)) {
-		return <p {...stylex.props(type.lead, type.quiet, styles.away)}>{m.writing_away()}</p>;
-	}
 	return (
-		<ul aria-busy="true" aria-label={m.writing_loading()} {...stylex.props(styles.list)}>
-			{PLACES.map((place) => (
-				<li key={place} aria-hidden="true" {...stylex.props(styles.row, styles.empty)} />
-			))}
-		</ul>
+		posts.length > 0 && (
+			<section id="writing" {...stylex.props(page.column, styles.section)}>
+				<h2 {...stylex.props(type.hidden)}>{m.writing_title()}</h2>
+				<ul {...stylex.props(styles.sheets)}>
+					{posts.map(({ title, href, date }, index) => (
+						<li key={href} {...stylex.props(styles.place, index % 2 === 1 && styles.other)}>
+							<a href={href} {...stylex.props(styles.sheet)}>
+								<span {...stylex.props(styles.title)}>{title}</span>
+								<time dateTime={date} {...stylex.props(type.hidden)}>
+									{formatDay(date)}
+								</time>
+								<svg
+									viewBox="0 0 100 90"
+									preserveAspectRatio="none"
+									aria-hidden="true"
+									{...stylex.props(styles.text)}
+								>
+									{linesOf(title).map((length, line) => {
+										const d = `M0 ${5 + line * 10}H${length * 100}`;
+										return (
+											<path
+												key={d}
+												d={d}
+												{...stylex.props(styles.line, styles.after(`${line * 45}ms`))}
+											/>
+										);
+									})}
+								</svg>
+							</a>
+						</li>
+					))}
+				</ul>
+			</section>
+		)
 	);
 };
 
-export const Writing = () => (
-	<section id="writing" {...stylex.props(page.column, styles.section)}>
-		<h2 {...stylex.props(type.statement)}>{m.writing_title()}</h2>
-		<div {...stylex.props(styles.posts)}>
-			<Posts />
-			<a href={LINKS.blog} {...stylex.props(styles.all)}>
-				{m.writing_all()}
-			</a>
-		</div>
-	</section>
-);
-
-const NARROW = "@media (max-width: 60rem)";
+const NARROW = "@media (max-width: 40rem)";
+const TOUCH = "@media (hover: none)";
 
 const styles = stylex.create({
-	section: {
-		display: "grid",
-		gridTemplateColumns: { default: "minmax(0, 5fr) minmax(0, 8fr)", [NARROW]: "minmax(0, 1fr)" },
-		gap: "2rem clamp(2rem, 6vw, 6rem)",
-		paddingBlock: "clamp(3rem, 9svh, 5rem)",
-	},
-	posts: {
-		display: "grid",
-		gap: "0.75rem",
-		alignContent: "start",
-		// Beside the title, the first post begins as high as it does.
-		marginBlockStart: { default: "-0.6875rem", [NARROW]: 0 },
-	},
-	// Room for three posts, so that nothing moves when they arrive.
-	list: { minHeight: "16.5rem" },
-	row: {
-		display: "grid",
-		gap: "0.25rem",
-		alignContent: "center",
-		minHeight: "5.5rem",
-		paddingBlock: "0.875rem",
-		borderBottomWidth: 1,
-		borderBottomStyle: "solid",
-		borderBottomColor: {
-			default: color.line,
-			":hover": { default: null, "@media (hover: hover)": color.quiet },
-		},
-		opacity: { default: 1, ":active": 0.7 },
-		transitionProperty: "border-color",
-		transitionDuration: "160ms",
-		transitionTimingFunction: ease.out,
-	},
-	// On the line that the title stands on.
-	away: { marginBlockStart: { default: "2rem", [NARROW]: 0 } },
-	empty: { borderBottomColor: color.faint },
-	title: { color: color.text },
-	all: {
-		display: "inline-flex",
+	section: { paddingBlock: "clamp(4rem, 14svh, 9rem)" },
+	// Three sheets on a table. On a phone they lie on top of each other, with each title in sight.
+	sheets: {
+		// A whole sheet fits under the bar, even in a low window.
+		"--sheet": { default: "min(23rem, 32.5%, 52svh)", [NARROW]: "min(19rem, 72vw, 52svh)" },
+		display: "flex",
+		flexDirection: { default: "row", [NARROW]: "column" },
 		alignItems: "center",
-		justifySelf: "start",
-		minHeight: "2.75rem",
-		textDecorationLine: "underline",
-		textDecorationThickness: 1,
-		textUnderlineOffset: "0.3em",
-		transitionProperty: "text-decoration-color",
-		transitionDuration: "160ms",
-		transitionTimingFunction: ease.out,
-		textDecorationColor: {
-			default: color.quiet,
-			":hover": { default: null, "@media (hover: hover)": color.text },
-			":focus-visible": color.text,
-		},
+		justifyContent: "center",
 	},
+	place: {
+		width: "var(--sheet)",
+		marginInlineStart: { default: "0.75%", ":first-child": 0, [NARROW]: 0 },
+		marginBlockStart: {
+			default: 0,
+			[NARROW]: { default: "calc(var(--sheet) * -0.74)", ":first-child": 0 },
+		},
+		transform: "rotate(-2.4deg)",
+		zIndex: { default: null, ":is(:hover, :focus-within)": 1 },
+	},
+	other: { transform: "translateY(1.25rem) rotate(1.8deg)" },
+	sheet: {
+		"--lit": { default: 0, ":is(:hover, :focus-visible)": 1, [TOUCH]: 1 },
+		display: "flex",
+		flexDirection: "column",
+		// Under another sheet, only the first lines can be seen, so they follow the title at once.
+		justifyContent: { default: "space-between", [NARROW]: "flex-start" },
+		gap: "1.5rem",
+		aspectRatio: "3 / 4",
+		padding: "clamp(1.125rem, 2.2vw, 1.875rem)",
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: "rgb(255 255 255 / 0.1)",
+		borderRadius: 14,
+		backgroundImage: "linear-gradient(160deg, #1a1a19, #101010)",
+		boxShadow: "0 30px 60px -30px rgb(0 0 0 / 0.9)",
+		transform: {
+			default: "none",
+			":active": "scale(0.985)",
+			":is(:hover, :focus-visible)": "translateY(-1rem)",
+		},
+		transitionProperty: "transform",
+		transitionDuration: "420ms",
+		transitionTimingFunction: ease.out,
+	},
+	title: {
+		fontSize: "clamp(1rem, 0.85rem + 0.6vw, 1.375rem)",
+		fontWeight: { default: 600, ":lang(zh)": 580 },
+		lineHeight: 1.25,
+		letterSpacing: { default: "-0.012em", ":lang(zh)": 0 },
+		textWrap: "balance",
+		overflow: "hidden",
+		display: "-webkit-box",
+		WebkitBoxOrient: "vertical",
+		WebkitLineClamp: 3,
+	},
+	text: { width: "100%", height: "58%", overflow: "visible" },
+	// The light reads the page from the top when someone looks at it.
+	line: {
+		fill: "none",
+		stroke: `color-mix(in srgb, var(--light) calc(var(--lit) * 100%), ${color.quiet})`,
+		strokeWidth: 1.5,
+		vectorEffect: "non-scaling-stroke",
+		strokeLinecap: "round",
+		opacity: "calc(0.45 + var(--lit) * 0.55)",
+		transitionProperty: "stroke, opacity",
+		transitionDuration: "320ms",
+		transitionTimingFunction: ease.out,
+	},
+	after: (transitionDelay: string) => ({ transitionDelay }),
 });
