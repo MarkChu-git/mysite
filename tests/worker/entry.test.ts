@@ -31,14 +31,16 @@ describe("every response", () => {
 		},
 	);
 
-	it("SHELL-09 allows only scripts with this response's own nonce", async () => {
+	it("SHELL-09 allows only scripts and styles with this response's own nonce", async () => {
 		const policies = await Promise.all(
 			["/", "/"].map(async (path) => {
 				const response = await get(path);
 				const nonce = /'nonce-([^']+)'/u.exec(
 					response.headers.get("content-security-policy") ?? "",
 				)?.[1];
-				await expect(response.text()).resolves.toContain(`nonce="${nonce}"`);
+				const html = await response.text();
+				expect(html).toContain(`nonce="${nonce}"`);
+				expect(html).not.toMatch(/<(?:script|style)(?![^>]*\bnonce=)/u);
 				return nonce;
 			}),
 		);

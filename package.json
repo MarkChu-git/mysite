@@ -30,7 +30,7 @@
 		"test:model": "bun scripts/model-test.ts",
 		"test:mutation": "stryker run config/stryker.config.json",
 		"formal": "bun scripts/formal.ts",
-		"lighthouse": "lhci autorun --config=config/lighthouserc.json",
+		"lighthouse": "lhci autorun --config=config/lighthouserc.json && lhci autorun --config=config/lighthouserc.desktop.json",
 		"font:zh": "bun scripts/subset-chinese.ts",
 		"card": "bun scripts/render-card.ts",
 		"cats": "bun scripts/render-cats.ts",

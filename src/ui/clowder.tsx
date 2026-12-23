@@ -110,8 +110,14 @@ export const Clowder = ({ children }: { readonly children: ReactNode }) => {
 					{m.cats_keys()}
 				</p>
 				<picture>
-					<source media={NARROW} srcSet="/cats/narrow.png" />
-					<img alt="" src="/cats/wide.png" {...stylex.props(styles.still, isLive && styles.away)} />
+					<source media={NARROW} srcSet="/cats/narrow.png" width={240} height={80} />
+					<img
+						alt=""
+						src="/cats/wide.png"
+						width={288}
+						height={80}
+						{...stylex.props(styles.still, isLive && styles.away)}
+					/>
 				</picture>
 				<div ref={host} {...stylex.props(styles.host)} />
 			</section>

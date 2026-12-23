@@ -1,13 +1,14 @@
 /** The headers every response carries, and the policy that decides what a page may run. */
 
-/** The development server puts styles into the page with scripts. Built pages link to files. */
-const STYLES = import.meta.env.DEV ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'";
+/** The development server adds styles with scripts. Built pages bring them, and link to later ones. */
+const stylesFor = (nonce: string) =>
+	import.meta.env.DEV ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`;
 
 const POLICY = (nonce: string): string =>
 	[
 		"default-src 'none'",
 		`script-src 'nonce-${nonce}' 'strict-dynamic'`,
-		STYLES,
+		stylesFor(nonce),
 		// React writes `style` attributes for values that only exist at run time.
 		"style-src-attr 'unsafe-inline'",
 		"font-src 'self'",

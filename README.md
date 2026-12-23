@@ -49,7 +49,7 @@ formal/        models of the protocols, for TLA+
 openspec/      what the site must do, why it is built this way, and what is done
 ```
 
-To add a project, edit [`src/content/projects.ts`](src/content/projects.ts), and draw it in [`src/ui/figures.tsx`](src/ui/figures.tsx). To change words, edit `messages/en.json` and `messages/zh.json`, then run `bun run font:zh`: the Chinese font holds only the characters that the page says. To change the head at the end, replace `public/portrait.jpg`.
+To add a project, edit [`src/content/projects.ts`](src/content/projects.ts), and draw it in [`src/ui/figures.tsx`](src/ui/figures.tsx). To change words, edit `messages/en.json` and `messages/zh.json`, then run `bun run font:zh`: the Chinese font holds only the characters that the page says. To change the head at the end, replace `public/portrait.webp`.
 
 ## How it is checked
 

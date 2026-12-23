@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import DitherVeil from "#/bits/DitherVeil.tsx";
 
-const PICTURE = "/portrait.jpg";
+const PICTURE = "/portrait.webp";
 
 /** A picture made of dots, which a pointer burns through. Without WebGL it is just the picture. */
 export const Portrait = () => {

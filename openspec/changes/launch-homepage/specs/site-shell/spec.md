@@ -69,7 +69,7 @@
 #### Scenario: SHELL-07 首包预算
 
 - **WHEN** 构建产物
-- **THEN** 首页首包 JS 不超过 220 KB（gzip），图形代码不在首包
+- **THEN** 首页首包 JS 不超过 220 KB（gzip），图形代码不在首包；手机和桌面的 Lighthouse 每一类都是 100
 
 #### Scenario: SHELL-08 布局稳定
 
