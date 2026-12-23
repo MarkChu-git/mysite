@@ -9,8 +9,8 @@ import { Writing } from "./writing.tsx";
 
 /**
  * Everything under the first screen. The HTML is there from the start, and each part loads its code
- * one screen before it is reached. The posts do not wait for that: they take up room once they are
- * there, which must not push away what someone is looking at.
+ * one screen before it is reached. The posts do not wait for that: they only take up room while
+ * their place is still ahead, so the sooner they are there, the better.
  */
 export const Below = ({ history }: { readonly history: Contributions }) => (
 	<>

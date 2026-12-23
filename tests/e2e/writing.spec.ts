@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, open, test, visitAll } from "./setup.ts";
+import { expect, goTo, open, test, visitAll } from "./setup.ts";
 
 test("WRITE-01 the latest posts lead to the blog", async ({ page }) => {
 	await open(page);
@@ -11,6 +11,32 @@ test("WRITE-01 the latest posts lead to the blog", async ({ page }) => {
 	await expect(links.first()).toContainText("December 20, 2026");
 	const drawings = await links.locator("svg").evaluateAll((all) => all.map((svg) => svg.innerHTML));
 	expect(new Set(drawings).size).toBe(3);
+});
+
+test("SHELL-08 posts that come late do not push away what is being read", async ({ page, api }) => {
+	const answer = Promise.withResolvers<true>();
+	await page.route("**/api/writing", async (route) => {
+		await answer.promise;
+		await route.fulfill({ json: api.writing });
+	});
+	await open(page);
+	const asked = page.waitForRequest("**/api/writing");
+	await goTo(page, "light");
+	await asked;
+	const place = () =>
+		page.locator("#light").evaluate((element) => element.getBoundingClientRect().top);
+	const before = await place();
+	const answered = page.waitForResponse("**/api/writing");
+	answer.resolve(true);
+	await answered;
+	await page.waitForTimeout(500);
+	expect(await place()).toBe(before);
+	await expect(page.locator("#writing")).toHaveCount(0);
+	// They are there for whoever goes back up.
+	await page.evaluate(() => {
+		scrollTo({ top: 0, behavior: "instant" });
+	});
+	await expect(page.locator("#writing")).toBeAttached();
 });
 
 /** The blog can always be reached, with or without its posts. */

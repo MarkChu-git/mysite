@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import * as stylex from "@stylexjs/stylex";
 import { AsyncResult } from "effect/reactivity";
+import { useEffect, useRef, useState } from "react";
 
 import { postsAtom } from "#/client/api.ts";
 import { linesOf } from "#/domain/sheet.ts";
@@ -12,45 +13,74 @@ import { page, type } from "./type.ts";
 
 const COUNT = 3;
 
+/**
+ * Whether the posts may take up room. They come when the blog answers, and by then someone may be
+ * reading what is under them. So they wait until their place is below the window.
+ */
+const useRoom = (hasPosts: boolean) => {
+	const place = useRef<HTMLDivElement>(null);
+	const [hasRoom, setHasRoom] = useState(false);
+	useEffect(() => {
+		const { current } = place;
+		if (current === null || !hasPosts || hasRoom) {
+			return;
+		}
+		// Everything from the bottom of the window up, so that only what is below it is outside.
+		const observer = new IntersectionObserver(
+			(entries) => {
+				setHasRoom(entries.at(-1)?.isIntersecting === false);
+			},
+			{ rootMargin: "1000000px 0px 0px 0px" },
+		);
+		observer.observe(current);
+		return () => {
+			observer.disconnect();
+		};
+	}, [hasPosts, hasRoom]);
+	return { place, hasRoom };
+};
+
 /** The latest posts, once there are any: sheets of paper, with light where the text is. */
 export const Writing = () => {
 	const latest = useAtomValue(postsAtom);
 	const posts = AsyncResult.isSuccess(latest) ? latest.value.posts.slice(0, COUNT) : [];
+	const { place, hasRoom } = useRoom(posts.length > 0);
+	if (!hasRoom) {
+		return <div ref={place} />;
+	}
 	return (
-		posts.length > 0 && (
-			<section id="writing" {...stylex.props(page.column, styles.section)}>
-				<h2 {...stylex.props(type.hidden)}>{m.writing_title()}</h2>
-				<ul {...stylex.props(styles.sheets)}>
-					{posts.map(({ title, href, date }, index) => (
-						<li key={href} {...stylex.props(styles.place, index % 2 === 1 && styles.other)}>
-							<a href={href} {...stylex.props(styles.sheet)}>
-								<span {...stylex.props(styles.title)}>{title}</span>
-								<time dateTime={date} {...stylex.props(type.hidden)}>
-									{formatDay(date)}
-								</time>
-								<svg
-									viewBox="0 0 100 90"
-									preserveAspectRatio="none"
-									aria-hidden="true"
-									{...stylex.props(styles.text)}
-								>
-									{linesOf(title).map((length, line) => {
-										const d = `M0 ${5 + line * 10}H${length * 100}`;
-										return (
-											<path
-												key={d}
-												d={d}
-												{...stylex.props(styles.line, styles.after(`${line * 45}ms`))}
-											/>
-										);
-									})}
-								</svg>
-							</a>
-						</li>
-					))}
-				</ul>
-			</section>
-		)
+		<section id="writing" {...stylex.props(page.column, styles.section)}>
+			<h2 {...stylex.props(type.hidden)}>{m.writing_title()}</h2>
+			<ul {...stylex.props(styles.sheets)}>
+				{posts.map(({ title, href, date }, index) => (
+					<li key={href} {...stylex.props(styles.place, index % 2 === 1 && styles.other)}>
+						<a href={href} {...stylex.props(styles.sheet)}>
+							<span {...stylex.props(styles.title)}>{title}</span>
+							<time dateTime={date} {...stylex.props(type.hidden)}>
+								{formatDay(date)}
+							</time>
+							<svg
+								viewBox="0 0 100 90"
+								preserveAspectRatio="none"
+								aria-hidden="true"
+								{...stylex.props(styles.text)}
+							>
+								{linesOf(title).map((length, line) => {
+									const d = `M0 ${5 + line * 10}H${length * 100}`;
+									return (
+										<path
+											key={d}
+											d={d}
+											{...stylex.props(styles.line, styles.after(`${line * 45}ms`))}
+										/>
+									);
+								})}
+							</svg>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
 	);
 };
 
