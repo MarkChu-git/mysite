@@ -5,10 +5,11 @@
  * and the film that a shared link shows.
  */
 
+/** From the back of the room to its front. */
 export const COATS = ["ginger", "siamese", "calico", "tuxedo", "ragdoll"] as const;
 export type Coat = (typeof COATS)[number];
 
-/** What a pixel is made of. `src/scene/room.ts` gives each a colour. */
+/** What a pixel is made of. `src/scene/cats/room.ts` gives each a colour. */
 export type Ink =
 	| "white"
 	| "orange"

@@ -75,6 +75,7 @@ describe("the drawing of a cat", () => {
 
 	it.each(COATS)("%s has the same face in the text as in the room", (coat) => {
 		const face = drawHead(coat);
+		expect(face.length).toBeGreaterThan(100);
 		expect(face).toHaveLength(new Set(face.map(({ x, y }) => `${x},${y}`)).size);
 		const inRoom = new Map(
 			drawCat({ ...CALM, coat, pose: "sit" }).map(({ x, y, ink }) => [`${x + 7},${y + 22}`, ink]),
@@ -120,5 +121,9 @@ describe("the drawing of a cat", () => {
 	it("has colours that can be told apart", () => {
 		const all = Object.values(INK_COLOURS).map((colour) => colour.join(","));
 		expect(new Set(all).size).toBe(all.length);
+		for (const colour of Object.values(INK_COLOURS)) {
+			expect(colour).toHaveLength(3);
+			expect(colour.every((part) => part >= 0 && part <= 255)).toBe(true);
+		}
 	});
 });

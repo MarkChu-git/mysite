@@ -131,8 +131,9 @@ export interface Box {
 	readonly x: number;
 	readonly y: number;
 	readonly rise: number;
-	/** Who has moved in. */
+	/** Whose it is, and whether that one has got there. */
 	readonly cat?: Coat | undefined;
+	readonly isTaken: boolean;
 }
 
 export interface Room {
@@ -233,7 +234,7 @@ export const furnish = (width: number, start: keyof typeof START): Room => {
 			strokes: 0,
 			sulks: 0,
 		})),
-		box: { x: Math.max(16, x - wide * box), y: 0, rise: 0 },
+		box: { x: Math.max(16, x - wide * box), y: 0, rise: 0, isTaken: false },
 	};
 };
 
@@ -287,7 +288,7 @@ const grab = (room: Room, thing: Thing): Room => ({
 	...room,
 	hand: { x: 0, height: 0, speed: 0, still: 0, ...room.hand, holds: thing },
 	// Whoever sits in the box and is picked up has left it.
-	box: room.box.cat === thing ? { ...room.box, cat: undefined } : room.box,
+	box: room.box.cat === thing ? { ...room.box, cat: undefined, isTaken: false } : room.box,
 });
 
 const drop = (room: Room): Room => ({
@@ -344,8 +345,12 @@ const flight = (y: number, rise: number) => {
 };
 
 /** Whether a cat sits in the box, so that only its upper half is to be seen. */
-export const isBoxed = ({ coat, mood }: Cat, { box }: Room): boolean =>
-	box.cat === coat && mood === "rest";
+export const isBoxed = ({ coat }: Cat, { box }: Room): boolean => box.isTaken && box.cat === coat;
+
+/** Its owner has to walk to the box. From then on it goes where the box goes. */
+const isTaken = (box: Box, cats: readonly Cat[]): boolean =>
+	box.isTaken ||
+	cats.some(({ coat, mood, x }) => coat === box.cat && mood === "rest" && Math.abs(x - box.x) < 1);
 
 /** Where something moves that a cat would like to catch: the ball, or a hand that is quick and low. */
 const preyIn = ({ ball, hand }: Room): number | undefined =>
@@ -404,10 +409,9 @@ const MOVES: Readonly<
 			stride: (stride + step / 13) % 1,
 		};
 	},
-	rest: ({ coat, x, since, sulks, looksRight }, { box }) => ({
-		// With the box it goes where the box goes.
-		x: box.cat === coat ? box.x : x,
-		looksRight: since === 0 && sulks === 0 ? HABITS[coat].place < 0 : looksRight,
+	rest: (cat, room) => ({
+		x: isBoxed(cat, room) ? room.box.x : cat.x,
+		looksRight: cat.since === 0 && cat.sulks === 0 ? HABITS[cat.coat].place < 0 : cat.looksRight,
 	}),
 	notice: () => ({}),
 };
@@ -434,7 +438,7 @@ const live = (cat: Cat, room: Room): Cat => {
 	return { ...now, ...MOVES[mood](now, room, aim, prey) };
 };
 
-const roll = (ball: Ball, cats: readonly Cat[], { width, time }: Room): Ball | undefined => {
+const roll = (ball: Ball, cats: readonly Cat[], { width }: Room): Ball | undefined => {
 	const left = ball.left - TICK;
 	if (left <= 0) {
 		return undefined;
@@ -444,9 +448,9 @@ const roll = (ball: Ball, cats: readonly Cat[], { width, time }: Room): Ball | u
 			mood === "rest" && since === 0 && y === 0 && Math.abs(x - ball.x) < 16 && ball.y < 6,
 	);
 	if (catcher) {
-		// It gets a slap, away from the wall that is near.
-		const way = ball.x < 40 ? 1 : ball.x > width - 40 ? -1 : Math.sin(time * 9) < 0 ? -1 : 1;
-		return { ...ball, left, y: 1, rise: 70, drift: way * 55 };
+		// It gets a slap away from the cat, or away from the wall that is near.
+		const isLeft = ball.x > width - 40 || (ball.x >= 40 && ball.x < catcher.x);
+		return { ...ball, left, y: 1, rise: 70, drift: isLeft ? -55 : 55 };
 	}
 	const { y, rise } = flight(ball.y, ball.rise);
 	const isDown = ball.y > 0 && y === 0;
@@ -487,7 +491,8 @@ export const tick = (room: Room): Room => {
 			: { ...room.box, ...flight(room.box.y, room.box.rise) },
 	};
 	const cats = moved.cats.map((cat) => live(cat, moved));
-	return { ...moved, cats, ball: ball && roll(ball, cats, moved) };
+	const box = { ...moved.box, isTaken: isTaken(moved.box, cats) };
+	return { ...moved, cats, box, ball: ball && roll(ball, cats, moved) };
 };
 
 /** Where something lies on the picture: from its left end, and up from the middle of the floor. */
@@ -608,15 +613,12 @@ export const thingAt = (room: Room, { x, height }: Place): Thing | undefined => 
 	if (Math.abs(x - box.x) <= BOX.width / 2 && boxUp >= -2 && boxUp <= BOX.height) {
 		return "box";
 	}
-	// The last one of a row is drawn over the others.
-	return room.cats
-		.toReversed()
-		.toSorted((one, other) => rowOf(other.coat) - rowOf(one.coat))
-		.find((cat) => {
-			const across = (x - cat.x) * (cat.looksRight ? -1 : 1);
-			const down = -(height + standsOn(cat, room) - cat.y);
-			return drawCat(lookOf(cat, room)).some(
-				(pixel) => Math.abs(pixel.x - across) <= 2 && Math.abs(pixel.y - down) <= 2,
-			);
-		})?.coat;
+	// The last one is drawn over the others.
+	return room.cats.findLast((cat) => {
+		const across = cat.looksRight ? cat.x - x : x - cat.x;
+		const down = cat.y - height - standsOn(cat, room);
+		return drawCat(lookOf(cat, room)).some(
+			(pixel) => Math.abs(pixel.x - across) <= 2 && Math.abs(pixel.y - down) <= 2,
+		);
+	})?.coat;
 };

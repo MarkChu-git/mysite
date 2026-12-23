@@ -90,7 +90,7 @@ describe("the picture of the room", () => {
 	it("CAT-09 draws who is in the box behind its front", () => {
 		const boxed = {
 			...room,
-			box: { ...room.box, cat: "ginger" as const },
+			box: { ...room.box, cat: "ginger" as const, isTaken: true },
 			cats: room.cats.map((cat) => ({ ...cat, x: cat.coat === "ginger" ? room.box.x : cat.x })),
 		};
 		const [empty, full] = [paint(room), paint(boxed)];
