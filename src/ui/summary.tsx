@@ -16,6 +16,7 @@ import {
 import WakeSlider from "#/bits/WakeSlider.tsx";
 import { pickAtom } from "#/client/pick.ts";
 import { CREST, LINKS } from "#/content/site.ts";
+import { blossom } from "#/domain/blossom.ts";
 import { weeks, type Contributions, type Week } from "#/domain/contributions.ts";
 import { NM_MAX, NM_MIN } from "#/domain/spectrum.ts";
 import { m } from "#/paraglide/messages.js";
@@ -39,6 +40,76 @@ const useAnchor = () => {
 		anchor: { anchorName: name } as CSSProperties,
 		over: { positionAnchor: name } as CSSProperties,
 	};
+};
+
+const BLOSSOM = blossom(34);
+
+/**
+ * The flower that the site is named after. It turns its head to the pointer, as if that were the
+ * sun.
+ */
+const Heliotrope = ({ children }: PartProps) => {
+	const { anchor, over } = useAnchor();
+	const note = useId();
+	const head = useRef<SVGSVGElement>(null);
+	useEffect(() => {
+		const { current } = head;
+		if (current === null || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			return;
+		}
+		const listening = new AbortController();
+		const turn = ({ clientX, clientY }: PointerEvent) => {
+			const { left, top, width, height } = current.getBoundingClientRect();
+			const [x, y] = [clientX - left - width / 2, clientY - top - height / 2];
+			// Close to the flower, the light is above it.
+			const far = Math.max(width * 2, Math.hypot(x, y));
+			current.style.setProperty("--x", String(x / far));
+			current.style.setProperty("--y", String(y / far));
+		};
+		addEventListener("pointermove", turn, { passive: true, signal: listening.signal });
+		addEventListener("pointerdown", turn, { passive: true, signal: listening.signal });
+		// oxlint-disable-next-line consistent-return -- nothing was started above, so nothing to undo
+		return () => {
+			listening.abort();
+		};
+	}, []);
+	return (
+		<>
+			<button
+				type="button"
+				popoverTarget={note}
+				{...stylex.props(styles.part, styles.words)}
+				style={anchor}
+			>
+				<svg
+					ref={head}
+					viewBox="-1.1 -1.1 2.2 2.2"
+					aria-hidden="true"
+					{...stylex.props(styles.glyph, styles.blossom)}
+				>
+					{BLOSSOM.map(({ x, y, height, size }) => (
+						<circle
+							key={x}
+							cx={x.toFixed(3)}
+							cy={y.toFixed(3)}
+							r={size.toFixed(3)}
+							{...stylex.props(styles.seed)}
+							style={{ "--height": height.toFixed(2) } as CSSProperties}
+						/>
+					))}
+				</svg>
+				{children}
+			</button>
+			<span
+				id={note}
+				popover="auto"
+				{...stylex.props(type.small, styles.over, styles.note)}
+				style={over}
+			>
+				{m.summary_heliotrope()}
+			</span>
+		</>
+	);
 };
 
 /** The crest stands before the name of the university, as its rules ask. */
@@ -231,6 +302,7 @@ const Writing = ({ children }: PartProps) => (
 );
 /** What each marked part of the text becomes. The names are those in `messages/`. */
 const PARTS = {
+	heliotrope: Heliotrope,
 	monash: Monash,
 	projects: Projects,
 	days: Days,
@@ -319,6 +391,15 @@ const styles = stylex.create({
 		overflow: "visible",
 	},
 	crest: { verticalAlign: "-0.12em" },
+	// The middle of the flower stands out most, so it moves furthest when the flower turns.
+	blossom: { "--x": -0.5, "--y": -0.6, fill: "var(--light)", stroke: "none" },
+	seed: {
+		transform:
+			"translate(calc(var(--x) * var(--height) * 0.42px), calc(var(--y) * var(--height) * 0.42px))",
+		transitionProperty: "transform",
+		transitionDuration: "600ms",
+		transitionTimingFunction: ease.out,
+	},
 	deck: { "--spread": { default: "0px", ":is(:hover, :focus-visible)": "1.5px" } },
 	sheet: {
 		fill: color.page,
@@ -380,6 +461,7 @@ const styles = stylex.create({
 		paddingInline: "0.625rem",
 		paddingBlock: "0.25rem",
 		borderRadius: 8,
+		letterSpacing: { default: "-0.01em", ":lang(zh)": 0 },
 		whiteSpace: "nowrap",
 	},
 });

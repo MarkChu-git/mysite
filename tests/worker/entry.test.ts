@@ -61,6 +61,10 @@ describe("routing", () => {
 		await expect((await get("/")).text()).resolves.toMatch(/(?:7|1271) things$/u);
 	});
 
+	it("SHELL-16 gives every page the light for its picture", async () => {
+		await expect((await get("/")).text()).resolves.toMatch(/<\/script>[a-z]+ \d+ things$/u);
+	});
+
 	it("LIGHT-04 stops the sixty-first request in a minute", async () => {
 		const statuses: number[] = [];
 		for (let turn = 0; turn < 61; turn += 1) {

@@ -1,10 +1,11 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"page_title": "Mark Chu",
+	"page_title": "Heliotrope, the personal site of Mark Chu",
 	"page_description": "Mark Chu builds things for agents, and for the people who work with them.",
 	"skip_to_content": "Skip to content",
 	"student_card": "Student card of Hanyang Chu, who studies computer science at Monash University",
-	"summary": "Hi, good to see you here. I study computer science at {#monash}Monash University{/monash}, and in between I {#projects}build things{/projects}, mostly for agents. {#days}Here is every day of it{/days}. I {#writing}write{/writing}, too. The light on this page is yours: {#colour}make it any colour{/colour}, and leave it here if you like. Or just {#hello}say hello{/hello}.",
+	"summary": "Hi, welcome to {#heliotrope}Heliotrope{/heliotrope}, my personal site. I study computer science at {#monash}Monash University{/monash}, and in between I {#projects}build things{/projects}, mostly for agents. {#days}Here is every day of it{/days}. I {#writing}write{/writing}, too. The light on this page is yours: {#colour}make it any colour{/colour}, and leave it here if you like. Or just {#hello}say hello{/hello}.",
+	"summary_heliotrope": "A flower that turns to the light",
 	"summary_week": "{count} things in the week of {date}",
 	"summary_copied": "{email} is copied",
 	"summary_colour": "Colour of the light",

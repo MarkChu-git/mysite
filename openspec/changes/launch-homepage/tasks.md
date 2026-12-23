@@ -32,6 +32,7 @@
 - [x] 4.4 贡献光粒（GRAIN-04 至 GRAIN-07）
 - [x] 4.5 访客光谱与文章（LIGHT-07、WRITE-01）
 - [x] 4.6 分享信息、404、站点地图（SHELL-11、SHELL-12）
+- [x] 4.7 名字 Heliotrope、会转头的花、活的分享预览（SUM-09、SHELL-16）
 
 ## 5. 质量
 
