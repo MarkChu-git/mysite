@@ -39,7 +39,10 @@ export const StudentCard = () => {
 		current.addEventListener(
 			"pointerdown",
 			(event) => {
-				isBeside = !event.defaultPrevented && (event.target as Element).closest("button") === null;
+				const target = event.target as HTMLElement;
+				// It may have swung away since the pointer last moved, which still says it is there.
+				const isOnCard = event.defaultPrevented || target.style.cursor === "grab";
+				isBeside = !isOnCard && target.closest("button") === null;
 			},
 			{ signal },
 		);
