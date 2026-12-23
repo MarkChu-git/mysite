@@ -83,7 +83,14 @@ const checkRuns = async (seed: number): Promise<string | undefined> => {
 const checkFault = async ({ name, changes, breaks }: Fault): Promise<string | undefined> => {
 	const directory = mkdtempSync(path.join(tmpdir(), "tear-"));
 	try {
-		for (const part of ["src", "tests/model", "migrations", "tsconfig.json", "package.json"]) {
+		for (const part of [
+			"src",
+			"data",
+			"tests/model",
+			"migrations",
+			"tsconfig.json",
+			"package.json",
+		]) {
 			cpSync(path.join(ROOT, part), path.join(directory, part), { recursive: true });
 		}
 		symlinkSync(path.join(ROOT, "node_modules"), path.join(directory, "node_modules"));

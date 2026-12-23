@@ -12,11 +12,11 @@ import { color, ease } from "./tokens.stylex.ts";
 import { type } from "./type.ts";
 
 /** The parts of the page that the bar leads to, by their ids. */
-const PARTS = ["year", "light"] as const;
+const PARTS = ["days", "light"] as const;
 type Part = (typeof PARTS)[number];
 
 const PART_NAMES: Readonly<Record<Part, () => string>> = {
-	year: m.nav_year,
+	days: m.nav_days,
 	light: m.nav_light,
 };
 
@@ -43,7 +43,9 @@ const useReading = () => {
 		}
 		// Everything from the top of the window down, so that only what is above it counts as gone by.
 		const name = new IntersectionObserver(
-			([entry]) => {
+			(entries) => {
+				// A busy browser reports several at once, and only the last one is true.
+				const entry = entries.at(-1);
 				setHasMet(entry !== undefined && !entry.isIntersecting);
 			},
 			{ rootMargin: "0px 0px 1000000px 0px" },

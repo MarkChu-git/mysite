@@ -52,6 +52,7 @@ export default defineConfig({
 			include: [
 				"src/domain/**",
 				"src/server/feed.ts",
+				"src/server/github.ts",
 				"src/scene/lifecycle.ts",
 				"src/scene/grains/motion.ts",
 			],

@@ -17,7 +17,7 @@ for (const [path, last] of [
 			ratio: 1,
 		});
 		await expect(page.getByRole("button", { name: last })).toBeInViewport({ ratio: 1 });
-		for (const later of ["h1", "dialog a", "main ol button", "#year"]) {
+		for (const later of ["h1", "dialog a", "main ol button", "#days"]) {
 			await expect(page.locator(later).first()).not.toBeInViewport();
 		}
 	});
@@ -35,46 +35,6 @@ test("SUM-03 the text names no project, and has one way to all of them", async (
 test.describe("the student card", () => {
 	const student = (page: Page) => page.getByRole("dialog", { name: /^Student card/u });
 	const university = (page: Page) => page.getByRole("button", { name: "Monash University" });
-
-	// Fewer dots, because the machines that run the tests draw without a graphics card.
-	test.use({ deviceScaleFactor: 1 });
-
-	const ways = {
-		"by Escape": (page: Page) => page.keyboard.press("Escape"),
-		"by its button": (page: Page) => student(page).getByRole("button", { name: "Close" }).click(),
-		"by a press next to it": (page: Page) => page.mouse.click(8, page.viewportSize()!.height - 8),
-	};
-	for (const [way, putAway] of Object.entries(ways)) {
-		test(`SUM-04 drops in on its lanyard, stays when pressed, and is put away ${way}`, async ({
-			page,
-		}) => {
-			await open(page);
-			await expect(page.locator("#student canvas")).toHaveCount(0);
-			await university(page).click();
-			const canvas = student(page).locator("canvas");
-			await expect(canvas).toBeVisible();
-			const { width, height } = page.viewportSize()!;
-			// The fall and the first swings are too wild to aim at. Near the ring, the card moves least.
-			await page.waitForTimeout(2500);
-			await expect
-				.poll(
-					async () => {
-						await page.mouse.move(width / 2, height * (width < 600 ? 0.33 : 0.5));
-						return canvas.evaluate((element) => element.style.cursor);
-					},
-					{ timeout: 30_000 },
-				)
-				.toBe("grab");
-			await page.mouse.down();
-			await page.mouse.up();
-			await expect(page.locator("#student[open]")).toBeVisible();
-			await putAway(page);
-			await expect(student(page)).toBeHidden();
-			await expect(university(page)).toBeFocused();
-			// Nothing goes on drawing behind the page.
-			await expect(page.locator("#student canvas")).toHaveCount(0);
-		});
-	}
 
 	for (const lack of ["WebGL", "a graphics card"]) {
 		test(`SUM-04 is a picture without ${lack}`, async ({ page }) => {
@@ -112,9 +72,9 @@ test.describe("the student card", () => {
 	});
 });
 
-test("SUM-05 the small year reads out a week, and leads to the whole one", async ({ page }) => {
+test("SUM-05 the bars read out a week, and lead to every day", async ({ page }) => {
 	await open(page);
-	const link = words(page, "This is what a year of it looks like");
+	const link = words(page, "Here is every day of it");
 	const bars = link.locator("svg");
 	await bars.hover({ position: { x: 3, y: 20 } });
 	const first = await opened(page).textContent();
@@ -124,8 +84,8 @@ test("SUM-05 the small year reads out a week, and leads to the whole one", async
 	await page.mouse.move(2, 2);
 	await expect(opened(page)).toHaveCount(0);
 	await link.click();
-	await expect(page).toHaveURL(/#year$/u);
-	await expect(page.locator("#year")).toBeInViewport();
+	await expect(page).toHaveURL(/#days$/u);
+	await expect(page.locator("#days")).toBeInViewport();
 });
 
 test("SUM-06 a colour picked in the text lights the page, and is the one to leave", async ({

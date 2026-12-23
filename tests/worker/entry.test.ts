@@ -54,6 +54,13 @@ describe("routing", () => {
 		expect((await get("/apix")).headers.get("content-type")).toContain("text/html");
 	});
 
+	it("GRAIN-08 gives every page the days that are known", async () => {
+		await env.DB.prepare("INSERT INTO history VALUES (1, ?)")
+			.bind('{"from":"2024-02-01","total":7,"days":[3,4]}')
+			.run();
+		await expect((await get("/")).text()).resolves.toMatch(/(?:7|1271) things$/u);
+	});
+
 	it("LIGHT-04 stops the sixty-first request in a minute", async () => {
 		const statuses: number[] = [];
 		for (let turn = 0; turn < 61; turn += 1) {
@@ -67,7 +74,7 @@ describe("routing", () => {
 		expect(statuses).toStrictEqual([...Array.from({ length: 60 }, () => 200), 429]);
 	});
 
-	it("LIGHT-06 cleans up every day", async () => {
+	it("LIGHT-06 cleans up on schedule", async () => {
 		await env.DB.prepare("INSERT INTO salt VALUES ('2020-01-01', 'old')").run();
 		await worker.scheduled(createScheduledController(), env);
 		await expect(rows("SELECT * FROM salt")).resolves.toStrictEqual([]);

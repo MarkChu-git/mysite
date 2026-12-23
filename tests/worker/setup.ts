@@ -1,7 +1,7 @@
 import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { Effect, Layer } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { makeApp, type App } from "#/server/app.ts";
 
@@ -9,19 +9,24 @@ export const migrate = () => applyD1Migrations(env.DB, env.MIGRATIONS);
 
 export const empty = () =>
 	env.DB.batch(
-		["spectrum", "visit", "salt"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
+		["spectrum", "visit", "salt", "history"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
 	);
 
 export const rows = async <T>(sql: string): Promise<readonly T[]> =>
 	(await env.DB.prepare(sql).all<T>()).results;
 
-/** The blog, answering however a test wants it to. */
-export const blog = (answer: (url: string) => Promise<Response> | Response) =>
+/** The world outside, answering however a test wants it to. */
+export const blog = (
+	answer: (
+		url: string,
+		request: HttpClientRequest.HttpClientRequest,
+	) => Promise<Response> | Response,
+) =>
 	Layer.succeed(
 		HttpClient.HttpClient,
 		HttpClient.make((request) =>
 			Effect.map(
-				Effect.promise(() => Promise.resolve(answer(request.url))),
+				Effect.promise(() => Promise.resolve(answer(request.url, request))),
 				(response) => HttpClientResponse.fromWeb(request, response),
 			),
 		),
@@ -35,11 +40,16 @@ export const app = (
 	options: {
 		readonly DB?: D1Database;
 		readonly LIMITER?: RateLimit;
+		readonly GITHUB_TOKEN?: string;
 		readonly blog?: ReturnType<typeof blog>;
 	} = {},
 ): App =>
 	makeApp(
-		{ DB: options.DB ?? env.DB, LIMITER: options.LIMITER ?? limiter(() => true) },
+		{
+			DB: options.DB ?? env.DB,
+			LIMITER: options.LIMITER ?? limiter(() => true),
+			...(options.GITHUB_TOKEN !== undefined && { GITHUB_TOKEN: options.GITHUB_TOKEN }),
+		},
 		options.blog ?? blog(() => new Response("", { status: 404 })),
 	);
 

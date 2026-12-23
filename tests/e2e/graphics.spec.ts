@@ -243,11 +243,11 @@ test("STAGE-09 going away and coming back leaves nothing behind", async ({ page 
 	}
 });
 
-test("GRAIN-04 GRAIN-05 noise turns into a year while the page scrolls, and a pointer stirs it", async ({
+test("GRAIN-04 GRAIN-05 noise turns into lines of days while the page scrolls, and a pointer stirs it", async ({
 	page,
 }) => {
 	await open(page);
-	const heading = page.getByRole("heading", { name: /A year of making/u });
+	const heading = page.getByRole("heading", { name: /Every day of making/u });
 	const top = await heading.evaluate((element) => element.closest("section")!.offsetTop);
 	const height = await heading.evaluate((element) => element.closest("section")!.offsetHeight);
 	const to = async (part: number) => {
@@ -290,7 +290,7 @@ test("GRAIN-04 GRAIN-05 noise turns into a year while the page scrolls, and a po
 	expect(year.gathered).toBeGreaterThan(noise.gathered * 1.5);
 	expect(year.colour).toBeLessThan(40);
 	const box = (await page
-		.locator("#year svg[preserveAspectRatio='none']")
+		.locator("#days svg[preserveAspectRatio='none']")
 		.first()
 		.locator("..")
 		.boundingBox())!;

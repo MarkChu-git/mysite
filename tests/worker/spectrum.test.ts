@@ -156,7 +156,7 @@ describe("privacy", () => {
 			// oxlint-disable-next-line no-await-in-loop -- one day after another
 			await leave(target, 589);
 		}
-		await target.forget();
+		await target.tend();
 		const days = [{ day: "2026-12-02" }, { day: "2026-12-03" }];
 		await expect(rows("SELECT day FROM visit ORDER BY day")).resolves.toStrictEqual(days);
 		await expect(rows("SELECT day FROM salt ORDER BY day")).resolves.toStrictEqual(days);
@@ -164,7 +164,7 @@ describe("privacy", () => {
 	});
 
 	it("LIGHT-06 has nothing to do on an empty database", async () => {
-		await expect(app().forget()).resolves.toBeUndefined();
+		await expect(app().tend()).resolves.toBeUndefined();
 	});
 });
 

@@ -1423,7 +1423,8 @@ const Lanyard = ({
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
+    const intersectionObserver = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
       visible = entry.isIntersecting;
       if (visible) start();
     });

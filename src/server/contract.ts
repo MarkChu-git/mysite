@@ -40,6 +40,13 @@ export const Post = Schema.Struct({
 }).annotate({ identifier: "Post" });
 export type Post = typeof Post.Type;
 
+/** Every day from the first one with something on it. */
+export const History = Schema.Struct({
+	from: Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)),
+	total: Count,
+	days: Schema.Array(Count).check(Schema.isMinLength(1)),
+}).annotate({ identifier: "History" });
+
 const VITALS = ["CLS", "FCP", "INP", "LCP", "TTFB"] as const;
 
 export const Vital = Schema.Struct({
@@ -83,6 +90,13 @@ const writing = HttpApiGroup.make("writing").add(
 	}).annotate(OpenApi.Summary, "The latest posts from the blog"),
 );
 
+const history = HttpApiGroup.make("history").add(
+	HttpApiEndpoint.get("read", "/history", { success: History }).annotate(
+		OpenApi.Summary,
+		"How much was made on each day",
+	),
+);
+
 const system = HttpApiGroup.make("system").add(
 	HttpApiEndpoint.get("health", "/health", {
 		success: Schema.Struct({ status: Schema.Literal("ok") }),
@@ -96,7 +110,7 @@ const system = HttpApiGroup.make("system").add(
 );
 
 export class Api extends HttpApi.make("mysite")
-	.add(spectrum, writing, system)
+	.add(spectrum, writing, history, system)
 	.middleware(HttpApiMiddleware.ProblemDetails)
 	.prefix("/api")
 	// The contract says that nothing else may be sent, so nothing else is taken.

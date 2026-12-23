@@ -1,19 +1,21 @@
 import { Hydrate } from "@tanstack/react-start";
 import { idle, visible } from "@tanstack/react-start/hydration";
 
+import type { Contributions } from "#/domain/contributions.ts";
+
+import { Days } from "./days.tsx";
 import { Light } from "./light.tsx";
 import { Writing } from "./writing.tsx";
-import { Year } from "./year.tsx";
 
 /**
  * Everything under the first screen. The HTML is there from the start, and each part loads its code
  * one screen before it is reached. The posts do not wait for that: they take up room once they are
  * there, which must not push away what someone is looking at.
  */
-export const Below = () => (
+export const Below = ({ history }: { readonly history: Contributions }) => (
 	<>
 		<Hydrate when={visible({ rootMargin: "100%" })}>
-			<Year />
+			<Days history={history} />
 		</Hydrate>
 		<Hydrate when={idle()}>
 			<Writing />

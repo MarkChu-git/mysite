@@ -84,10 +84,12 @@ Then let GitHub do it. In the repository's settings, under _Secrets and variable
 | `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `SITE_URL` | variable | where to                                                                             |
 | `DEPLOY_ENABLED` = `true`                             | variable | every merge to `main` goes to 10%, 50%, then all visitors, and back if a check fails |
 | `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | variable | a site for each pull request, with a database of its own                             |
-| `SYNC_ENABLED` = `true`                               | variable | a pull request each night with new contributions                                     |
+| `LIVE_HISTORY` = `true`                               | variable | the days on GitHub, new every ten minutes (see below)                                |
 | `RELEASES_ENABLED` = `true`                           | variable | a changelog and version numbers                                                      |
 
-The last two also need _Actions → General → Allow GitHub Actions to create pull requests_.
+The last one also needs _Actions → General → Allow GitHub Actions to create pull requests_.
+
+The days on the page come from GitHub. The site asks for them every ten minutes with a token of yours, which only needs to read what is public: [make a fine-grained one](https://github.com/settings/personal-access-tokens/new) without any permissions, give it to the site with `bunx cf workers secrets update GITHUB_TOKEN`, and set `LIVE_HISTORY`. Until then the page shows the copy in `data/contributions.json`.
 
 If the site's address is not `https://markchu.work`, change `SITE_URL` in [`src/content/site.ts`](src/content/site.ts).
 

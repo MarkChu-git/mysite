@@ -834,7 +834,8 @@ const DitherVeil = ({
       wake();
     });
     resizeObserver.observe(container);
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
+    const intersectionObserver = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1);
       visible = entry.isIntersecting;
       wake();
     });

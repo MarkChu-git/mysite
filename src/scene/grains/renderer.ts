@@ -22,7 +22,7 @@ import { makeGrains, STRIDE, type Field, type Pointer } from "./motion.ts";
 export interface GrainsOptions {
 	readonly grains: readonly Grain[];
 	readonly field: (width: number, height: number) => Field;
-	/** 0 for noise, 1 for the finished year. */
+	/** 0 for noise, 1 for the finished lines. */
 	readonly order: () => number;
 	readonly onLost: () => void;
 }
@@ -32,7 +32,7 @@ export interface GrainsRenderer extends Renderer {
 }
 
 const GLOW = 0.85;
-/** A year that runs down the screen has its days closer together, and their light adds up. */
+/** A line that runs down the screen has its days closer together, and their light adds up. */
 const TALL_GLOW = 0.5;
 
 export const createGrains = async (

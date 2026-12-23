@@ -5,8 +5,8 @@
     - /url: "#main"
   - navigation "Main":
     - button "Projects"
-    - link "Year":
-      - /url: /#year
+    - link "Days":
+      - /url: /#days
     - link "Colour":
       - /url: /#light
     - link "Blog":
@@ -21,8 +21,8 @@
   - text: ", and in between I"
   - button "build things"
   - text: ", mostly for agents."
-  - link "This is what a year of it looks like":
-    - /url: "#year"
+  - link "Here is every day of it":
+    - /url: "#days"
   - text: . I
   - link "write":
     - /url: https://me.markchu.work
@@ -42,8 +42,8 @@
       - button "Ribbed glass, 2 of 3"
     - listitem:
       - button "Lens, 3 of 3"
-  - heading "A year of making things." [level=2]
-  - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Dec \d+ to Dec \d+\./
+  - heading "Every day of making things." [level=2]
+  - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Jan \d+ to Dec \d+\./
   - heading "Writing." [level=2]
   - list:
     - listitem:

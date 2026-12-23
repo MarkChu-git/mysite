@@ -1,15 +1,24 @@
 import { ParaglideMessage } from "@inlang/paraglide-js-react";
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "@tanstack/react-store";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+	createContext,
+	useContext,
+	useEffect,
+	useId,
+	useMemo,
+	useRef,
+	useState,
+	type CSSProperties,
+	type ReactNode,
+} from "react";
 
 import WakeSlider from "#/bits/WakeSlider.tsx";
 import { pickAtom } from "#/client/pick.ts";
 import { CREST, LINKS } from "#/content/site.ts";
-import { weeks } from "#/domain/contributions.ts";
+import { weeks, type Contributions, type Week } from "#/domain/contributions.ts";
 import { NM_MAX, NM_MIN } from "#/domain/spectrum.ts";
 import { m } from "#/paraglide/messages.js";
-import data from "#data/contributions.json";
 
 import { nameOf } from "./colour-name.ts";
 import { opens } from "./controls.ts";
@@ -70,39 +79,40 @@ const Projects = ({ children }: PartProps) => (
 	</button>
 );
 
-const WEEKS = weeks(data);
-const MOST = Math.max(...WEEKS.map(({ count }) => count));
+const History = createContext<readonly Week[]>([]);
 
-/** The year as a line of bars. A mouse or a finger on them reads out one week. */
-const Year = ({ children }: PartProps) => {
+/** The last weeks as a line of bars. A mouse or a finger on them reads out one week. */
+const Days = ({ children }: PartProps) => {
+	const all = useContext(History);
+	const most = Math.max(1, ...all.map(({ count }) => count));
 	const { anchor, over } = useAnchor();
 	const [at, setAt] = useState<number>();
-	const week = at === undefined ? undefined : WEEKS[at];
+	const week = at === undefined ? undefined : all[at];
 	const note = useRef<HTMLSpanElement>(null);
 	useEffect(() => {
 		note.current?.togglePopover(week !== undefined);
 	}, [week]);
 	return (
 		<>
-			<a href="#year" {...stylex.props(styles.part, styles.words)}>
+			<a href="#days" {...stylex.props(styles.part, styles.words)}>
 				<svg
-					viewBox={`0 0 ${WEEKS.length * 3} 40`}
+					viewBox={`0 0 ${all.length * 3} 40`}
 					preserveAspectRatio="none"
 					aria-hidden="true"
 					onPointerMove={({ clientX, currentTarget }) => {
 						const { left, width } = currentTarget.getBoundingClientRect();
-						const place = Math.floor(((clientX - left) / width) * WEEKS.length);
-						setAt(Math.max(0, Math.min(WEEKS.length - 1, place)));
+						const place = Math.floor(((clientX - left) / width) * all.length);
+						setAt(Math.max(0, Math.min(all.length - 1, place)));
 					}}
 					onPointerLeave={() => {
 						setAt(undefined);
 					}}
-					{...stylex.props(styles.year)}
+					{...stylex.props(styles.weeks)}
 					style={anchor}
 				>
-					{WEEKS.map(({ date, count }, index) => {
+					{all.map(({ date, count }, index) => {
 						// The root keeps one great week from hiding all the others.
-						const height = 2 + Math.sqrt(count / MOST) * 38;
+						const height = 2 + Math.sqrt(count / most) * 38;
 						return (
 							<rect
 								key={date}
@@ -223,20 +233,25 @@ const Writing = ({ children }: PartProps) => (
 const PARTS = {
 	monash: Monash,
 	projects: Projects,
-	year: Year,
+	days: Days,
 	writing: Writing,
 	colour: Colour,
 	hello: Hello,
 };
 
 /** Everything about the owner in one paragraph, whose words can be played with. */
-export const Summary = () => (
-	<section {...stylex.props(page.column, styles.section)}>
-		<div {...stylex.props(styles.text)}>
-			<ParaglideMessage message={m.summary} markup={PARTS} />
-		</div>
-	</section>
-);
+export const Summary = ({ history }: { readonly history: Contributions }) => {
+	const latest = useMemo(() => weeks(history), [history]);
+	return (
+		<History value={latest}>
+			<section {...stylex.props(page.column, styles.section)}>
+				<div {...stylex.props(styles.text)}>
+					<ParaglideMessage message={m.summary} markup={PARTS} />
+				</div>
+			</section>
+		</History>
+	);
+};
 
 const CHIP_HEIGHT = "0.82em";
 /** The words to play with light up one after another. */
@@ -315,7 +330,7 @@ const styles = stylex.create({
 	middle: { transform: "none" },
 	front: { stroke: "var(--light)", transform: "translateX(var(--spread))" },
 	lightFill: { fill: "var(--light)", stroke: "var(--light)" },
-	year: {
+	weeks: {
 		display: "inline-block",
 		width: "4.2em",
 		height: CHIP_HEIGHT,

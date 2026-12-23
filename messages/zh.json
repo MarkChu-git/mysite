@@ -4,7 +4,7 @@
 	"page_description": "Mark Chu 给 agent 做东西，也给和 agent 一起工作的人做。",
 	"skip_to_content": "跳到正文",
 	"student_card": "Hanyang Chu 的学生卡：在 Monash 大学读计算机",
-	"summary": "嗨，很高兴你来。我在 {#monash}Monash 大学{/monash}读计算机，课余{#projects}做点东西{/projects}，多半是给 agent 的。{#year}一年下来，大概长这样{/year}。我也{#writing}写东西{/writing}。这一页的光由你决定：{#colour}换一种颜色{/colour}，喜欢的话就把它留下。或者，{#hello}打个招呼{/hello}吧。",
+	"summary": "嗨，很高兴你来。我在 {#monash}Monash 大学{/monash}读计算机，课余{#projects}做点东西{/projects}，多半是给 agent 的。{#days}每一天都在这里{/days}。我也{#writing}写东西{/writing}。这一页的光由你决定：{#colour}换一种颜色{/colour}，喜欢的话就把它留下。或者，{#hello}打个招呼{/hello}吧。",
 	"summary_week": "{date}那一周，做了 {count} 件事",
 	"summary_copied": "已复制 {email}",
 	"summary_colour": "光的颜色",
@@ -16,7 +16,7 @@
 	"project_davloom": "把文件放在你想放的地方",
 	"project_ontask": "让一个团队步调一致",
 	"project_typesafe_mcp": "替 agent 的决定把关",
-	"grains_title": "做东西的一年。",
+	"grains_title": "做东西的每一天。",
 	"grains_detail": "一共 {total} 件。最亮的一天是 {date}，有 {count} 件。",
 	"grains_source": "{from}到{to}，有 {active} 天做了些什么。",
 	"writing_title": "文章。",
@@ -46,6 +46,6 @@
 	"colour_orange": "橙色",
 	"colour_red": "红色",
 	"sound": "声音",
-	"nav_year": "这一年",
+	"nav_days": "每一天",
 	"nav_light": "颜色"
 }

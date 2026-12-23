@@ -1,36 +1,57 @@
 import * as stylex from "@stylexjs/stylex";
 import { motion, type MotionStyle, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { layout, monthStarts, summarise, type Grain } from "#/domain/contributions.ts";
+import {
+	layout,
+	MONTHS,
+	summarise,
+	YEAR_DAYS,
+	yearsOf,
+	type Contributions,
+	type Grain,
+} from "#/domain/contributions.ts";
 import { m } from "#/paraglide/messages.js";
 import type { Field } from "#/scene/grains/motion.ts";
 import type { GrainsRenderer } from "#/scene/grains/renderer.ts";
 import { useCanvas } from "#/scene/use-canvas.ts";
-import data from "#data/contributions.json";
 
 import { formatDay, formatMonth, formatMonthName, formatNumber } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 const TALL = "(max-aspect-ratio: 1/1)";
-const GRAINS = layout(data.days);
-const SUMMARY = summarise(data);
 /** Every other month is enough to find one's way, and leaves room on a phone. */
-const MONTHS = monthStarts(data).filter((_, index) => index % 2 === 0);
+const LABELS = MONTHS.filter((_, index) => index % 2 === 0);
 const along = (day: number) =>
-	({ "--at": `${((day + 0.5) / data.days.length) * 100}%` }) as CSSProperties & MotionStyle;
-const REACH = Math.max(...GRAINS.map(({ offset }) => Math.abs(offset)));
+	({ "--at": `${((day + 0.5) / YEAR_DAYS) * 100}%` }) as CSSProperties & MotionStyle;
 
 /** Every grain as a dot in one path, for visitors without WebGPU and before it starts. */
-const dots = (place: (grain: Grain) => readonly [number, number]): string =>
-	GRAINS.map((grain) => `M${place(grain).join(" ")}h0`).join("");
+const dots = (
+	grains: readonly Grain[],
+	place: (grain: Grain) => readonly [number, number],
+): string => grains.map((grain) => `M${place(grain).join(" ")}h0`).join("");
 
-const WIDE_PATH = dots(({ day, offset }) => [day, REACH - offset]);
-const TALL_PATH = dots(({ day, offset }) => [REACH + offset, day]);
-const ACROSS = REACH * 2;
+const drawingOf = (history: Contributions) => {
+	const grains = layout(history);
+	const years = yearsOf(history);
+	// The second grain of a day is the first above the middle, so a line reaches half its fullest day.
+	const reach = Math.floor(Math.max(0, ...history.days) / 2);
+	const line = reach * 2 + 1;
+	return {
+		grains,
+		years,
+		reach,
+		across: line * years.length,
+		wide: dots(grains, ({ row, day, offset }) => [day + 0.5, (row + 0.5) * line - offset]),
+		tall: dots(grains, ({ row, day, offset }) => [(row + 0.5) * line + offset, day + 0.5]),
+	};
+};
 
-export const Year = () => {
+/** A line of light for each year, and a grain in it for each thing. This year's grows every day. */
+export const Days = ({ history }: { readonly history: Contributions }) => {
+	const { grains, years, reach, across, wide, tall } = useMemo(() => drawingOf(history), [history]);
+	const facts = summarise(history);
 	const section = useRef<HTMLElement>(null);
 	const host = useRef<HTMLDivElement>(null);
 	const box = useRef<HTMLDivElement>(null);
@@ -41,29 +62,30 @@ export const Year = () => {
 			const { createGrains } = await import("#/scene/grains/renderer.ts");
 			const field = (width: number, height: number): Field => {
 				const canvasBox = canvas.getBoundingClientRect();
-				const yearBox = box.current?.getBoundingClientRect() ?? canvasBox;
+				const linesBox = box.current?.getBoundingClientRect() ?? canvasBox;
 				return {
 					width,
 					height,
 					isTall: matchMedia(TALL).matches,
-					days: data.days.length,
-					reach: REACH,
+					days: YEAR_DAYS,
+					rows: years.length,
+					reach,
 					box: {
-						left: yearBox.left - canvasBox.left,
-						top: yearBox.top - canvasBox.top,
-						width: yearBox.width,
-						height: yearBox.height,
+						left: linesBox.left - canvasBox.left,
+						top: linesBox.top - canvasBox.top,
+						width: linesBox.width,
+						height: linesBox.height,
 					},
 				};
 			};
 			return createGrains(canvas, {
-				grains: GRAINS,
+				grains,
 				field,
 				order: () => scrollYProgress.get() * 1.15,
 				onLost,
 			});
 		},
-		[scrollYProgress],
+		[grains, reach, scrollYProgress, years],
 	);
 	// The names of the months wait until the grains have found them.
 	const settled = useTransform(scrollYProgress, [0.5, 0.7], [0, 1]);
@@ -101,7 +123,7 @@ export const Year = () => {
 
 	const labels = isLive && isCalm !== true ? { opacity: settled } : {};
 	return (
-		<section ref={section} id="year" {...stylex.props(styles.section, isShort && styles.short)}>
+		<section ref={section} id="days" {...stylex.props(styles.section, isShort && styles.short)}>
 			<div {...stylex.props(styles.screen)}>
 				<div ref={host} {...stylex.props(styles.host, !isLive && styles.away)} />
 				<div {...stylex.props(page.column, styles.text)}>
@@ -109,36 +131,43 @@ export const Year = () => {
 					{/* What the picture shows, for whoever cannot see it. */}
 					<p {...stylex.props(type.hidden)}>
 						{m.grains_detail({
-							total: formatNumber(SUMMARY.total),
-							date: formatDay(SUMMARY.busiest.date),
-							count: SUMMARY.busiest.count,
+							total: formatNumber(facts.total),
+							date: formatDay(facts.busiest.date),
+							count: facts.busiest.count,
 						})}{" "}
 						{m.grains_source({
-							active: SUMMARY.activeDays,
-							from: formatMonth(SUMMARY.from),
-							to: formatMonth(SUMMARY.to),
+							active: facts.activeDays,
+							from: formatMonth(facts.from),
+							to: formatMonth(facts.to),
 						})}
 					</p>
 				</div>
 				<div aria-hidden="true" {...stylex.props(styles.time)}>
 					<div ref={box} {...stylex.props(styles.box)}>
 						<svg
-							viewBox={`0 0 ${data.days.length - 1} ${ACROSS}`}
+							viewBox={`0 0 ${YEAR_DAYS} ${across}`}
 							preserveAspectRatio="none"
 							{...stylex.props(styles.still, styles.wide, isLive && styles.away)}
 						>
-							<path d={WIDE_PATH} {...stylex.props(styles.dots)} />
+							<path d={wide} {...stylex.props(styles.dots)} />
 						</svg>
 						<svg
-							viewBox={`0 0 ${ACROSS} ${data.days.length - 1}`}
+							viewBox={`0 0 ${across} ${YEAR_DAYS}`}
 							preserveAspectRatio="none"
 							{...stylex.props(styles.still, styles.tall, isLive && styles.away)}
 						>
-							<path d={TALL_PATH} {...stylex.props(styles.dots)} />
+							<path d={tall} {...stylex.props(styles.dots)} />
 						</svg>
 					</div>
+					<motion.div {...stylex.props(styles.years)} style={labels}>
+						{years.map((year) => (
+							<span key={year} {...stylex.props(type.quiet, type.numbers, styles.year)}>
+								{year}
+							</span>
+						))}
+					</motion.div>
 					<motion.div {...stylex.props(styles.axis)} style={labels}>
-						{MONTHS.map(({ date, day }) => (
+						{LABELS.map(({ date, day }) => (
 							<span key={date} {...stylex.props(type.quiet, styles.month)} style={along(day)}>
 								{formatMonthName(date)}
 							</span>
@@ -153,7 +182,7 @@ export const Year = () => {
 const TALL_MEDIA = "@media (max-aspect-ratio: 1/1)";
 
 const styles = stylex.create({
-	// The extra height is what scrolling needs to turn the noise into a year.
+	// The extra height is what scrolling needs to turn the noise into lines.
 	section: {
 		position: "relative",
 		height: { default: "190svh", "@media (prefers-reduced-motion: reduce)": "auto" },
@@ -192,10 +221,10 @@ const styles = stylex.create({
 	time: {
 		display: "grid",
 		gridTemplateColumns: {
-			default: "minmax(0, 1fr)",
+			default: "2.25rem minmax(0, 1fr)",
 			[TALL_MEDIA]: "1.75rem minmax(0, 1fr) 1.75rem",
 		},
-		gridTemplateRows: { default: "minmax(0, 1fr) 1.5rem", [TALL_MEDIA]: "minmax(0, 1fr)" },
+		gridTemplateRows: { default: "minmax(0, 1fr) 1.5rem", [TALL_MEDIA]: "1rem minmax(0, 1fr)" },
 		gap: "1rem",
 		flexGrow: 1,
 		minHeight: 0,
@@ -206,12 +235,33 @@ const styles = stylex.create({
 	},
 	box: {
 		position: "relative",
-		gridColumn: { default: "auto", [TALL_MEDIA]: 2 },
-		gridRow: 1,
+		gridColumn: 2,
+		gridRow: { default: 1, [TALL_MEDIA]: 2 },
 		minWidth: 0,
 		minHeight: 0,
 	},
-	axis: { position: "relative", gridColumn: 1, gridRow: { default: 2, [TALL_MEDIA]: 1 } },
+	// Next to the lines, or above them where they run down.
+	years: {
+		display: "flex",
+		flexDirection: { default: "column", [TALL_MEDIA]: "row" },
+		gridColumn: { default: 1, [TALL_MEDIA]: 2 },
+		gridRow: 1,
+	},
+	year: {
+		display: "flex",
+		flex: "1 1 0",
+		alignItems: "center",
+		justifyContent: { default: "flex-start", [TALL_MEDIA]: "center" },
+		minWidth: 0,
+		minHeight: 0,
+		fontSize: "min(0.8125rem, 4.5vw)",
+		lineHeight: 1,
+	},
+	axis: {
+		position: "relative",
+		gridColumn: { default: 2, [TALL_MEDIA]: 1 },
+		gridRow: 2,
+	},
 	month: {
 		position: "absolute",
 		fontSize: "min(0.8125rem, 4.5vw)",

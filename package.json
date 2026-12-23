@@ -33,8 +33,7 @@
 		"lighthouse": "lhci autorun --config=config/lighthouserc.json",
 		"font:zh": "bun scripts/subset-chinese.ts",
 		"card": "bun scripts/render-card.ts",
-		"stills": "bun scripts/render-stills.ts",
-		"sync": "bun scripts/sync-contributions.ts"
+		"stills": "bun scripts/render-stills.ts"
 	},
 	"dependencies": {
 		"@effect/atom-react": "^4.2.1",

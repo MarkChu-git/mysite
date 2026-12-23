@@ -79,7 +79,7 @@ const worker = {
 		}
 		return appFor(env).fetch(request);
 	},
-	scheduled: (_event: unknown, env: Bindings): Promise<void> => appFor(env).forget(),
+	scheduled: (_event: unknown, env: Bindings): Promise<void> => appFor(env).tend(),
 };
 
 export default worker;

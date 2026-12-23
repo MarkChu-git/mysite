@@ -208,12 +208,6 @@ describe("SHIP-03 tools from this repository find", () => {
 			],
 			says: /SITE_URL and VERSION_TAG are needed/u,
 		},
-		{
-			name: "GRAIN-03 a sync without a token",
-			plant: () => {},
-			gate: ["env", "GITHUB_TOKEN=", "bun", "run", "sync"],
-			says: /GITHUB_TOKEN is not set/u,
-		},
 	];
 
 	it.concurrent.each(faults)("$name", expectFound);

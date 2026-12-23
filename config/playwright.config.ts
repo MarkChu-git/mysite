@@ -44,13 +44,13 @@ export default defineConfig({
 	projects: [
 		{
 			name: "desktop",
-			testIgnore: /graphics/u,
+			testIgnore: /graphics|lanyard/u,
 			use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
 		},
-		{ name: "phone", testIgnore: /graphics/u, use: { ...devices["Pixel 7"] } },
+		{ name: "phone", testIgnore: /graphics|lanyard/u, use: { ...devices["Pixel 7"] } },
 		{
 			name: "graphics",
-			testMatch: /graphics/u,
+			testMatch: /graphics|lanyard/u,
 			timeout: 120_000,
 			// One picture at a time: software rendering uses every core it gets.
 			workers: 1,

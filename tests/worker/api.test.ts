@@ -40,6 +40,7 @@ describe("the contract", () => {
 			"get /api/spectrum",
 			"put /api/spectrum/mine",
 			"get /api/writing",
+			"get /api/history",
 			"get /api/health",
 			"post /api/vitals",
 		]);

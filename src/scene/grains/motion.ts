@@ -7,10 +7,13 @@ export interface Field {
 	readonly height: number;
 	/** Time runs down the screen when it is taller than wide. */
 	readonly isTall: boolean;
+	/** The places on a line. */
 	readonly days: number;
-	/** The furthest any grain is from the middle line. */
+	/** The lines, one for each year. */
+	readonly rows: number;
+	/** The furthest any grain is from the middle of its line. */
 	readonly reach: number;
-	/** The part of the canvas the year fills, in CSS pixels. */
+	/** The part of the canvas that all lines fill, in CSS pixels. */
 	readonly box: {
 		readonly left: number;
 		readonly top: number;
@@ -38,13 +41,14 @@ const COLOURS = Array.from({ length: 65 }, (_, index) =>
 	toRgb(NM_MAX - (index / 64) * (NM_MAX - NM_MIN)),
 );
 
-export const homeOf = ({ day, offset }: Grain, field: Field): readonly [number, number] => {
-	const { box, days, reach, isTall } = field;
+export const homeOf = ({ row, day, offset }: Grain, field: Field): readonly [number, number] => {
+	const { box, days, rows, reach, isTall } = field;
 	const along = (day + 0.5) / days;
-	const across = 0.5 + offset / (reach * 2 + 1);
+	const from = isTall ? offset : -offset;
+	const across = (row + 0.5 + from / (reach * 2 + 1)) / rows;
 	return isTall
 		? [box.left + across * box.width, box.top + along * box.height]
-		: [box.left + along * box.width, box.top + (1 - across) * box.height];
+		: [box.left + along * box.width, box.top + across * box.height];
 };
 
 /** Repeatable noise, so that a visit looks the same after a resize. */
@@ -60,7 +64,7 @@ const smooth = (t: number): number => {
 
 export interface Grains {
 	readonly data: Float32Array<ArrayBuffer>;
-	/** Moves everything on by `seconds`. `order` is 0 for noise and 1 for the finished year. */
+	/** Moves everything on by `seconds`. `order` is 0 for noise and 1 for the finished lines. */
 	readonly step: (
 		field: Field,
 		order: number,
@@ -82,8 +86,9 @@ export const makeGrains = (grains: readonly Grain[]): Grains => {
 				const { grain } = state;
 				const at = index * STRIDE;
 				const [homeX, homeY] = homeOf(grain, field);
-				// The year arrives in the order it happened, each grain a little on its own.
-				const lead = (grain.day / field.days) * 0.42 + noise(index, 3) * 0.18;
+				// The days arrive in the order they happened, each grain a little on its own.
+				const lead =
+					((grain.row + grain.day / field.days) / field.rows) * 0.42 + noise(index, 3) * 0.18;
 				const settled = smooth((order - lead) / 0.4);
 				const loose = 1 - settled;
 				const drift = loose * 14;

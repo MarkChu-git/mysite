@@ -18,6 +18,8 @@ env:
   DO_NOT_TRACK: "1"
   # Goes into the build. The tests keep a database under the same ID on their own machine.
   D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID || '00000000-0000-4000-8000-000000000001' }}
+  # Whether the site has its key to GitHub.
+  LIVE_HISTORY: ${{ vars.LIVE_HISTORY }}
   # What a pull request is compared with.
   BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
 

@@ -59,7 +59,7 @@ for (const { path, lang, other, intro } of LANGUAGES) {
 			};
 			expect(await faults()).toStrictEqual([]);
 			// With a note open over the text.
-			await page.locator("main a[href='#year'] svg").hover();
+			await page.locator("main a[href='#days'] svg").hover();
 			await expect(page.locator(":popover-open")).toBeVisible();
 			await page.waitForTimeout(300);
 			expect(await faults()).toStrictEqual([]);
@@ -264,9 +264,6 @@ test("SHELL-10 the policy that protects the page lets all of it work", async ({ 
 	await expect(sound).toHaveAttribute("aria-pressed", "true");
 	await openProjects(page);
 	await page.keyboard.press("Escape");
-	await page.getByRole("button", { name: "Monash University" }).click();
-	await expect(page.locator("#student canvas")).toBeVisible();
-	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: /^Prism/u }).press("ArrowRight");
 	await page.locator("#light input").fill("600");
 	await page.locator(".dither-veil canvas").hover();
@@ -367,7 +364,7 @@ test("SHELL-14 the bar says what is being read, and the name only once it has go
 	await expect(name).toHaveAttribute("inert");
 	await expect(current).toHaveCount(0);
 	for (const [link, id] of [
-		["Year", "year"],
+		["Days", "days"],
 		["Colour", "light"],
 	] as const) {
 		await bar.getByRole("link", { name: link }).click();
@@ -492,17 +489,17 @@ for (const path of ["/", "/zh"]) {
 	}
 }
 
-test("GRAIN-06 GRAIN-07 without WebGPU the finished year is there, with its facts in words", async ({
+test("GRAIN-06 GRAIN-07 without WebGPU every finished line is there, with its facts in words", async ({
 	page,
 }) => {
 	await open(page);
-	const heading = page.getByRole("heading", { name: "A year of making things." });
+	const heading = page.getByRole("heading", { name: "Every day of making things." });
 	await heading.scrollIntoViewIfNeeded();
 	await expect(heading).toBeVisible();
 	await expect(
 		page.getByText(/1,271 things in all\. The brightest day, .+, had \d+\./u),
 	).toBeAttached();
-	const drawn = page.locator("#year svg[preserveAspectRatio='none']").filter({ visible: true });
+	const drawn = page.locator("#days svg[preserveAspectRatio='none']").filter({ visible: true });
 	await expect(drawn).toHaveCount(1);
 	expect(
 		await drawn.locator("path").evaluate((path) => path.getAttribute("d")?.match(/M/gu)?.length),

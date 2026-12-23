@@ -17,15 +17,19 @@ const appFor = (env: Bindings): App => {
 	return app;
 };
 
-const page = (request: Request, nonce: string): Promise<Response> =>
-	paraglideMiddleware(request, () => handler.fetch(request, { context: { nonce } }));
+const page = async (request: Request, env: Bindings, nonce: string): Promise<Response> => {
+	const history = await appFor(env).history();
+	return paraglideMiddleware(request, () =>
+		handler.fetch(request, { context: { nonce, history } }),
+	);
+};
 
 export default {
 	fetch: async (request, env) => {
 		const nonce = makeNonce();
 		const { pathname } = new URL(request.url);
 		const isApi = pathname === "/api" || pathname.startsWith("/api/");
-		return secure(await (isApi ? appFor(env).fetch(request) : page(request, nonce)), nonce);
+		return secure(await (isApi ? appFor(env).fetch(request) : page(request, env, nonce)), nonce);
 	},
-	scheduled: (_event, env) => appFor(env).forget(),
+	scheduled: (_event, env) => appFor(env).tend(),
 } satisfies ExportedHandler<Bindings>;

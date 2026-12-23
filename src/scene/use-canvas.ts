@@ -111,7 +111,9 @@ export const useCanvas = <R extends Renderer>(
 		};
 
 		const screen = new IntersectionObserver(
-			([entry]) => {
+			(entries) => {
+				// The last one is what is true now.
+				const entry = entries.at(-1);
 				const on = entry?.isIntersecting ?? false;
 				if (on && machine.phase === "waiting") {
 					cancelIdle ??= whenIdle(() => void load());

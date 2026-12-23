@@ -1,12 +1,11 @@
 /** The checks that this repository brings itself. */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { parse, sync } from "../../scripts/lib/contributions.ts";
 import { findDangers, findGaps, findRewritten } from "../../scripts/lib/migrations.ts";
 import { compare, read } from "../../scripts/lib/scenarios.ts";
 
@@ -159,90 +158,5 @@ describe("migrations", () => {
 			"migrations/0001_a.sql is already released and may not change",
 			"migrations/0002_b.sql is already released and may not change",
 		]);
-	});
-});
-
-describe("contributions from GitHub", () => {
-	const OLD = '{"old":true}\n';
-	const answer = (days: readonly number[], total: number) => ({
-		data: {
-			user: {
-				contributionsCollection: {
-					contributionCalendar: {
-						totalContributions: total,
-						weeks: [
-							{
-								contributionDays: days.map((contributionCount, index) => ({
-									contributionCount,
-									date: new Date(Date.UTC(2026, 0, 1 + index)).toISOString().slice(0, 10),
-								})),
-							},
-						],
-					},
-				},
-			},
-		},
-	});
-	const YEAR = Array.from({ length: 366 }, (_, index) => index % 3);
-	const TOTAL = YEAR.reduce((a, b) => a + b, 0);
-	const respond =
-		(body: unknown, status = 200) =>
-		() =>
-			Promise.resolve(Response.json(body, { status }));
-	const file = () => path.join(folder, "data.json");
-
-	beforeEach(() => {
-		put("data.json", OLD);
-	});
-
-	it("GRAIN-03 replaces the file with data that adds up", async () => {
-		await expect(sync("t", file(), respond(answer(YEAR, TOTAL)))).resolves.toBe("changed");
-		expect(JSON.parse(readFileSync(file(), "utf8"))).toStrictEqual({
-			from: "2026-01-01",
-			total: TOTAL,
-			days: YEAR,
-		});
-		await expect(sync("t", file(), respond(answer(YEAR, TOTAL)))).resolves.toBe("same");
-	});
-
-	it.each([
-		["a total that does not add up", answer(YEAR, TOTAL + 1), 200, "add up"],
-		["half a year", answer(YEAR.slice(0, 180), 180), 200, "about a year"],
-		["no days", answer([], 0), 200, "no days"],
-		[
-			"an error in the answer",
-			{ errors: [{ message: "Bad" }, { message: "query" }] },
-			200,
-			"Bad; query",
-		],
-		["an unknown user", { data: { user: null } }, 200, "no such user"],
-		["a refusal", {}, 401, "401"],
-	])("GRAIN-03 keeps the old file after %s", async (_, body, status, why) => {
-		await expect(sync("t", file(), respond(body, status))).rejects.toThrow(why);
-		expect(readFileSync(file(), "utf8")).toBe(OLD);
-	});
-
-	it("sends the token to GitHub and nowhere else", async () => {
-		const asked: { url: string; init: RequestInit }[] = [];
-		await sync("secret", file(), (url, init) => {
-			asked.push({ url, init });
-			return Promise.resolve(Response.json(answer(YEAR, TOTAL)));
-		});
-		expect(asked).toHaveLength(1);
-		expect(asked[0]?.url).toBe("https://api.github.com/graphql");
-		expect(asked[0]?.init).toMatchObject({
-			method: "POST",
-			headers: { authorization: "bearer secret", "user-agent": "homepage-sync" },
-		});
-		expect(asked[0]?.init.body).toContain('"login":"MarkChu-git"');
-		expect(asked[0]?.init.body).toContain("contributionDays { date contributionCount }");
-	});
-
-	it("joins the weeks in order", () => {
-		const both = answer(YEAR, TOTAL);
-		const calendar = both.data.user.contributionsCollection.contributionCalendar;
-		const days = calendar.weeks[0]!.contributionDays;
-		calendar.weeks = [{ contributionDays: days.slice(0, 7) }, { contributionDays: days.slice(7) }];
-		expect(parse(both).days).toStrictEqual(YEAR);
 	});
 });

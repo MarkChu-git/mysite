@@ -3,6 +3,7 @@ import { HttpEffect, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api, TooManyRequests, Unavailable } from "./contract.ts";
+import { History } from "./history.ts";
 import { Limiter } from "./limiter.ts";
 import { SpectrumStore } from "./spectrum-store.ts";
 import { Writing } from "./writing.ts";
@@ -63,6 +64,17 @@ const writing = HttpApiBuilder.group(
 	}),
 );
 
+const history = HttpApiBuilder.group(
+	Api,
+	"history",
+	Effect.fn(function* (handlers) {
+		const { read } = yield* History;
+		return handlers.handleAll({
+			read: () => Effect.tap(read, () => cacheFor("public, max-age=60")),
+		});
+	}),
+);
+
 const system = HttpApiBuilder.group(
 	Api,
 	"system",
@@ -77,4 +89,4 @@ const system = HttpApiBuilder.group(
 	}),
 );
 
-export const HandlersLive = Layer.mergeAll(spectrum, writing, system);
+export const HandlersLive = Layer.mergeAll(spectrum, writing, history, system);

@@ -13,11 +13,13 @@ export default defineConfig(({ mode }) => {
 			compatibilityFlags: ["nodejs_compat"],
 			entrypoint: "./src/server.ts",
 			observability: { logs: { enabled: true }, traces: { enabled: true } },
-			// Forgets old visitors, a little after midnight UTC.
-			triggers: [triggers.scheduled({ schedule: "17 0 * * *" })],
+			// Forgets old visitors, and asks GitHub what is new.
+			triggers: [triggers.scheduled({ schedule: "*/10 * * * *" })],
 			env: {
 				DB: bindings.d1({ name: "mysite", ...(id !== undefined && { id }) }),
 				LIMITER: bindings.rateLimit({ namespace: "1001", simple: { limit: 60, period: 60 } }),
+				// A deployment fails without the secrets that it names, so this one is named once it is there.
+				...(process.env["LIVE_HISTORY"] === "true" && { GITHUB_TOKEN: bindings.secret() }),
 			},
 		},
 	};
