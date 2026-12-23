@@ -1,0 +1,59 @@
+name: Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+  # Never the database of the real site.
+  D1_DATABASE_ID: ${{ vars.PREVIEW_D1_DATABASE_ID }}
+  NAME: pr-${{ github.event.number }}
+
+jobs:
+  # Off until someone sets the variable PREVIEWS_ENABLED. Forks never get the token.
+  preview:
+    name: Site for this pull request
+    if: >-
+      vars.PREVIEWS_ENABLED == 'true' && github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment: preview
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          bunx cf d1 migrations apply "$D1_DATABASE_ID"
+          bunx cf previews deploy --preview-name "$NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  clean:
+    name: Remove it
+    if: >-
+      vars.PREVIEWS_ENABLED == 'true' && github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    environment: preview
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bunx cf previews delete "$NAME" --worker mysite --force
