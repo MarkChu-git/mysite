@@ -1,18 +1,18 @@
-# Heliotrope
+# markOS
 
-The personal site of Mark Chu, named after a flower that turns to the light.
+The personal site of Mark Chu, at [markos.cat](https://markos.cat). It is always written like this, as macOS is.
 
-![A flower made of dots, with the light on one side](public/share/en-orange.jpg)
+![Five pixel cats in the light of a window, and a cardboard box](public/share/en-orange.jpg)
 
 It opens with one paragraph. The words in it can be played with: one opens a card with the projects, each as a drawing, one reads out the last weeks, one changes the light of the whole page.
 
-Then comes the name, made of light, behind three pieces of glass that can be moved.
+Under it five cats lie in the light of a window. They follow it wherever it is moved. They can be stroked, lifted, teased and thrown a piece of the light, and one of them moves into the box as soon as it stands somewhere else.
 
 Below that: one line for each year, with a grain of light for each thing made, the latest posts from the blog as sheets of paper if there are any, a spectrum to which every visitor can add one colour, and a head made of dots.
 
 Without WebGPU, without motion or without JavaScript the page is still complete. It speaks English and Chinese.
 
-A link to it shows the same flower, turning after the light where films are allowed. The light has the colour that one of the visitors left, drawn by lot. `bun run share` makes these pictures and films, and `bun run icon` the icon.
+A link to it shows the same cats, running after the light where films are allowed. The light has the colour that one of the visitors left, drawn by lot. `bun run share` makes these pictures and films, and `bun run cats` the icon and the picture of the room before its script has come. All of them come from [`src/domain/cats.ts`](src/domain/cats.ts).
 
 The student card is a drawing, not a document: `bun run card` makes it.
 
@@ -31,7 +31,8 @@ bun dev
 | Part                          | With                                                                                           |
 | ----------------------------- | ---------------------------------------------------------------------------------------------- |
 | Pages, rendered on the server | TanStack Start and Router, React 19, StyleX, Motion, React Bits, Paraglide                     |
-| Glass and grains              | WebGPU through [vgpu](https://github.com/vercel-labs/vgpu), shaders in WGSL                    |
+| Cats                          | Pixels, painted on a plain canvas                                                              |
+| Grains                        | WebGPU through [vgpu](https://github.com/vercel-labs/vgpu), shaders in WGSL                    |
 | API                           | Effect 4: one contract gives the server, the browser client and [`openapi.json`](openapi.json) |
 | Data                          | Cloudflare D1                                                                                  |
 | Runs on                       | Cloudflare Workers                                                                             |
@@ -39,7 +40,7 @@ bun dev
 ```
 src/domain/    what the page is about, as pure functions
 src/content/   the projects and links
-src/scene/     the two WebGPU scenes and when they run
+src/scene/     the room of the cats, the grains, and when they run
 src/ui/        what people see and touch
 src/bits/      components from React Bits, unchanged
 src/server/    the API
@@ -95,8 +96,8 @@ The last one also needs _Actions → General → Allow GitHub Actions to create 
 
 The days on the page come from GitHub. The site asks for them every ten minutes with a token of yours, which only needs to read what is public: [make a fine-grained one](https://github.com/settings/personal-access-tokens/new) without any permissions, give it to the site with `bunx cf workers secrets update GITHUB_TOKEN`, and set `LIVE_HISTORY`. Until then the page shows the copy in `data/contributions.json`.
 
-If the site's address is not `https://markchu.work`, change `SITE_URL` in [`src/content/site.ts`](src/content/site.ts).
+If the site's address is not `https://markos.cat`, change `SITE_URL` in [`src/content/site.ts`](src/content/site.ts).
 
 ## Thanks
 
-The glass began as vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).
+The glow of the grains is from vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).

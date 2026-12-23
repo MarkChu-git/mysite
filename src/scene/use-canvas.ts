@@ -20,6 +20,8 @@ export interface Running<R extends Renderer> {
 interface Options<R extends Renderer> {
 	/** Loads the graphics code and starts it. It is not called before the canvas is near the screen. */
 	readonly start: (canvas: HTMLCanvasElement, onLost: () => void) => Promise<R>;
+	/** Whether it draws with WebGPU. A drawing in large pixels does not need it. */
+	readonly needsGpu?: boolean;
 }
 
 /** Waits until the page has shown its text and has nothing urgent to do. */
@@ -44,7 +46,7 @@ const whenIdle = (run: () => void): (() => void) => {
  */
 export const useCanvas = <R extends Renderer>(
 	host: RefObject<HTMLElement | null>,
-	{ start }: Options<R>,
+	{ start, needsGpu = true }: Options<R>,
 ): Running<R> => {
 	const [isLive, setIsLive] = useState(false);
 	const [isStill, setIsStill] = useState(false);
@@ -56,7 +58,7 @@ export const useCanvas = <R extends Renderer>(
 		if (!element) {
 			return;
 		}
-		if (!("gpu" in navigator)) {
+		if (needsGpu && !("gpu" in navigator)) {
 			setIsStill(true);
 			return;
 		}
@@ -92,7 +94,7 @@ export const useCanvas = <R extends Renderer>(
 			send({ type: "start" });
 			try {
 				// A browser can know WebGPU and have nothing to run it on. Then the rest stays unloaded.
-				if ((await navigator.gpu.requestAdapter()) === null) {
+				if (needsGpu && (await navigator.gpu.requestAdapter()) === null) {
 					throw new Error("No graphics adapter");
 				}
 				const made = await begin(canvas, () => {
@@ -152,7 +154,7 @@ export const useCanvas = <R extends Renderer>(
 			send({ type: "leave" });
 			canvas.remove();
 		};
-	}, [host]);
+	}, [host, needsGpu]);
 
 	return { isLive, isStill, renderer };
 };

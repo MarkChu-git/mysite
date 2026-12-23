@@ -52,7 +52,7 @@ export const test = base.extend<Fixtures>({
 export const open = async (page: Page, path = "/") => {
 	await page.goto(path);
 	await page.waitForFunction(() => {
-		const button = document.querySelector("main ol button");
+		const button = document.querySelector("main section button");
 		return button !== null && Object.keys(button).some((key) => key.startsWith("__reactProps"));
 	});
 };
@@ -78,12 +78,6 @@ export const openProjects = async (page: Page) => {
 	await page.getByRole("main").getByRole("button", { name: "build things" }).click();
 	await expect(page.locator("#projects")).toHaveCSS("opacity", "1");
 };
-
-/** The glass from left to right. */
-export const glassOrder = (page: Page) =>
-	page
-		.locator("main ol [data-stage]")
-		.evaluateAll((items) => items.map((item) => item.dataset["stage"]));
 
 /** Scrolls through the page so that every part has loaded, and comes back. */
 export const visitAll = async (page: Page) => {

@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const TLA = path.join(ROOT, "node_modules/.bin/tla");
-const MODELS = ["canvas.tla.ts", "submission.tla.ts", "glass.tla.ts", "Visits.tla"] as const;
+const MODELS = ["canvas.tla.ts", "submission.tla.ts", "mood.tla.ts", "Visits.tla"] as const;
 
 interface Fault {
 	readonly model: (typeof MODELS)[number];
@@ -25,7 +25,7 @@ interface Fault {
 
 const LIFECYCLE = "src/scene/lifecycle.ts";
 const SUBMISSION = "src/domain/submission.ts";
-const GLASS = "src/domain/glass.ts";
+const MOOD = "src/domain/mood.ts";
 const VISITS = "formal/Visits.tla";
 
 const FAULTS: readonly Fault[] = [
@@ -86,32 +86,32 @@ const FAULTS: readonly Fault[] = [
 		breaks: "countsOnce",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "order.toSpliced(from, 1)",
-		to: "order.toSpliced(from, 0)",
-		breaks: "keepsEveryGlass",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: "if (facts.isHeld) {",
+		to: 'if (facts.isHeld && mood !== "leap") {',
+		breaks: "hangsFromTheHand",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "order.length - 1 ? -1 : 1",
-		to: "order.length - 1 ? 1 : 1",
-		breaks: "movesWhenTouched",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: 'case "held": {\n\t\t\treturn "fall";',
+		to: 'case "held": {\n\t\t\treturn "rest";',
+		breaks: "neverWalksOnAir",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "to >= order.length",
-		to: "to > order.length",
-		breaks: "goesWhereItIsSent",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: 'return facts.isUp ? mood : "rest";',
+		to: 'return "rest";',
+		breaks: "neverWalksOnAir",
 	},
 	{
-		model: "glass.tla.ts",
-		file: GLASS,
-		from: "to < 0",
-		to: "to < -3",
-		breaks: "goesWhereItIsSent",
+		model: "mood.tla.ts",
+		file: MOOD,
+		from: 'mood === "rest" ? "notice" : mood',
+		to: 'mood === "rest" ? "rest" : mood',
+		breaks: "isLeft",
 	},
 	{
 		model: "Visits.tla",
