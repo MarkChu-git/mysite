@@ -4,8 +4,7 @@
   - link "Mark Chu":
     - /url: "#main"
   - navigation "主导航":
-    - link "项目":
-      - /url: /zh#projects
+    - button "项目"
     - link "这一年":
       - /url: /zh#year
     - link "颜色":
@@ -17,26 +16,21 @@
     - /url: /
     - text: ""
 - main:
-  - text: 嗨，很高兴你来。我在 Monash 大学读计算机，课余给 agent 做点东西：一个
-  - link "替它们的决定把关":
-    - /url: https://github.com/MarkChu-git/typesafe-mcp
-  - text: ，一个
-  - link "带它们上大学":
-    - /url: https://github.com/MarkChu-git/Always-Ontrack
-  - text: ，一个
-  - link "把文件放在你想放的地方":
-    - /url: https://github.com/MarkChu-git/davloom
-  - text: 。
+  - text: 嗨，很高兴你来。我在
+  - button "Monash 大学"
+  - text: 读计算机，课余
+  - button "做点东西"
+  - text: ，多半是给 agent 的。
   - link "一年下来，大概长这样":
     - /url: "#year"
   - text: 。我也
   - link "写东西":
     - /url: https://me.markchu.work
-  - text: 。走之前，
+  - text: 。这一页的光由你决定：
   - slider "光的颜色"
-  - link "留下一种颜色":
+  - link "换一种颜色":
     - /url: "#light"
-  - text: ，或者
+  - text: ，喜欢的话就把它留下。或者，
   - button "打个招呼"
   - status
   - text: 吧。
@@ -48,23 +42,6 @@
       - button "长虹玻璃，第 2 块，共 3 块"
     - listitem:
       - button "透镜，第 3 块，共 3 块"
-  - heading "项目" [level=2]
-  - list:
-    - listitem:
-      - link "替 agent 的决定把关 typesafe-mcp":
-        - /url: https://github.com/MarkChu-git/typesafe-mcp
-    - listitem:
-      - link "带 agent 上大学 Always-OnTrack":
-        - /url: https://github.com/MarkChu-git/Always-Ontrack
-    - listitem:
-      - link "把文件放在你想放的地方 davloom":
-        - /url: https://github.com/MarkChu-git/davloom
-    - listitem:
-      - link "看一份简历适合哪些工作 AI Resume Match":
-        - /url: https://github.com/MarkChu-git/AI-Resume-Match
-    - listitem:
-      - link "帮你填表单 Google Forms AI":
-        - /url: https://github.com/MarkChu-git/google-forms-ai
   - heading "做东西的一年。" [level=2]
   - paragraph: /一共 \d+,\d+ 件。最亮的一天是 \d+年\d+月\d+日，有 \d+ 件。 \d+年\d+月到\d+年\d+月，有 \d+ 天做了些什么。/
   - heading "文章。" [level=2]
@@ -84,8 +61,6 @@
         - /url: https://me.markchu.work/posts/oldest
         - text: ""
         - time: /\d+年\d+月1日/
-  - link "全部文章":
-    - /url: https://me.markchu.work
   - heading "留下一种颜色。" [level=2]
   - slider "光的颜色": /\d+/
   - button "留下这种颜色"

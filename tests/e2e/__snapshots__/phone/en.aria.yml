@@ -1,70 +1,49 @@
 - link "Skip to content":
   - /url: "#main"
 - banner:
+  - link "Mark Chu":
+    - /url: "#main"
   - navigation "Main":
-    - link "Projects":
-      - /url: "#projects"
-    - link "Writing":
-      - /url: "#writing"
-    - link "Contact":
-      - /url: "#contact"
-  - 'button "Sound: off"'
-  - link "中文":
+    - button "Projects"
+    - link "Year":
+      - /url: /#year
+    - link "Colour":
+      - /url: /#light
+    - link "Blog":
+      - /url: https://me.markchu.work
+  - button "Sound"
+  - link "中 中文":
     - /url: /zh
+    - text: ""
 - main:
+  - text: Hi, good to see you here. I study computer science at
+  - button "Monash University"
+  - text: ", and in between I"
+  - button "build things"
+  - text: ", mostly for agents."
+  - link "This is what a year of it looks like":
+    - /url: "#year"
+  - text: . I
+  - link "write":
+    - /url: https://me.markchu.work
+  - text: ", too. The light on this page is yours:"
+  - slider "Colour of the light"
+  - link "make it any colour":
+    - /url: "#light"
+  - text: ", and leave it here if you like. Or just"
+  - button "say hello"
+  - status
+  - text: .
   - heading "Mark Chu" [level=1]
-  - list "Commands, in the order they run":
+  - list "Three pieces of glass":
     - listitem:
-      - button "grep, step 1 of 3"
-      - combobox "Keep projects about":
-        - option "everything" [selected]
-        - option "AI"
-        - option "infra"
-        - option "the web"
-        - option "study"
+      - button "Prism, 1 of 3"
     - listitem:
-      - button "sort, step 2 of 3"
-      - combobox "Sort by":
-        - option "most recent" [selected]
-        - option "name"
+      - button "Ribbed glass, 2 of 3"
     - listitem:
-      - button "head, step 3 of 3"
-      - combobox "Show the first":
-        - option "1"
-        - option "2"
-        - option "3"
-        - option "4" [selected]
-        - option "5"
-        - option "6"
-        - option "7"
-        - option "8"
-  - paragraph: I build tools for agents, and for the people who work with them.
-  - region "Projects":
-    - status: 4 of 7 projects
-    - button "Show all"
-    - list:
-      - listitem:
-        - link /typesafe-mcp An MCP server that checks an agent's decisions Dec \d+/:
-          - /url: https://github.com/MarkChu-git/typesafe-mcp
-          - text: ""
-          - time: /Dec \d+/
-      - listitem:
-        - link /Always-OnTrack Lets agents work with Monash's OnTrack, from the command line or over MCP Dec \d+/:
-          - /url: https://github.com/MarkChu-git/Always-Ontrack
-          - text: ""
-          - time: /Dec \d+/
-      - listitem:
-        - link /davloom WebDAV storage on Cloudflare or your own server Dec \d+/:
-          - /url: https://github.com/MarkChu-git/davloom
-          - text: ""
-          - time: /Dec \d+/
-      - listitem:
-        - link /OnTrack Pair Relay Pairs devices for OnTrack Aug \d+/:
-          - /url: https://github.com/MarkChu-git/ontrack-pair-relay
-          - text: ""
-          - time: /Aug \d+/
-  - heading /\d+,\d+ contributions in a year\./ [level=2]
-  - paragraph: /The brightest day, November \d+, \d+, had \d+\. \d+ active days of public GitHub activity, Dec \d+ to Dec \d+\./
+      - button "Lens, 3 of 3"
+  - heading "A year of making things." [level=2]
+  - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Dec \d+ to Dec \d+\./
   - heading "Writing." [level=2]
   - list:
     - listitem:
@@ -82,16 +61,14 @@
         - /url: https://me.markchu.work/posts/oldest
         - text: ""
         - time: /October 1, \d+/
-  - link "All posts":
-    - /url: https://me.markchu.work
   - heading "Leave a colour." [level=2]
-  - slider "Wavelength in nanometres": /\d+/
-  - button /Leave \d+ nm/
+  - slider "Colour of the light": /\d+/
+  - button "Leave this colour"
   - status: /\d+ visitors so far\./
 - contentinfo:
   - heading "Say hello." [level=2]
-  - link "markchu2022@gmail.com":
-    - /url: mailto:markchu2022@gmail.com
+  - link "hello@mail.markchu.work":
+    - /url: mailto:hello@mail.markchu.work
   - list "Elsewhere":
     - listitem:
       - link "GitHub":
@@ -102,7 +79,3 @@
     - listitem:
       - link "Blog":
         - /url: https://me.markchu.work
-    - listitem:
-      - link "Source":
-        - /url: https://github.com/MarkChu-git/mysite
-  - paragraph: Studying computer science, finance and product at Monash University.

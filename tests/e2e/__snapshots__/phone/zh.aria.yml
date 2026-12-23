@@ -1,70 +1,49 @@
 - link "跳到正文":
   - /url: "#main"
 - banner:
+  - link "Mark Chu":
+    - /url: "#main"
   - navigation "主导航":
-    - link "文章":
-      - /url: "#writing"
-    - link "联系":
-      - /url: "#contact"
-  - button "声音：关"
-  - link "English":
+    - button "项目"
+    - link "这一年":
+      - /url: /zh#year
+    - link "颜色":
+      - /url: /zh#light
+    - link "博客":
+      - /url: https://me.markchu.work
+  - button "声音"
+  - link "EN English":
     - /url: /
+    - text: ""
 - main:
+  - text: 嗨，很高兴你来。我在
+  - button "Monash 大学"
+  - text: 读计算机，课余
+  - button "做点东西"
+  - text: ，多半是给 agent 的。
+  - link "一年下来，大概长这样":
+    - /url: "#year"
+  - text: 。我也
+  - link "写东西":
+    - /url: https://me.markchu.work
+  - text: 。这一页的光由你决定：
+  - slider "光的颜色"
+  - link "换一种颜色":
+    - /url: "#light"
+  - text: ，喜欢的话就把它留下。或者，
+  - button "打个招呼"
+  - status
+  - text: 吧。
   - heading "Mark Chu" [level=1]
-  - list "命令，按执行顺序排列":
+  - list "三块玻璃":
     - listitem:
-      - button "grep，第 1 步，共 3 步"
-      - combobox "只看主题":
-        - option "全部" [selected]
-        - option "AI"
-        - option "基础设施"
-        - option "网页"
-        - option "学习"
+      - button "棱镜，第 1 块，共 3 块"
     - listitem:
-      - button "sort，第 2 步，共 3 步"
-      - combobox "排序方式":
-        - option "最近更新" [selected]
-        - option "名称"
+      - button "长虹玻璃，第 2 块，共 3 块"
     - listitem:
-      - button "head，第 3 步，共 3 步"
-      - combobox "显示前几个":
-        - option "1"
-        - option "2"
-        - option "3"
-        - option "4" [selected]
-        - option "5"
-        - option "6"
-        - option "7"
-        - option "8"
-  - paragraph: 我是 Mark Chu。我做工具，给 agent 用，也给和 agent 一起工作的人用。
-  - paragraph: 在 Monash 大学读计算机、金融与产品。
-  - region "项目":
-    - status: 共 7 个项目，显示 4 个
-    - button "看全部"
-    - list:
-      - listitem:
-        - link /typesafe-mcp 检查 agent 决策的 MCP 服务 \d+年\d+月/:
-          - /url: https://github.com/MarkChu-git/typesafe-mcp
-          - text: ""
-          - time: /\d+年\d+月/
-      - listitem:
-        - link /Always-OnTrack 让 agent 通过命令行或 MCP 使用 Monash 的 OnTrack \d+年\d+月/:
-          - /url: https://github.com/MarkChu-git/Always-Ontrack
-          - text: ""
-          - time: /\d+年\d+月/
-      - listitem:
-        - link /davloom WebDAV 存储，可以跑在 Cloudflare 或自己的服务器上 \d+年\d+月/:
-          - /url: https://github.com/MarkChu-git/davloom
-          - text: ""
-          - time: /\d+年\d+月/
-      - listitem:
-        - link /OnTrack Pair Relay 为 OnTrack 配对设备 \d+年8月/:
-          - /url: https://github.com/MarkChu-git/ontrack-pair-relay
-          - text: ""
-          - time: /\d+年8月/
-  - heading /一年，\d+,\d+ 次贡献。/ [level=2]
-  - paragraph: /一次贡献，一粒光。最亮的一天是 \d+年\d+月\d+日，有 \d+ 次。/
-  - paragraph: /\d+年\d+月至\d+年\d+月的公开 GitHub 活动，其中 \d+ 天有记录。/
+      - button "透镜，第 3 块，共 3 块"
+  - heading "做东西的一年。" [level=2]
+  - paragraph: /一共 \d+,\d+ 件。最亮的一天是 \d+年\d+月\d+日，有 \d+ 件。 \d+年\d+月到\d+年\d+月，有 \d+ 天做了些什么。/
   - heading "文章。" [level=2]
   - list:
     - listitem:
@@ -82,17 +61,14 @@
         - /url: https://me.markchu.work/posts/oldest
         - text: ""
         - time: /\d+年\d+月1日/
-  - link "全部文章":
-    - /url: https://me.markchu.work
   - heading "留下一种颜色。" [level=2]
-  - paragraph: 选一个波长，和所有人的光放在一起。每天一次，匿名，无需注册。
-  - slider "波长（纳米）": /\d+/
-  - button /留下 \d+ nm/
-  - status: /到现在有 \d+ 位访客留下了光。线越亮，选它的人越多。/
+  - slider "光的颜色": /\d+/
+  - button "留下这种颜色"
+  - status: /到现在有 \d+ 位访客留下了光。/
 - contentinfo:
   - heading "打个招呼吧。" [level=2]
-  - link "markchu2022@gmail.com":
-    - /url: mailto:markchu2022@gmail.com
+  - link "hello@mail.markchu.work":
+    - /url: mailto:hello@mail.markchu.work
   - list "其他地方":
     - listitem:
       - link "GitHub":
@@ -103,6 +79,3 @@
     - listitem:
       - link "Blog":
         - /url: https://me.markchu.work
-    - listitem:
-      - link "源代码":
-        - /url: https://github.com/MarkChu-git/mysite

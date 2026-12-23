@@ -4,8 +4,7 @@
   - link "Mark Chu":
     - /url: "#main"
   - navigation "Main":
-    - link "Projects":
-      - /url: /#projects
+    - button "Projects"
     - link "Year":
       - /url: /#year
     - link "Colour":
@@ -17,26 +16,21 @@
     - /url: /zh
     - text: ""
 - main:
-  - text: Hi, good to see you here. I study computer science at Monash University, and in between I build things for agents. One
-  - link "checks what they decide":
-    - /url: https://github.com/MarkChu-git/typesafe-mcp
-  - text: ", one"
-  - link "takes them to university":
-    - /url: https://github.com/MarkChu-git/Always-Ontrack
-  - text: ", one"
-  - link "keeps files wherever you like":
-    - /url: https://github.com/MarkChu-git/davloom
-  - text: .
+  - text: Hi, good to see you here. I study computer science at
+  - button "Monash University"
+  - text: ", and in between I"
+  - button "build things"
+  - text: ", mostly for agents."
   - link "This is what a year of it looks like":
     - /url: "#year"
   - text: . I
   - link "write":
     - /url: https://me.markchu.work
-  - text: ", too. Before you go,"
+  - text: ", too. The light on this page is yours:"
   - slider "Colour of the light"
-  - link "leave a colour":
+  - link "make it any colour":
     - /url: "#light"
-  - text: or
+  - text: ", and leave it here if you like. Or just"
   - button "say hello"
   - status
   - text: .
@@ -48,23 +42,6 @@
       - button "Ribbed glass, 2 of 3"
     - listitem:
       - button "Lens, 3 of 3"
-  - heading "Projects" [level=2]
-  - list:
-    - listitem:
-      - link "Checks what an agent decides typesafe-mcp":
-        - /url: https://github.com/MarkChu-git/typesafe-mcp
-    - listitem:
-      - link "Takes agents to university Always-OnTrack":
-        - /url: https://github.com/MarkChu-git/Always-Ontrack
-    - listitem:
-      - link "Keeps your files wherever you like davloom":
-        - /url: https://github.com/MarkChu-git/davloom
-    - listitem:
-      - link "Finds the jobs a résumé fits AI Resume Match":
-        - /url: https://github.com/MarkChu-git/AI-Resume-Match
-    - listitem:
-      - link "A hand with filling in forms Google Forms AI":
-        - /url: https://github.com/MarkChu-git/google-forms-ai
   - heading "A year of making things." [level=2]
   - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Dec \d+ to Dec \d+\./
   - heading "Writing." [level=2]
@@ -84,8 +61,6 @@
         - /url: https://me.markchu.work/posts/oldest
         - text: ""
         - time: /October 1, \d+/
-  - link "All posts":
-    - /url: https://me.markchu.work
   - heading "Leave a colour." [level=2]
   - slider "Colour of the light": /\d+/
   - button "Leave this colour"
