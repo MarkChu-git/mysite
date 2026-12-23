@@ -313,3 +313,27 @@ test("CAT-17 without motion the cats are still, and are at once where the light 
 	expect(await scene.count({ colour: HEART })).toBeGreaterThan(4);
 	await expect.poll(() => scene.count({ colour: HEART })).toBe(0);
 });
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+	test(`CAT-18 the room fits a window of another size, motion: ${reducedMotion}`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion });
+		await open(page);
+		const canvas = page.locator("main section").first().locator("canvas");
+		for (const [width, pixel] of [
+			[1000, 4],
+			[500, 3],
+		] as const) {
+			await page.setViewportSize({ width, height: 800 });
+			await expect
+				.poll(() =>
+					canvas.evaluate((element: HTMLCanvasElement) => {
+						const { width: wide, height: high } = element.getBoundingClientRect();
+						return [element.width, wide / element.width, high / element.height];
+					}),
+				)
+				.toStrictEqual([Math.ceil(width / pixel), pixel, pixel]);
+		}
+	});
+}

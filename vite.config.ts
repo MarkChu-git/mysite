@@ -40,8 +40,7 @@ export default defineConfig({
 		wgslVitePlugin(),
 		stylex.vite({ useCSSLayers: true }),
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
-		// The rules are few, and a page that brings them along is drawn one round trip earlier.
-		tanstackStart({ server: { build: { inlineCss: true } } }),
+		tanstackStart(),
 		react(),
 	],
 });

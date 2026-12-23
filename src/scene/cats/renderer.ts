@@ -68,32 +68,32 @@ export const createClowder = (
 		throw new Error("There is nothing to draw on");
 	}
 	canvas.style.imageRendering = "pixelated";
-	let pixel = 1;
 	let picture: Picture = emptyPicture(1, 1);
 	let room: Room | undefined;
 	let known = -1;
 	let request = 0;
 	let isPlaying = false;
+	// To ask in every frame would have the browser work out the page in every frame.
+	let size = options.measure();
 
 	/** The room fits the canvas. In another width, everybody takes a new place. */
 	const enter = (): Room => {
-		const { width, height, pixel: size, start } = options.measure();
+		const { width, height, pixel, start } = size;
 		const [across, down] = [
-			Math.max(1, Math.ceil(width / size)),
-			Math.max(1, Math.ceil(height / size)),
+			Math.max(1, Math.ceil(width / pixel)),
+			Math.max(1, Math.ceil(height / pixel)),
 		];
-		pixel = size;
 		if (picture.width !== across || picture.height !== down) {
 			picture = emptyPicture(across, down);
 			canvas.width = across;
 			canvas.height = down;
 			// Whole pixels of the drawing, from the lower left corner, whatever is left over.
 			canvas.style.inset = "auto auto 0 0";
-			canvas.style.width = `${across * size}px`;
-			canvas.style.height = `${down * size}px`;
+			canvas.style.width = `${across * pixel}px`;
+			canvas.style.height = `${down * pixel}px`;
 		}
-		if (room?.width !== width / size) {
-			room = furnish(width / size, start);
+		if (room?.width !== width / pixel) {
+			room = furnish(width / pixel, start);
 		}
 		return room;
 	};
@@ -166,6 +166,9 @@ export const createClowder = (
 			cancelAnimationFrame(request);
 		},
 		still,
+		resize: () => {
+			size = options.measure();
+		},
 		refresh: () => {
 			if (!isPlaying) {
 				paint();
@@ -183,8 +186,8 @@ export const createClowder = (
 			}
 		},
 		spotAt: ({ x, y }) => ({
-			x: x / pixel,
-			height: picture.height - BELOW - (y - canvas.offsetTop) / pixel,
+			x: x / size.pixel,
+			height: picture.height - BELOW - (y - canvas.offsetTop) / size.pixel,
 		}),
 		thingAt: (spot) => thingAt(enter(), spot),
 		isLit: (spot) => isLit(enter(), spot),

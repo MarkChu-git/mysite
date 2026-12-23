@@ -257,14 +257,19 @@ const FURS: Readonly<Record<Coat, Fur>> = {
 	},
 };
 
+/** One number for a place. The cats are drawn thirty times a second, too often to make up names. */
+const ROW = 256;
+const keyOf = (x: number, y: number) => y * ROW + x;
+const AROUND = [-ROW - 1, -ROW, -ROW + 1, -1, 1, ROW - 1, ROW, ROW + 1];
+
 /** A sheet of paper on which later strokes cover earlier ones. */
 const sheet = () => {
-	const pixels = new Map<string, Pixel>();
+	const pixels = new Map<number, Pixel>();
 	return {
 		pixels,
 		put: (left: number, top: number, ink: Ink, isDark = false) => {
 			const [x, y] = [Math.round(left), Math.round(top)];
-			pixels.set(`${x},${y}`, { x, y, ink, isDark });
+			pixels.set(keyOf(x, y), { x, y, ink, isDark });
 		},
 	};
 };
@@ -276,9 +281,9 @@ const drawFace = (
 	x0: number,
 	y0: number,
 ) => {
-	const face = new Set<string>();
+	const face = new Set<number>();
 	const paint = (x: number, y: number, ink: Ink, isDark = false) => {
-		face.add(`${x0 + x},${y0 + y}`);
+		face.add(keyOf(x0 + x, y0 + y));
 		put(x0 + x, y0 + y, ink, isDark);
 	};
 	for (const [y, row] of FACES[coat].entries()) {
@@ -307,12 +312,12 @@ const drawFace = (
 		}
 	}
 	// The fur around the head lies in its shade.
-	for (const [key, pixel] of pixels) {
-		const touches = [-1, 0, 1].some((x) =>
-			[-1, 0, 1].some((y) => face.has(`${pixel.x + x},${pixel.y + y}`)),
-		);
-		if (touches && !face.has(key)) {
-			pixels.set(key, { ...pixel, isDark: true });
+	for (const place of face) {
+		for (const beside of AROUND) {
+			const pixel = pixels.get(place + beside);
+			if (pixel && !face.has(place + beside)) {
+				pixels.set(place + beside, { ...pixel, isDark: true });
+			}
 		}
 	}
 };
@@ -408,7 +413,7 @@ const sitting = (on: Sheet, fur: Fur, look: Look) => {
 		drawFace(on, { ...look, eyes: 0 }, -7, -22);
 		for (let y = -19; y <= -11; y += 1) {
 			for (let x = -7; x <= 7; x += 1) {
-				if (on.pixels.has(`${x},${y}`)) {
+				if (on.pixels.has(keyOf(x, y))) {
 					on.put(x, y, fur.coat((x + 7) / 14, (y + 19) / 16, x), y > -13);
 				}
 			}

@@ -7,6 +7,8 @@ export interface Renderer {
 	readonly pause: () => void;
 	/** Draws the picture once, at rest. */
 	readonly still: () => void;
+	/** The canvas has another size. Whoever asks for it in every frame does not need this. */
+	readonly resize?: () => void;
 	readonly dispose: () => void;
 }
 
@@ -66,7 +68,8 @@ export const useCanvas = <R extends Renderer>(
 		let cancelIdle: (() => void) | undefined;
 		const canvas = document.createElement("canvas");
 		canvas.ariaHidden = "true";
-		canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+		// Hidden until it is drawn: a renderer may give it another place, which would count as a jump.
+		canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;visibility:hidden";
 		element.appendChild(canvas);
 
 		const release = () => {
@@ -105,6 +108,7 @@ export const useCanvas = <R extends Renderer>(
 					return;
 				}
 				renderer.current = made;
+				canvas.style.visibility = "visible";
 				send({ type: "started" });
 			} catch {
 				// No device, or a driver that refuses the shaders. The still picture stays.
@@ -126,6 +130,7 @@ export const useCanvas = <R extends Renderer>(
 		);
 		// A picture at rest has no next frame in which it would notice its new size.
 		const size = new ResizeObserver(() => {
+			renderer.current?.resize?.();
 			if (machine.calm && machine.onScreen) {
 				renderer.current?.still();
 			}
