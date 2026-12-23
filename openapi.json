@@ -1,0 +1,700 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "Mark Chu",
+		"version": "1.0.0",
+		"description": "The public API behind Mark Chu's homepage."
+	},
+	"paths": {
+		"/api/spectrum": {
+			"get": {
+				"tags": [
+					"spectrum"
+				],
+				"operationId": "spectrum.read",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Spectrum",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Spectrum"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/BadRequestProblemEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalServerErrorProblemEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "Temporarily unavailable",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableEncoded"
+								}
+							}
+						}
+					}
+				},
+				"summary": "The light left by all visitors"
+			}
+		},
+		"/api/spectrum/mine": {
+			"put": {
+				"tags": [
+					"spectrum"
+				],
+				"operationId": "spectrum.leave",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Spectrum",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Spectrum"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/BadRequestProblemEncoded"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Too many requests",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooManyRequestsEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalServerErrorProblemEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "Temporarily unavailable",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableEncoded"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Leave a wavelength, or change the one left today",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"nm": {
+										"$ref": "#/components/schemas/Wavelength"
+									}
+								},
+								"required": [
+									"nm"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/writing": {
+			"get": {
+				"tags": [
+					"writing"
+				],
+				"operationId": "writing.latest",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"posts": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/Post"
+											}
+										}
+									},
+									"required": [
+										"posts"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/BadRequestProblemEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalServerErrorProblemEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "Temporarily unavailable",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableEncoded"
+								}
+							}
+						}
+					}
+				},
+				"summary": "The latest posts from the blog"
+			}
+		},
+		"/api/history": {
+			"get": {
+				"tags": [
+					"history"
+				],
+				"operationId": "history.read",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "History",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/History"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/BadRequestProblemEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalServerErrorProblemEncoded"
+								}
+							}
+						}
+					}
+				},
+				"summary": "How much was made on each day"
+			}
+		},
+		"/api/health": {
+			"get": {
+				"tags": [
+					"system"
+				],
+				"operationId": "system.health",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"status": {
+											"type": "string",
+											"enum": [
+												"ok"
+											]
+										}
+									},
+									"required": [
+										"status"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/BadRequestProblemEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalServerErrorProblemEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "Temporarily unavailable",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableEncoded"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Whether the site and its database work"
+			}
+		},
+		"/api/vitals": {
+			"post": {
+				"tags": [
+					"system"
+				],
+				"operationId": "system.vitals",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/BadRequestProblemEncoded"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Too many requests",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooManyRequestsEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalServerErrorProblemEncoded"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Report how fast the page was for a visitor",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Vital"
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"InternalServerErrorProblemEncoded": {
+				"type": "object",
+				"properties": {
+					"detail": {
+						"type": "string"
+					},
+					"instance": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"about:blank"
+						]
+					},
+					"status": {
+						"type": "number",
+						"enum": [
+							500
+						]
+					},
+					"title": {
+						"type": "string",
+						"enum": [
+							"Internal Server Error"
+						]
+					}
+				},
+				"required": [
+					"type"
+				],
+				"additionalProperties": false
+			},
+			"BadRequestProblemEncoded": {
+				"type": "object",
+				"properties": {
+					"detail": {
+						"type": "string"
+					},
+					"instance": {
+						"type": "string"
+					},
+					"errors": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"path": {
+									"type": "array",
+									"items": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "number"
+											},
+											{
+												"type": "string",
+												"enum": [
+													"Infinity",
+													"-Infinity",
+													"NaN"
+												]
+											}
+										]
+									}
+								},
+								"message": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"path",
+								"message"
+							],
+							"additionalProperties": false
+						}
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"about:blank"
+						]
+					},
+					"status": {
+						"type": "number",
+						"enum": [
+							400
+						]
+					},
+					"title": {
+						"type": "string",
+						"enum": [
+							"Bad Request"
+						]
+					}
+				},
+				"required": [
+					"type"
+				],
+				"additionalProperties": false
+			},
+			"TooManyRequestsEncoded": {
+				"type": "object",
+				"properties": {
+					"detail": {
+						"type": "string"
+					},
+					"instance": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"about:blank"
+						]
+					},
+					"status": {
+						"type": "number",
+						"enum": [
+							429
+						]
+					},
+					"title": {
+						"type": "string",
+						"enum": [
+							"Too many requests"
+						]
+					}
+				},
+				"required": [
+					"type"
+				],
+				"additionalProperties": false
+			},
+			"Vital": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"enum": [
+							"CLS",
+							"FCP",
+							"INP",
+							"LCP",
+							"TTFB"
+						]
+					},
+					"value": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 600000
+					},
+					"rating": {
+						"type": "string",
+						"enum": [
+							"good",
+							"needs-improvement",
+							"poor"
+						]
+					},
+					"page": {
+						"type": "string",
+						"enum": [
+							"/",
+							"/zh"
+						]
+					}
+				},
+				"required": [
+					"name",
+					"value",
+					"rating",
+					"page"
+				],
+				"additionalProperties": false
+			},
+			"UnavailableEncoded": {
+				"type": "object",
+				"properties": {
+					"detail": {
+						"type": "string"
+					},
+					"instance": {
+						"type": "string"
+					},
+					"type": {
+						"type": "string",
+						"enum": [
+							"about:blank"
+						]
+					},
+					"status": {
+						"type": "number",
+						"enum": [
+							503
+						]
+					},
+					"title": {
+						"type": "string",
+						"enum": [
+							"Temporarily unavailable"
+						]
+					}
+				},
+				"required": [
+					"type"
+				],
+				"additionalProperties": false
+			},
+			"History": {
+				"type": "object",
+				"properties": {
+					"from": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+					},
+					"total": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"days": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": 0,
+							"maximum": 9007199254740991
+						},
+						"minItems": 1
+					}
+				},
+				"required": [
+					"from",
+					"total",
+					"days"
+				],
+				"additionalProperties": false
+			},
+			"Post": {
+				"type": "object",
+				"properties": {
+					"title": {
+						"type": "string",
+						"minLength": 1
+					},
+					"href": {
+						"type": "string",
+						"pattern": "^https:\\/\\/me\\.markchu\\.work\\/"
+					},
+					"date": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+					}
+				},
+				"required": [
+					"title",
+					"href",
+					"date"
+				],
+				"additionalProperties": false
+			},
+			"Spectrum": {
+				"type": "object",
+				"properties": {
+					"total": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"counts": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"nm": {
+									"$ref": "#/components/schemas/Wavelength"
+								},
+								"count": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 9007199254740991
+								}
+							},
+							"required": [
+								"nm",
+								"count"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"total",
+					"counts"
+				],
+				"additionalProperties": false
+			},
+			"Wavelength": {
+				"type": "integer",
+				"minimum": 380,
+				"maximum": 700,
+				"description": "A wavelength of visible light, in nanometres"
+			}
+		},
+		"securitySchemes": {}
+	},
+	"security": [],
+	"tags": [
+		{
+			"name": "spectrum",
+			"description": "One wavelength per visitor per day. No personal data is kept."
+		},
+		{
+			"name": "writing"
+		},
+		{
+			"name": "history"
+		},
+		{
+			"name": "system"
+		}
+	]
+}
