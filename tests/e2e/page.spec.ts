@@ -7,8 +7,20 @@ import sharp from "sharp";
 import { expect, glassOrder, goTo, open, openProjects, test, visitAll } from "./setup.ts";
 
 const LANGUAGES = [
-	{ path: "/", lang: "en", other: "/zh", intro: "Hi, good to see you here." },
-	{ path: "/zh", lang: "zh", other: "/", intro: "嗨，很高兴你来。" },
+	{
+		path: "/",
+		lang: "en",
+		other: "/zh",
+		title: "Heliotrope, the personal site of Mark Chu",
+		intro: "my personal site.",
+	},
+	{
+		path: "/zh",
+		lang: "zh",
+		other: "/",
+		title: "Heliotrope，Mark Chu 的个人主页",
+		intro: "我的个人主页。",
+	},
 ] as const;
 
 /** Everything that can be pressed now. */
@@ -18,7 +30,7 @@ const controls = (page: Page) =>
 const overflow = (page: Page) =>
 	page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-for (const { path, lang, other, intro } of LANGUAGES) {
+for (const { path, lang, other, title, intro } of LANGUAGES) {
 	test.describe(`in ${lang}`, () => {
 		test("STAGE-01 the name and the introduction are there without scripts", async ({
 			browser,
@@ -70,18 +82,41 @@ for (const { path, lang, other, intro } of LANGUAGES) {
 			const meta = (name: string) =>
 				page.locator(`meta[property="${name}"], meta[name="${name}"]`).getAttribute("content");
 			expect((await meta("description"))?.length).toBeGreaterThan(20);
-			expect(await meta("og:title")).toBe("Mark Chu");
+			await expect(page).toHaveTitle(title);
+			expect(await meta("og:title")).toBe(title);
+			expect(await meta("og:site_name")).toBe("Heliotrope");
 			expect(await meta("twitter:card")).toBe("summary_large_image");
 			expect(await page.locator('link[rel="canonical"]').getAttribute("href")).toBe(
 				`https://markchu.work${path}`,
 			);
-			const picture = await request.get(new URL((await meta("og:image")) ?? "").pathname);
+			const pathOf = async (name: string) => new URL((await meta(name)) ?? "").pathname;
+			expect(await pathOf("og:image")).toMatch(new RegExp(`^/share/${lang}-[a-z]+\\.jpg$`, "u"));
+			const picture = await request.get(await pathOf("og:image"));
 			expect(picture.headers()["content-type"]).toBe("image/jpeg");
-			expect((await picture.body()).length).toBeLessThan(300_000);
-			const person = JSON.parse(
+			expect(picture.headers()["cross-origin-resource-policy"]).toBeUndefined();
+			const body = await picture.body();
+			expect(body.length).toBeLessThan(300_000);
+			const { width, height } = await sharp(body).metadata();
+			expect([width, height].map(String)).toStrictEqual([
+				await meta("og:image:width"),
+				await meta("og:image:height"),
+			]);
+			const film = await request.get(await pathOf("og:video"));
+			expect(film.headers()["content-type"]).toBe("video/mp4");
+			// Messages on a phone take 10 MB for everything together.
+			expect((await film.body()).length).toBeLessThan(2_000_000);
+			for (const icon of ["icon", "apple-touch-icon"]) {
+				const href = await page.locator(`link[rel="${icon}"]`).getAttribute("href");
+				expect((await request.get(href ?? "")).headers()["content-type"]).toMatch(/^image\//u);
+			}
+			const site = JSON.parse(
 				(await page.locator('script[type="application/ld+json"]').textContent()) ?? "",
 			);
-			expect(person).toMatchObject({ "@type": "Person", name: "Mark Chu" });
+			expect(site).toMatchObject({
+				"@type": "WebSite",
+				name: "Heliotrope",
+				about: { "@type": "Person", name: "Mark Chu" },
+			});
 		});
 
 		test("SHELL-12 a page that does not exist leads home", async ({ page }) => {

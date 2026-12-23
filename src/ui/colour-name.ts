@@ -1,15 +1,15 @@
+import { colourOf, type Colour } from "#/domain/colours.ts";
 import { m } from "#/paraglide/messages.js";
 
-/** Where each colour ends, in nanometres. */
-const NAMES: readonly (readonly [number, () => string])[] = [
-	[435, m.colour_violet],
-	[485, m.colour_blue],
-	[505, m.colour_cyan],
-	[565, m.colour_green],
-	[590, m.colour_yellow],
-	[620, m.colour_orange],
-];
+const NAMES: Readonly<Record<Colour, () => string>> = {
+	violet: m.colour_violet,
+	blue: m.colour_blue,
+	cyan: m.colour_cyan,
+	green: m.colour_green,
+	yellow: m.colour_yellow,
+	orange: m.colour_orange,
+	red: m.colour_red,
+};
 
 /** What people call the colour of a wavelength. */
-export const nameOf = (nm: number): string =>
-	(NAMES.find(([end]) => nm < end)?.[1] ?? m.colour_red)();
+export const nameOf = (nm: number): string => NAMES[colourOf(nm)]();

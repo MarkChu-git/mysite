@@ -16,7 +16,9 @@
     - /url: /zh
     - text: ""
 - main:
-  - text: Hi, good to see you here. I study computer science at
+  - text: Hi, welcome to
+  - button "Heliotrope"
+  - text: ", my personal site. I study computer science at"
   - button "Monash University"
   - text: ", and in between I"
   - button "build things"

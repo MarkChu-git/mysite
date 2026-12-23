@@ -1,14 +1,18 @@
-# Mark Chu's homepage
+# Heliotrope
 
-It opens with one paragraph. The words in it can be played with: one opens a card with the projects, each as a drawing, one reads out a year, one changes the light of the whole page.
+The personal site of Mark Chu, named after a flower that turns to the light.
+
+![A flower made of dots, with the light on one side](public/share/en-orange.jpg)
+
+It opens with one paragraph. The words in it can be played with: one opens a card with the projects, each as a drawing, one reads out the last weeks, one changes the light of the whole page.
 
 Then comes the name, made of light, behind three pieces of glass that can be moved.
 
-![The name behind the glass](public/share.jpg)
-
-Below that: a year with one grain of light for each thing made, the latest posts from the blog as sheets of paper if there are any, a spectrum to which every visitor can add one colour, and a head made of dots.
+Below that: one line for each year, with a grain of light for each thing made, the latest posts from the blog as sheets of paper if there are any, a spectrum to which every visitor can add one colour, and a head made of dots.
 
 Without WebGPU, without motion or without JavaScript the page is still complete. It speaks English and Chinese.
+
+A link to it shows the same flower, turning after the light where films are allowed. The light has the colour that one of the visitors left, drawn by lot. `bun run share` makes these pictures and films, and `bun run icon` the icon.
 
 The student card is a drawing, not a document: `bun run card` makes it.
 

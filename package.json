@@ -33,6 +33,8 @@
 		"lighthouse": "lhci autorun --config=config/lighthouserc.json",
 		"font:zh": "bun scripts/subset-chinese.ts",
 		"card": "bun scripts/render-card.ts",
+		"icon": "bun scripts/render-icon.ts",
+		"share": "bun scripts/render-share.ts",
 		"stills": "bun scripts/render-stills.ts"
 	},
 	"dependencies": {

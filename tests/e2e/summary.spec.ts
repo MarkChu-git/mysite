@@ -23,6 +23,34 @@ for (const [path, last] of [
 	});
 }
 
+test("SUM-09 says what this is, and what its name means", async ({ page }) => {
+	await open(page);
+	const text = page.locator("main section").first();
+	await expect(text).toContainText("welcome to Heliotrope, my personal site.", {
+		useInnerText: true,
+	});
+	const name = text.getByRole("button", { name: "Heliotrope" });
+	await expect(opened(page)).toHaveCount(0);
+	await name.click();
+	await expect(opened(page)).toHaveText("A flower that turns to the light");
+	await page.keyboard.press("Escape");
+	await expect(opened(page)).toHaveCount(0);
+	// It looks at the pointer.
+	const middle = name.locator("circle").first();
+	const place = async () => (await middle.boundingBox())!;
+	const flower = (await name.locator("svg").boundingBox())!;
+	const turnedTo = async (x: number, y: number) => {
+		await page.mouse.move(x, y);
+		await page.waitForTimeout(800);
+		return place();
+	};
+	const left = await turnedTo(0, flower.y + flower.height / 2);
+	const right = await turnedTo(page.viewportSize()!.width - 1, flower.y + flower.height / 2);
+	const below = await turnedTo(flower.x + flower.width / 2, page.viewportSize()!.height - 1);
+	expect(right.x - left.x).toBeGreaterThan(3);
+	expect(below.y - right.y).toBeGreaterThan(2);
+});
+
 test("SUM-03 the text names no project, and has one way to all of them", async ({ page }) => {
 	await open(page);
 	const text = page.locator("main section").first();
@@ -61,6 +89,16 @@ test.describe("the student card", () => {
 			await expect(student(page)).toBeHidden();
 		});
 	}
+
+	test("SUM-04 is the same card in Chinese", async ({ page }) => {
+		const cardOf = async (path: string) => {
+			await open(page, path);
+			const card = page.locator("#student");
+			await expect(card).toHaveText(/^\s*$/u);
+			return card.locator("img").getAttribute("src");
+		};
+		expect(await cardOf("/zh")).toBe(await cardOf("/"));
+	});
 
 	test("SUM-04 is a picture without scripts", async ({ browser }) => {
 		const context = await browser.newContext({ javaScriptEnabled: false });
