@@ -375,9 +375,8 @@ test("SHELL-14 the bar says what is being read, and the name only once it has go
 	await expect(name).toHaveAttribute("inert");
 });
 
-/** How many pixels of the portrait have a colour. */
-const colourIn = async (page: Page) => {
-	const shot = await page.locator("#contact img").screenshot();
+/** How many pixels in a picture of the portrait have a colour. */
+const colourIn = async (shot: Buffer) => {
 	const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 	let count = 0;
 	for (let at = 0; at < data.length; at += 3) {
@@ -396,13 +395,20 @@ test("SHELL-15 the head is made of dots, and a pointer brings out its colours", 
 	await expect(veil.locator("canvas")).toBeVisible();
 	// The dots come up from nothing.
 	await page.waitForTimeout(3000);
-	const before = await colourIn(page);
+	const head = page.locator("#contact img");
+	const before = await colourIn(await head.screenshot());
 	expect(before).toBeLessThan(100);
 	const box = (await veil.boundingBox())!;
-	// One stroke. Without a graphics card a frame takes long, and each stop would wait for two.
-	await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.3);
-	await page.mouse.move(box.x + box.width * 0.57, box.y + box.height * 0.52);
-	await expect.poll(() => colourIn(page)).toBeGreaterThan(before + 1000);
+	// Under a pointer the head is drawn all the time, which takes every core of a machine without a
+	// graphics card. So it is one stroke, and the counting waits until the pointer has left.
+	const stroke = async () => {
+		await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.3);
+		await page.mouse.move(box.x + box.width * 0.57, box.y + box.height * 0.52);
+		const shot = await head.screenshot();
+		await page.mouse.move(1, 1);
+		return colourIn(shot);
+	};
+	await expect.poll(stroke, { timeout: 25_000 }).toBeGreaterThan(before + 1000);
 });
 
 test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
@@ -417,7 +423,7 @@ test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
 	await expect
 		.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
 		.toBeGreaterThan(500);
-	expect(await colourIn(page)).toBeGreaterThan(1000);
+	expect(await colourIn(await page.locator("#contact img").screenshot())).toBeGreaterThan(1000);
 });
 
 /** Lines of text that run into each other or off the screen, as the visitor sees them. */
