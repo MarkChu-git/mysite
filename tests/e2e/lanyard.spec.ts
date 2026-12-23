@@ -58,3 +58,21 @@ for (const [device, viewport] of Object.entries({
 		}
 	});
 }
+
+test("SUM-04 a press where the card was a moment ago does not put it away", async ({ page }) => {
+	test.setTimeout(120_000);
+	await open(page);
+	await page.getByRole("button", { name: "Monash University" }).click();
+	const canvas = student(page).locator("canvas");
+	await expect(canvas).toBeVisible({ timeout: 40_000 });
+	await page.mouse.move(8, page.viewportSize()!.height - 8);
+	// The card has swung away since the pointer last moved.
+	await canvas.evaluate((element) => {
+		element.style.cursor = "grab";
+	});
+	await page.mouse.down();
+	await page.mouse.up();
+	await expect(page.locator("#student[open]")).toBeVisible();
+	await ways["by a press next to it"](page);
+	await expect(student(page)).toBeHidden();
+});
