@@ -16,8 +16,10 @@
     - /url: /
     - text: ""
 - main:
-  - text: 嗨，很高兴你来。我在
-  - button "Monash 大学"
+  - text: 嗨，欢迎来到
+  - button "Heliotrope"
+  - text: ，我的个人主页。我在
+  - button "莫纳什大学"
   - text: 读计算机，课余
   - button "做点东西"
   - text: ，多半是给 agent 的。

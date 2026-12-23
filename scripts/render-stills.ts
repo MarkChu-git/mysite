@@ -1,5 +1,5 @@
 /**
- * Photographs the optical table for visitors whose browser cannot draw it, and for link previews.
+ * Photographs the optical table for visitors whose browser cannot draw it.
  *
  * Run it against a built site after a change to the shader: `bun scripts/render-stills.ts <url>`.
  */
@@ -49,7 +49,6 @@ const browser = await chromium.launch({
 const photograph = async (
 	order: (typeof ORDERS)[number],
 	{ width, height, scale }: { width: number; height: number; scale: number },
-	style = "",
 ): Promise<{ picture: Buffer; top: number }> => {
 	const context = await browser.newContext({
 		viewport: { width, height },
@@ -59,7 +58,7 @@ const photograph = async (
 	});
 	const page = await context.newPage();
 	await page.goto(site);
-	await page.addStyleTag({ content: ONLY_PICTURE + style });
+	await page.addStyleTag({ content: ONLY_PICTURE });
 	await page.locator("main canvas").first().waitFor({ state: "attached" });
 	// Sent to the left one by one, the last first, the pieces end up in this order.
 	for (const glass of order.toReversed()) {
@@ -98,13 +97,4 @@ for (const order of ORDERS) {
 	}
 }
 
-if (only === undefined || only === "share") {
-	const { picture } = await photograph(
-		ORDERS[0],
-		{ width: 1200, height: 630, scale: 1 },
-		":root { --unit: 187px !important; } main > section { margin-block: 1rem 0 !important; }",
-	);
-	await sharp(picture).jpeg({ quality: 88, mozjpeg: true }).toFile("public/share.jpg");
-	console.log("share");
-}
 await browser.close();

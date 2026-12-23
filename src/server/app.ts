@@ -1,5 +1,5 @@
 import { D1Client } from "@effect/sql-d1";
-import { ByteSize, Effect, Layer, Logger, ManagedRuntime } from "effect";
+import { ByteSize, Effect, Layer, Logger, ManagedRuntime, Random } from "effect";
 import {
 	FetchHttpClient,
 	type HttpClient,
@@ -10,6 +10,7 @@ import {
 } from "effect/http";
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
+import { colourOf, drawLight, type Colour } from "#/domain/colours.ts";
 import type { Contributions } from "#/domain/contributions.ts";
 
 import { Api } from "./contract.ts";
@@ -55,9 +56,14 @@ export interface App {
 	readonly fetch: (request: Request) => Promise<Response>;
 	/** What the page shows of the owner's days. Never fails. */
 	readonly history: () => Promise<Contributions>;
+	/** Whose light a link to the page is shown in: that of one visitor, drawn by lot. Never fails. */
+	readonly light: () => Promise<Colour>;
 	/** What has to happen every few minutes: forget old visitors, and ask GitHub what is new. */
 	readonly tend: () => Promise<void>;
 }
+
+/** Before the first visitor has left a colour, the light is that of a warm lamp. */
+const LAMP = 604;
 
 /** Everything behind `/api`. Tests pass their own bindings and their own way out to the network. */
 export const makeApp = (
@@ -69,6 +75,19 @@ export const makeApp = (
 		History.layer(bindings.GITHUB_TOKEN).pipe(Layer.provide(http)),
 	).pipe(Layer.provide(database(bindings)), Layer.provideMerge(Logs));
 	const runtime = ManagedRuntime.make(services);
+	/** Every page asks for this, so the database is asked at most once a minute. */
+	const spectrum = Effect.runSync(
+		Effect.cachedWithTTL(
+			Effect.flatMap(SpectrumStore, ({ read }) => read).pipe(
+				Effect.map(({ counts }) => counts),
+				Effect.timeout("1 second"),
+				Effect.catch((error) =>
+					Effect.as(Effect.logError("The light could not be read", error), []),
+				),
+			),
+			"1 minute",
+		),
+	);
 	const { handler } = HttpRouter.toWebHandler(
 		Routes.pipe(
 			Layer.provide([
@@ -84,6 +103,12 @@ export const makeApp = (
 	return {
 		fetch: (request) => handler(request),
 		history: () => runtime.runPromise(Effect.flatMap(History, ({ read }) => read)),
+		light: () =>
+			runtime.runPromise(
+				Effect.zipWith(spectrum, Random.next, (counts, chance) =>
+					colourOf(drawLight(counts, chance) ?? LAMP),
+				),
+			),
 		tend: () =>
 			runtime.runPromise(
 				Effect.all(

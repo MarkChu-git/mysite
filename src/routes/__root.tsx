@@ -8,7 +8,9 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { LINKS, MAIN, NAME, SITE_URL } from "#/content/site.ts";
+import { loadLight } from "#/client/light.ts";
+import { LINKS, MAIN, NAME, SITE, SITE_URL } from "#/content/site.ts";
+import type { Colour } from "#/domain/colours.ts";
 import { m } from "#/paraglide/messages.js";
 import { getLocale, localizeHref } from "#/paraglide/runtime.js";
 import { Bar } from "#/ui/bar.tsx";
@@ -19,8 +21,30 @@ import "../styles/global.css";
 
 const address = (locale: "en" | "zh") => `${SITE_URL}${localizeHref("/", { locale })}`;
 
+/** What a link to the page shows: a flower, in the light of one of the visitors. */
+const preview = (light: Colour) => {
+	const file = `${SITE_URL}/share/${getLocale()}-${light}`;
+	const size = { width: "1200", height: "630" };
+	return (
+		[
+			["image", `${file}.jpg`],
+			["image:type", "image/jpeg"],
+			["image:width", size.width],
+			["image:height", size.height],
+			["image:alt", m.page_title()],
+			// It moves where that is allowed. Everywhere else there is the picture.
+			["video", `${file}.mp4`],
+			["video:secure_url", `${file}.mp4`],
+			["video:type", "video/mp4"],
+			["video:width", size.width],
+			["video:height", size.height],
+		] as const
+	).map(([name, content]) => ({ property: `og:${name}`, content }));
+};
+
 export const Route = createRootRoute({
-	head: () => ({
+	loader: () => loadLight(),
+	head: ({ loaderData: light = "orange" }) => ({
 		meta: [
 			{ charSet: "utf-8" },
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
@@ -31,19 +55,23 @@ export const Route = createRootRoute({
 			{ property: "og:title", content: m.page_title() },
 			{ property: "og:description", content: m.page_description() },
 			{ property: "og:url", content: address(getLocale()) },
-			{ property: "og:image", content: `${SITE_URL}/share.jpg` },
-			{ property: "og:image:width", content: "1200" },
-			{ property: "og:image:height", content: "630" },
-			{ property: "og:image:alt", content: NAME },
+			{ property: "og:site_name", content: SITE },
+			{ property: "og:locale", content: getLocale() === "en" ? "en_AU" : "zh_CN" },
+			...preview(light),
 			{ name: "twitter:card", content: "summary_large_image" },
 			{
 				"script:ld+json": {
 					"@context": "https://schema.org",
-					"@type": "Person",
-					name: NAME,
+					"@type": "WebSite",
+					name: SITE,
 					url: SITE_URL,
-					email: `mailto:${LINKS.email}`,
-					sameAs: [LINKS.github, LINKS.linkedin, LINKS.blog],
+					about: {
+						"@type": "Person",
+						name: NAME,
+						url: SITE_URL,
+						email: `mailto:${LINKS.email}`,
+						sameAs: [LINKS.github, LINKS.linkedin, LINKS.blog],
+					},
 				},
 			},
 		],
@@ -58,6 +86,7 @@ export const Route = createRootRoute({
 				crossOrigin: "anonymous",
 			},
 			{ rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
+			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 			{ rel: "canonical", href: address(getLocale()) },
 			{ rel: "alternate", hrefLang: "en", href: address("en") },
 			{ rel: "alternate", hrefLang: "zh", href: address("zh") },

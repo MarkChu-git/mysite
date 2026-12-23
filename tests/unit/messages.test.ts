@@ -7,8 +7,8 @@ const placeholders = (text: unknown) =>
 	JSON.stringify(text)
 		.match(/\{\w+\}/gu)
 		?.toSorted() ?? [];
-/** A name, and the way back to the other language. */
-const SHARED = new Set(["$schema", "page_title", "other_language"]);
+/** Where the format comes from, and the way back to the other language. */
+const SHARED = new Set(["$schema", "other_language"]);
 
 describe("SHELL-02 the two languages", () => {
 	it("say the same things", () => {

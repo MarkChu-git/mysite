@@ -1,6 +1,9 @@
 /** Where the site lives. Search engines and link previews need whole addresses. */
 export const SITE_URL = "https://markchu.work";
 
+/** What the site is called, after a flower that turns to the light. */
+export const SITE = "Heliotrope";
+
 export const NAME = "Mark Chu";
 
 /** Every address here is already on the public profile. */
