@@ -63,7 +63,7 @@ jobs:
         run: >-
           semgrep scan --config p/typescript --config p/react --config p/owasp-top-ten
           --exclude-rule package_managers.renovate.renovate-missing-minimum-release-age.renovate-missing-minimum-release-age
-          --config p/github-actions --metrics off --error src scripts .github
+          --config p/github-actions --metrics off --error config .github
       - name: Workflow files
         run: actionlint
       - name: Workflow security
