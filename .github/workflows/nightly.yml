@@ -1,0 +1,157 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "11 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+permissions: {}
+
+env:
+  CI: "true"
+  DO_NOT_TRACK: "1"
+  D1_DATABASE_ID: 00000000-0000-4000-8000-000000000001
+
+jobs:
+  browsers:
+    name: ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    env:
+      BROWSERS: all
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          bun run build
+          bun run migrate:local
+          bunx playwright install --with-deps "$BROWSER"
+      - run: bunx playwright test --config config/playwright.config.ts --project "$BROWSER"
+
+  mutation:
+    name: Every mutation, from nothing
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run build
+      - run: bun run test:mutation --force
+
+  model:
+    name: The real store, ten times as long
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      PBT_MAX_RUNS: "10000"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: bun run build
+      - run: |
+          for first in $(seq 101 4 161); do
+            FIRST_SEED=$first bun run test:model runs
+          done
+      - run: bun run test --project property
+
+  load:
+    name: Load and links
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/scanners
+      - run: |
+          bun run build
+          bun run migrate:local
+          nohup bun run preview --port 5200 > preview.log 2>&1 &
+          timeout 60 sh -c 'until curl -fsS http://localhost:5200/api/health; do sleep 1; done'
+      - run: k6 run --vus 30 --duration 5m tests/load/home.ts
+      # LinkedIn answers every machine with 999.
+      - run: >-
+          bunx linkinator@8.1.0 http://localhost:5200 http://localhost:5200/zh
+          --skip "linkedin.com|markchu.work" --retry-errors
+
+  dependencies:
+    name: News about our dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/scanners
+      - run: osv-scanner scan source --lockfile bun.lock --config config/osv-scanner.toml
+
+  live:
+    name: The site that people see
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      SITE: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: |
+          bunx playwright install --with-deps chromium
+          CHROME_PATH=$(find ~/.cache/ms-playwright -path '*chrome-linux*/chrome' -type f | head -1)
+          export CHROME_PATH
+          bunx lhci autorun --config=config/lighthouserc.json --collect.url="$SITE"
+
+  report:
+    name: Open an issue when something fails
+    if: failure() && github.event_name == 'schedule'
+    needs: [browsers, mutation, model, load, dependencies, live]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NEEDS: ${{ toJSON(needs) }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          title="The nightly checks fail"
+          failed=$(echo "$NEEDS" | jq -r 'to_entries[] | select(.value.result == "failure") | "- \(.key)"')
+          body=$(printf 'These failed:\n%s\n\n%s' "$failed" "$RUN")
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

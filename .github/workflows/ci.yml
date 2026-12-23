@@ -52,8 +52,12 @@ jobs:
         run: |
           files=$(git ls-files '*.js' '*.jsx' '*.cjs' '*.mjs')
           test -z "$files" || { echo "::error::JavaScript files: $files"; exit 1; }
-      - name: Specifications are valid
-        run: bunx openspec validate --all --strict
+      - name: Specifications are valid, and each scenario has a test
+        run: bun run specs
+      - name: Migrations are safe
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null || export BASE_SHA=
+          bun run migrations
 
   unit:
     name: Unit and property tests
@@ -274,8 +278,8 @@ jobs:
           --url http://localhost:5200
       - name: The site before this change works with the database after it
         run: |
-          if ! git cat-file -e "$BASE_SHA:src/routes" 2>/dev/null; then
-            echo "::notice::The branch below has no site yet, so there is nothing to upgrade"
+          if ! git cat-file -e "$BASE_SHA:migrations" 2>/dev/null; then
+            echo "::notice::The main branch has no database yet, so there is nothing to upgrade"
             exit 0
           fi
           git worktree add --detach ../base "$BASE_SHA"
@@ -342,6 +346,24 @@ jobs:
           path: zap/report.json
           retention-days: 7
 
+  gates:
+    name: Gates find planted faults
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Without a scanner its test would be skipped. Here that is a failure.
+      NEED_SCANNERS: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/scanners
+      - uses: ./.github/actions/site
+      - run: bun run test:gates
+
   passed:
     name: CI passed
     if: always()
@@ -359,6 +381,7 @@ jobs:
         contract,
         security,
         attack,
+        gates,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
