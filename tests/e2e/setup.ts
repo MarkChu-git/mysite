@@ -85,6 +85,15 @@ export const visitAll = async (page: Page) => {
 		await page.evaluate((part) => {
 			scrollTo({ top: document.body.scrollHeight * part, behavior: "instant" });
 		}, place);
+		// A part of the page that is left before React has taken it over never asks for its data.
+		await page.waitForFunction(() =>
+			[...document.querySelectorAll("main section h2")]
+				.filter((title) => {
+					const { top, bottom } = title.getBoundingClientRect();
+					return bottom > 0 && top < innerHeight;
+				})
+				.every((title) => Object.keys(title).some((key) => key.startsWith("__reactFiber"))),
+		);
 		await page.waitForTimeout(150);
 	}
 };

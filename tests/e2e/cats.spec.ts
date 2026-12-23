@@ -137,19 +137,20 @@ test("CAT-04 the light goes on by itself when nobody does anything", async ({ pa
 
 test("CAT-05 a cat that is stroked or touched is happy", async ({ page }) => {
 	const scene = await open(page);
-	const { x, height } = catOf(scene, "siamese");
 	expect(await scene.count({ colour: HEART })).toBe(0);
-	for (let turn = 0; turn < 8; turn += 1) {
-		await page.mouse.move(...scene.at(x + (turn % 2 === 0 ? 4 : -4), height), { steps: 3 });
-	}
-	await expect.poll(() => scene.count({ colour: HEART })).toBeGreaterThan(4);
-	await page.mouse.move(5, 5);
-	await expect.poll(() => scene.count({ colour: HEART })).toBe(0);
+	// The touch comes first: a hand that strokes is quick, and a hunter may leap in front of the rest.
 	const ginger = catOf(scene, "ginger");
 	await page.mouse.click(...scene.at(ginger.x, ginger.height));
 	await expect
 		.poll(() => scene.count({ colour: HEART, from: ginger.x - 5, to: ginger.x + 20 }))
 		.toBeGreaterThan(4);
+	await page.mouse.move(5, 5);
+	await expect.poll(() => scene.count({ colour: HEART })).toBe(0);
+	const { x, height } = catOf(scene, "siamese");
+	for (let turn = 0; turn < 8; turn += 1) {
+		await page.mouse.move(...scene.at(x + (turn % 2 === 0 ? 4 : -4), height), { steps: 3 });
+	}
+	await expect.poll(() => scene.count({ colour: HEART })).toBeGreaterThan(4);
 });
 
 test("CAT-06 a cat can be lifted out of the light, over the text, and let go", async ({ page }) => {

@@ -295,6 +295,54 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 	expect(value, what.join("\n")).toBeLessThan(0.02);
 });
 
+// `patches/` holds the fix for the framework, which looked only at the oldest of such news.
+test("SHELL-17 a part in sight works on a device that is late with its news", async ({ page }) => {
+	await page.addInitScript(() => {
+		const Real = IntersectionObserver;
+		const late = new Set<() => void>();
+		let isLate = true;
+		globalThis.IntersectionObserver = class extends Real {
+			constructor(tell: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+				let news: IntersectionObserverEntry[] = [];
+				super((entries, observer) => {
+					news.push(...entries);
+					const tellAll = () => {
+						if (news.length > 0) {
+							tell(news, observer);
+							news = [];
+						}
+					};
+					if (isLate) {
+						late.add(tellAll);
+					} else {
+						tellAll();
+					}
+				}, options);
+			}
+		};
+		addEventListener("caught-up", () => {
+			isLate = false;
+			for (const tellAll of late) {
+				tellAll();
+			}
+		});
+	});
+	await open(page);
+	const light = page.locator("#light");
+	// The page watches the place of this part, and has been told that it is not in sight.
+	await page.waitForFunction(() => {
+		const place = document.querySelector("#light")!.parentElement!;
+		return Object.keys(place).some((key) => key.startsWith("__reactFiber"));
+	});
+	await page.waitForTimeout(300);
+	await light.evaluate((element) => {
+		element.scrollIntoView({ behavior: "instant" });
+	});
+	await page.waitForTimeout(300);
+	await page.evaluate(() => dispatchEvent(new Event("caught-up")));
+	await expect(light.getByRole("status")).toHaveText("12 visitors so far.");
+});
+
 for (const width of [320, 390, 1440]) {
 	test(`SHELL-08 the number of visitors has its place before it comes, at ${width}px`, async ({
 		page,
