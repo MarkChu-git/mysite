@@ -1,0 +1,15 @@
+# Statuses that the contract does not list are failures, and so are answers of another shape.
+workers = 4
+suppress-health-check = ["all"]
+request-timeout = 10.0
+
+[generation]
+max-examples = 150
+
+[checks]
+# The preview has no blog to read, and says so with the documented 503.
+not_a_server_error.enabled = false
+status_code_conformance.enabled = true
+content_type_conformance.enabled = true
+response_schema_conformance.enabled = true
+unsupported_method.enabled = false

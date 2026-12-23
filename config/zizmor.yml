@@ -1,0 +1,8 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "*": hash-pin
+  # `$/…` is new, and actionlint does not know it yet.
+  self-repository:
+    disable: true

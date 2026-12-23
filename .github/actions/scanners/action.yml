@@ -1,0 +1,31 @@
+name: Scanners
+description: Pinned scanners, built from source and checked against Go's public checksum database
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      id: scanners
+      with:
+        path: ~/scanners
+        key: scanners-${{ runner.os }}-${{ hashFiles('.github/actions/scanners/action.yml') }}
+    - if: steps.scanners.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GOFLAGS: -trimpath
+        GOTOOLCHAIN: auto
+      run: |
+        export GOBIN="$HOME/scanners"
+        go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+        go install github.com/zricethezav/gitleaks/v8@v8.30.1
+        go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.1
+        go install github.com/oasdiff/oasdiff@v1.46.0
+        go install github.com/anchore/syft/cmd/syft@v1.58.0
+        go install go.k6.io/k6@v1.8.3
+    - shell: bash
+      # The path is the runner's own and nobody can send another one.
+      run: | # zizmor: ignore[github-env]
+        pipx install semgrep==1.190.0
+        pipx install zizmor==1.33.1
+        pipx install schemathesis==4.36.5
+        echo "$HOME/scanners" >> "$GITHUB_PATH"

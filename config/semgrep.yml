@@ -1,0 +1,44 @@
+rules:
+  - id: address-of-a-visitor
+    languages: [typescript]
+    severity: ERROR
+    message: Only the API's handlers may read a visitor's address, and they do not keep it.
+    pattern-regex: (?i)cf-connecting-ip|x-forwarded-for|x-real-ip
+    paths:
+      include: ["src/**"]
+      exclude: ["src/server/handlers.ts"]
+  - id: markup-from-text
+    languages: [typescript]
+    severity: ERROR
+    message: Text that becomes markup is how scripts get into a page. Render it with React.
+    pattern-either:
+      - pattern: <$TAG dangerouslySetInnerHTML={...} />
+      - pattern: $ELEMENT.innerHTML = $TEXT
+      - pattern: $ELEMENT.outerHTML = $TEXT
+      - pattern: $ELEMENT.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+  - id: sql-from-text
+    languages: [typescript]
+    severity: ERROR
+    message: Values belong in the sql`…` template, which binds them.
+    pattern-either:
+      - pattern: $SQL.unsafe(...)
+      - pattern: $SQL.literal(...)
+      - pattern: $DB.exec(`...${$VALUE}...`)
+      - pattern: $DB.prepare(`...${$VALUE}...`)
+      - pattern: $DB.prepare($A + $B)
+  - id: open-redirect
+    languages: [typescript]
+    severity: ERROR
+    message: A redirect to an address that a visitor sent can lead anywhere.
+    pattern-either:
+      - pattern: Response.redirect($REQUEST.url, ...)
+      - pattern: "location.href = $PARAMS.get(...)"
+      - pattern: location.assign($PARAMS.get(...))
+  - id: weak-random
+    languages: [typescript]
+    severity: ERROR
+    message: Secrets come from crypto, not from Math.random.
+    pattern: Math.random()
+    paths:
+      include: ["src/server/**"]

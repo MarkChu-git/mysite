@@ -1,0 +1,75 @@
+{
+	"forbidden": [
+		{
+			"name": "no-cycles",
+			"comment": "A cycle makes the order in which modules start depend on who asks first.",
+			"severity": "error",
+			"from": { "pathNot": "^src/(router|routeTree[.]gen)[.]tsx?$" },
+			"to": { "circular": true }
+		},
+		{
+			"name": "domain-is-pure",
+			"comment": "The rules of the site know nothing about React, the server or the graphics.",
+			"severity": "error",
+			"from": { "path": "^src/domain/" },
+			"to": { "pathNot": "^src/domain/" }
+		},
+		{
+			"name": "browser-has-no-server-code",
+			"comment": "Only the contract is shared. Everything else in src/server stays on the server.",
+			"severity": "error",
+			"from": { "path": "^src/(ui|client|scene|routes|content)/" },
+			"to": { "path": "^src/server/", "pathNot": "^src/server/contract[.]ts$" }
+		},
+		{
+			"name": "contract-stays-light",
+			"comment": "The browser downloads the contract, so it may use the domain and Effect only.",
+			"severity": "error",
+			"from": { "path": "^src/server/contract[.]ts$" },
+			"to": { "pathNot": "^(src/domain/|node_modules/effect/)" }
+		},
+		{
+			"name": "scene-knows-no-page",
+			"comment": "The graphics get numbers from the page and never look at its parts.",
+			"severity": "error",
+			"from": { "path": "^src/scene/" },
+			"to": { "path": "^src/(ui|routes|client|server|content)/" }
+		},
+		{
+			"name": "graphics-load-later",
+			"comment": "A static import would put the graphics into the first download.",
+			"severity": "error",
+			"from": { "path": "^src/(ui|routes)/" },
+			"to": {
+				"path": "^src/scene/.*/renderer[.]ts$",
+				"dependencyTypesNot": ["type-only"],
+				"dynamic": false
+			}
+		},
+		{
+			"name": "no-development-tools",
+			"comment": "What runs in production comes from `dependencies`.",
+			"severity": "error",
+			"from": { "path": "^src/", "pathNot": "^src/paraglide/" },
+			"to": { "dependencyTypes": ["npm-dev"], "dependencyTypesNot": ["type-only"] }
+		},
+		{
+			"name": "no-orphans",
+			"severity": "error",
+			"from": {
+				"orphan": true,
+				"pathNot": "^src/(server|router|routeTree[.]gen)[.]tsx?$|[.]d[.]ts$|^src/paraglide/"
+			},
+			"to": {}
+		}
+	],
+	"options": {
+		"doNotFollow": { "path": "node_modules|src/paraglide" },
+		"tsPreCompilationDeps": true,
+		"tsConfig": { "fileName": "tsconfig.json" },
+		"enhancedResolveOptions": {
+			"exportsFields": ["exports"],
+			"conditionNames": ["import", "default"]
+		}
+	}
+}

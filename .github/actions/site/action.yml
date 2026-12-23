@@ -1,0 +1,39 @@
+name: Built site
+description: Unpacks the site that the build job made, and starts it when asked to
+
+inputs:
+  start:
+    description: Start the site on port 5200
+    default: "false"
+  browser:
+    description: Install Chromium for Playwright
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      with:
+        name: site
+    - shell: bash
+      run: tar -xzf site.tgz
+    - if: inputs.browser == 'true'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+    - if: inputs.browser == 'true'
+      shell: bash
+      run: bunx playwright install --with-deps chromium
+    - if: inputs.start == 'true'
+      shell: bash
+      run: |
+        # The address is given because some tools ask only for this one when they are told localhost.
+        nohup bun run preview --host 127.0.0.1 --port 5200 > preview.log 2>&1 &
+        for _ in $(seq 60); do
+          curl -fsS http://localhost:5200/api/health && exit 0
+          sleep 1
+        done
+        echo "::error::The site did not start"
+        cat preview.log
+        exit 1
