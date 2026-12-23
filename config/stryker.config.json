@@ -1,0 +1,33 @@
+{
+	"$schema": "../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+	"testRunner": "vitest",
+	"plugins": ["@stryker-mutator/vitest-runner"],
+	"vitest": { "configFile": "config/vitest.mutation.config.ts" },
+	"mutate": [
+		"src/domain/*.ts",
+		"src/scene/lifecycle.ts",
+		"src/scene/grains/motion.ts",
+		"src/server/feed.ts",
+		"src/server/github.ts",
+		"scripts/lib/*.ts"
+	],
+	"coverageAnalysis": "perTest",
+	"incremental": true,
+	"incrementalFile": "reports/mutation/incremental.json",
+	"reporters": ["clear-text", "progress", "html", "json"],
+	"htmlReporter": { "fileName": "reports/mutation/index.html" },
+	"jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+	"thresholds": { "high": 98, "low": 95, "break": 95 },
+	"tempDirName": ".stryker-tmp",
+	"ignorePatterns": [
+		".claude",
+		".agents",
+		".cloudflare",
+		".wrangler",
+		"public",
+		"reports",
+		"test-results",
+		"tests/e2e/__snapshots__"
+	],
+	"disableTypeChecks": false
+}

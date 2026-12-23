@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  # On the main branch the release workflow calls this one, and then ships the files it has tested.
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  DO_NOT_TRACK: "1"
+  # Goes into the build. The tests keep a database under the same ID on their own machine.
+  D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID || '00000000-0000-4000-8000-000000000001' }}
+  # Whether the site has its key to GitHub.
+  LIVE_HISTORY: ${{ vars.LIVE_HISTORY }}
+  # What a pull request is compared with.
+  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+jobs:
+  code:
+    name: Code
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Format, and lint with types
+        run: bun run check
+      - name: Types
+        run: bun run types
+      - name: Specifications are valid
+        run: bunx openspec validate --all --strict
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/scanners
+      - name: No secrets, phone numbers or private addresses in the history
+        run: gitleaks git . --log-opts HEAD --config config/gitleaks.toml --no-banner --redact --verbose
+      - name: No known vulnerabilities, and only known licences
+        run: >-
+          osv-scanner scan source --lockfile bun.lock --config config/osv-scanner.toml
+          --licenses="MIT,MIT-0,Apache-2.0,ISC,BSD-2-Clause,BSD-3-Clause,0BSD,MPL-2.0,CC0-1.0,BlueOak-1.0.0,Unlicense,Zlib,OFL-1.1,CC-BY-4.0,Python-2.0,PSF-2.0"
+      - name: Semgrep, our rules
+        run: semgrep scan --config config/semgrep.yml --metrics off --error .
+      - name: Semgrep, public rules
+        run: >-
+          semgrep scan --config p/typescript --config p/react --config p/owasp-top-ten
+          --exclude-rule package_managers.renovate.renovate-missing-minimum-release-age.renovate-missing-minimum-release-age
+          --config p/github-actions --metrics off --error src scripts .github
+      - name: Workflow files
+        run: actionlint
+      - name: Workflow security
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --config config/zizmor.yml .github
+
+  passed:
+    name: CI passed
+    if: always()
+    needs: [code, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job has passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")'

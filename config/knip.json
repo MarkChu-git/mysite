@@ -1,0 +1,28 @@
+{
+	"$schema": "../node_modules/knip/schema.json",
+	"entry": [
+		"src/routes/**/*.tsx",
+		"scripts/*.ts",
+		"formal/*.tla.ts",
+		"config/*.ts",
+		"tests/**/*.{test,spec,system}.ts",
+		"tests/load/*.ts",
+		"tests/model/worker.ts",
+		"tests/worker/stubs/pages.ts"
+	],
+	"project": [
+		"src/**/*.{ts,tsx}",
+		"scripts/**/*.ts",
+		"tests/**/*.ts",
+		"formal/**/*.ts",
+		"config/**/*.ts"
+	],
+	"ignoreIssues": { "src/bits/**": ["types"] },
+	"ignoreDependencies": [
+		"k6",
+		"tla",
+		"@vgpu/wgsl-std",
+		"@inlang/plugin-message-format",
+		"@stylexjs/babel-plugin"
+	]
+}

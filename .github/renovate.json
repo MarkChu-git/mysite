@@ -1,0 +1,40 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended", ":semanticCommits", "helpers:pinGitHubActionDigests"],
+	"timezone": "Etc/UTC",
+	"schedule": ["before 6am on monday"],
+	"minimumReleaseAge": "7 days",
+	"internalChecksFilter": "strict",
+	"lockFileMaintenance": { "enabled": true },
+	"vulnerabilityAlerts": { "minimumReleaseAge": "0 days", "schedule": ["at any time"] },
+	"packageRules": [
+		{ "groupName": "effect", "matchPackageNames": ["effect", "@effect/**"] },
+		{ "groupName": "tanstack", "matchPackageNames": ["@tanstack/**"] },
+		{ "groupName": "vgpu", "matchPackageNames": ["vgpu", "@vgpu/**"] },
+		{ "groupName": "stylex", "matchPackageNames": ["@stylexjs/**"] },
+		{ "groupName": "cloudflare", "matchPackageNames": ["cf", "@cloudflare/**"] },
+		{ "groupName": "stryker", "matchPackageNames": ["@stryker-mutator/**"] }
+	],
+	"customManagers": [
+		{
+			"customType": "regex",
+			"managerFilePatterns": ["/^\\.github/.+\\.yml$/"],
+			"matchStrings": [
+				"go install (?<depName>[^\\s@]+?)(?:/cmd/[^\\s@]+)?@(?<currentValue>v[^\\s]+)"
+			],
+			"datasourceTemplate": "go"
+		},
+		{
+			"customType": "regex",
+			"managerFilePatterns": ["/^\\.github/.+\\.yml$/"],
+			"matchStrings": ["pipx (?:install|run) (?<depName>[^\\s=]+)==(?<currentValue>[^\\s]+)"],
+			"datasourceTemplate": "pypi"
+		},
+		{
+			"customType": "regex",
+			"managerFilePatterns": ["/^\\.github/.+\\.yml$/"],
+			"matchStrings": ["bunx (?<depName>[a-z-]+)@(?<currentValue>[\\d.]+)"],
+			"datasourceTemplate": "npm"
+		}
+	]
+}
