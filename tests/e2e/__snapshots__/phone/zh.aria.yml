@@ -10,7 +10,7 @@
     - link "颜色":
       - /url: /zh#light
     - link "博客":
-      - /url: https://me.markchu.work
+      - /url: https://blog.markos.cat
   - button "声音"
   - link "EN English":
     - /url: /
@@ -28,7 +28,7 @@
     - /url: "#days"
   - text: 。我也
   - link "写东西":
-    - /url: https://me.markchu.work
+    - /url: https://blog.markos.cat
   - text: 。这间屋子的光归你：
   - slider "光的颜色"
   - link "换一种颜色":
@@ -36,34 +36,18 @@
   - text: ，挪个地方，猫就会跟过来。或者，
   - button "打个招呼"
   - status
-  - text: 吧。
+  - text: 吧
   - slider "光落在哪里": /\d+/
   - paragraph: 五只猫跟着光走。按回车丢一小块光给它们，按空格摸一摸最近的那只。
-  - heading "做东西的每一天。" [level=2]
+  - heading "做东西的每一天" [level=2]
   - paragraph: /一共 \d+,\d+ 件。最亮的一天是 \d+年\d+月\d+日，有 \d+ 件。 \d+年1月到\d+年\d+月，有 \d+ 天做了些什么。/
-  - heading "文章。" [level=2]
-  - list:
-    - listitem:
-      - link /Newest \d+年\d+月\d+日/:
-        - /url: https://me.markchu.work/posts/newest
-        - text: ""
-        - time: /\d+年\d+月\d+日/
-    - listitem:
-      - link /Middle \d+年\d+月2日/:
-        - /url: https://me.markchu.work/posts/middle
-        - text: ""
-        - time: /\d+年\d+月2日/
-    - listitem:
-      - link /Oldest \d+年\d+月1日/:
-        - /url: https://me.markchu.work/posts/oldest
-        - text: ""
-        - time: /\d+年\d+月1日/
-  - heading "留下一种颜色。" [level=2]
+  - slider "哪一天": /\d+/
+  - heading "留下一种颜色" [level=2]
   - slider "光的颜色": /\d+/
   - button "留下这种颜色"
-  - status: /到现在有 \d+ 位访客留下了光。/
+  - status: /到现在有 \d+ 位访客留下了光/
 - contentinfo:
-  - heading "打个招呼吧。" [level=2]
+  - heading "打个招呼吧" [level=2]
   - link "hello@mail.markchu.work":
     - /url: mailto:hello@mail.markchu.work
   - list "其他地方":
@@ -75,4 +59,4 @@
         - /url: https://www.linkedin.com/in/hanyang-chu-8836252a7
     - listitem:
       - link "Blog":
-        - /url: https://me.markchu.work
+        - /url: https://blog.markos.cat

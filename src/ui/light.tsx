@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "@tanstack/react-store";
 import { Cause, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState, type PointerEvent } from "react";
 
 import { leaveAtom, spectrumAtom } from "#/client/api.ts";
 import { FIRST_PICK, pickAtom } from "#/client/pick.ts";
@@ -34,6 +34,45 @@ const PROBLEMS: Readonly<Record<Problem, () => string>> = {
 	failed: m.light_failed,
 };
 
+/** Half of the thumb, in the size of the text of the page. */
+const HALF_THUMB = 1.375;
+
+/** The wavelength at a place on the slider. */
+const nmAt = ({ clientX, currentTarget }: PointerEvent<HTMLInputElement>) => {
+	const { left, width } = currentTarget.getBoundingClientRect();
+	const half = HALF_THUMB * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+	const part = Math.min(1, Math.max(0, (clientX - left - half) / (width - 2 * half)));
+	return Math.round(NM_MIN + part * (NM_MAX - NM_MIN));
+};
+
+/**
+ * On an iPhone a slider only listens to a finger on its thumb, which is a thin line here. This lets
+ * a finger use the whole band, and still scroll over it.
+ */
+const useFinger = (choose: (nm: number) => void) => {
+	const from = useRef<{ readonly x: number; readonly y: number }>(undefined);
+	return {
+		onPointerDown: ({ pointerType, clientX: x, clientY: y }: PointerEvent) => {
+			from.current = pointerType === "touch" ? { x, y } : undefined;
+		},
+		onPointerMove: (event: PointerEvent<HTMLInputElement>) => {
+			const { current } = from;
+			if (current && Math.abs(event.clientX - current.x) > Math.abs(event.clientY - current.y)) {
+				choose(nmAt(event));
+			}
+		},
+		onPointerUp: (event: PointerEvent<HTMLInputElement>) => {
+			if (from.current) {
+				choose(nmAt(event));
+			}
+			from.current = undefined;
+		},
+		onPointerCancel: () => {
+			from.current = undefined;
+		},
+	};
+};
+
 export const Light = () => {
 	const loaded = useAtomValue(spectrumAtom);
 	const leave = useAtomSet(leaveAtom, { mode: "promiseExit" });
@@ -44,6 +83,7 @@ export const Light = () => {
 	useEffect(() => {
 		send({ type: "pick", nm: wanted });
 	}, [wanted]);
+	const finger = useFinger(setWanted);
 	const kept = surelyKept(submission);
 	const known = answer ?? Option.getOrUndefined(AsyncResult.value(loaded));
 	const spectrum = withPending(known ?? NOTHING, submission);
@@ -111,6 +151,7 @@ export const Light = () => {
 					onChange={({ currentTarget }) => {
 						setWanted(currentTarget.valueAsNumber);
 					}}
+					{...finger}
 					{...stylex.props(styles.range)}
 				/>
 				<div aria-hidden="true" {...stylex.props(styles.scale)}>

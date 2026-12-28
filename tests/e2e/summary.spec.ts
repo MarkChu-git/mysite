@@ -121,6 +121,21 @@ test.describe("the student card", () => {
 	});
 });
 
+test("SUM-09 all of the note about the name fits on a phone", async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 700 });
+	await open(page);
+	await page.getByRole("button", { name: "markOS" }).click();
+	await expect(opened(page)).toHaveCSS("opacity", "1");
+	const [left, right] = await opened(page).evaluate((note) => {
+		const text = document.createRange();
+		text.selectNodeContents(note);
+		const box = text.getBoundingClientRect();
+		return [box.left, box.right];
+	});
+	expect(left).toBeGreaterThan(0);
+	expect(right).toBeLessThan(375);
+});
+
 test("SUM-05 the bars read out a week, and lead to every day", async ({ page }) => {
 	await open(page);
 	const link = words(page, "Here is every day of it");

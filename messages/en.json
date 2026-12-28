@@ -1,11 +1,11 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"page_title": "markOS, the personal site of Mark Chu",
-	"page_description": "Mark Chu builds things for agents, and for the people who work with them.",
+	"page_description": "Mark Chu builds things for agents, and for the people who work with them",
 	"skip_to_content": "Skip to content",
 	"student_card": "Student card of Hanyang Chu, who studies computer science at Monash University",
-	"summary": "Hi, welcome to {#mark}markOS{/mark}, my personal site. I study computer science at {#monash}Monash University{/monash}, and in between I {#projects}build things{/projects}, mostly for agents. {#days}Here is every day of it{/days}. I {#writing}write{/writing}, too. The light in this room is yours: {#colour}make it any colour{/colour}, move it, and the cats will come. Or just {#hello}say hello{/hello}.",
-	"mark_note": "macOS was named after big cats. This is named after small ones.",
+	"summary": "Hi, welcome to {#mark}markOS{/mark}, my personal site. I study computer science at {#monash}Monash University{/monash}, and in between I {#projects}build things{/projects}, mostly for agents. {#days}Here is every day of it{/days}. I {#writing}write{/writing}, too. The light in this room is yours: {#colour}make it any colour{/colour}, move it, and the cats will come. Or just {#hello}say hello{/hello}",
+	"mark_note": "macOS was named after big cats. This is named after small ones",
 	"cats_light": "Where the light falls",
 	"cats_keys": "Five cats follow the light. Enter throws them a piece of it, and Space strokes the closest one.",
 	"cat_ginger": "Ginger",
@@ -24,29 +24,43 @@
 	"project_davloom": "Keeps your files wherever you like",
 	"project_ontask": "Keeps a team in step",
 	"project_typesafe_mcp": "Checks what an agent decides",
-	"grains_title": "Every day of making things.",
+	"grains_title": "Every day of making things",
 	"grains_detail": "{total} things in all. The brightest day, {date}, had {count}.",
 	"grains_source": "There was something on {active} days, from {from} to {to}.",
-	"writing_title": "Writing.",
-	"light_title": "Leave a colour.",
+	"grains_day": [
+		{
+			"declarations": ["input count", "input date", "local n = count: plural"],
+			"selectors": ["n"],
+			"match": {
+				"n=one": "{count} thing on {date}",
+				"n=other": "{count} things on {date}"
+			}
+		}
+	],
+	"grains_pick": "Day",
+	"grains_none": "None yet",
+	"grains_before": "The day before with something on it",
+	"grains_after": "The next day with something on it",
+	"grains_list": "See what it was",
+	"light_title": "Leave a colour",
 	"light_leave": "Leave this colour",
 	"light_leaving": "Leaving it",
-	"light_left": "Yours is up there. Pick another to change it.",
+	"light_left": "Yours is up there. Pick another to change it",
 	"light_total": [
 		{
 			"declarations": ["input total", "local n = total: plural"],
 			"selectors": ["n"],
 			"match": {
-				"n=one": "{total} visitor so far.",
-				"n=other": "{total} visitors so far."
+				"n=one": "{total} visitor so far",
+				"n=other": "{total} visitors so far"
 			}
 		}
 	],
-	"light_failed": "That did not save. Try again.",
-	"light_busy": "That was a lot of light at once. Wait a minute and try again.",
-	"contact_title": "Say hello.",
+	"light_failed": "That did not save. Try again",
+	"light_busy": "That was a lot of light at once. Wait a minute and try again",
+	"contact_title": "Say hello",
 	"contact_links": "Elsewhere",
-	"missing_title": "Nothing here but the dark.",
+	"missing_title": "Nothing here but the dark",
 	"missing_home": "Back to the light",
 	"card_close": "Close",
 	"projects_title": "Projects",

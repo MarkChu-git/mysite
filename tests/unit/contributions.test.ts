@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+	activeDays,
+	closestDay,
 	dateAt,
 	layout,
 	MONTHS,
@@ -47,6 +49,32 @@ describe("layout", () => {
 		expect(place("2027-03-01")).toBe(60);
 		expect(place("2028-03-01")).toBe(60);
 		expect(place("2028-02-29")).toBe(59);
+	});
+});
+
+describe("GRAIN-16 the day at a place on the lines", () => {
+	const days = activeDays({ from: "2025-12-30", total: 9, days: [2, 0, 4, 0, 0, 3] });
+
+	it("is one with something on it", () => {
+		expect(days).toStrictEqual([
+			{ date: "2025-12-30", count: 2, row: 0, day: 364 },
+			{ date: "2026-01-01", count: 4, row: 1, day: 0 },
+			{ date: "2026-01-04", count: 3, row: 1, day: 3 },
+		]);
+	});
+
+	it.each([
+		["on the day itself", 1, 3, 2],
+		["next to it", 1, 1.4, 1],
+		["on the line of another year", 0, 0, 0],
+		["above the first line", -1, 200, 0],
+		["under the last line", 2, 366, 2],
+	])("is the closest one on its line: %s", (_, row, day, expected) => {
+		expect(closestDay(days, { row, day })).toBe(expected);
+	});
+
+	it("is nothing where there are no days", () => {
+		expect(closestDay([], { row: 0, day: 0 })).toBeUndefined();
 	});
 });
 

@@ -34,7 +34,7 @@ export type Spectrum = typeof Spectrum.Type;
 
 export const Post = Schema.Struct({
 	title: Schema.NonEmptyString,
-	href: Schema.String.check(Schema.isPattern(/^https:\/\/me\.markchu\.work\//u)),
+	href: Schema.String.check(Schema.isPattern(/^https:\/\/blog\.markos\.cat\//u)),
 	/** ISO date. */
 	date: Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)),
 }).annotate({ identifier: "Post" });

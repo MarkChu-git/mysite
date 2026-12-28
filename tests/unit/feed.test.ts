@@ -5,7 +5,7 @@ import { parseFeed } from "#/server/feed.ts";
 const entry = (fields: Readonly<Record<string, string>>): string =>
 	`<item>${Object.entries({
 		title: "A post",
-		link: "https://me.markchu.work/posts/a",
+		link: "https://blog.markos.cat/posts/a",
 		pubDate: "Tue, 01 Dec 2026 08:00:00 GMT",
 		...fields,
 	})
@@ -26,7 +26,7 @@ describe("the blog's feed", () => {
 		expect(posts).toStrictEqual(
 			[9, 7, 3].map((day) => ({
 				title: `Day ${day}`,
-				href: "https://me.markchu.work/posts/a",
+				href: "https://blog.markos.cat/posts/a",
 				date: `2026-12-0${day}`,
 			})),
 		);
@@ -37,8 +37,8 @@ describe("the blog's feed", () => {
 			"Tools & light",
 		);
 		expect(parseFeed(feed(entry({ title: "<![CDATA[ A & B ]]>" })))?.[0]?.title).toBe("A & B");
-		const spaced = entry({ link: "<![CDATA[ https://me.markchu.work/b ]]>" });
-		expect(parseFeed(feed(spaced))?.[0]?.href).toBe("https://me.markchu.work/b");
+		const spaced = entry({ link: "<![CDATA[ https://blog.markos.cat/b ]]>" });
+		expect(parseFeed(feed(spaced))?.[0]?.href).toBe("https://blog.markos.cat/b");
 	});
 
 	it("keeps brackets that are not markup", () => {
@@ -68,9 +68,9 @@ describe("the blog's feed", () => {
 		["a tag on the second line", { title: "Good\n&lt;B&gt;" }],
 		["a comment", { title: "&lt;!-- x" }],
 		["a script as its address", { link: "javascript:alert(1)" }],
-		["plain http", { link: "http://me.markchu.work/a" }],
+		["plain http", { link: "http://blog.markos.cat/a" }],
 		["another site", { link: "https://evil.example/" }],
-		["a site that starts the same", { link: "https://me.markchu.work.evil.example/" }],
+		["a site that starts the same", { link: "https://blog.markos.cat.evil.example/" }],
 		["no title", { title: "-" }],
 		["an empty title", { title: "  " }],
 		["no address", { link: "-" }],

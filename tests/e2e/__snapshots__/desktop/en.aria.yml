@@ -10,7 +10,7 @@
     - link "Colour":
       - /url: /#light
     - link "Blog":
-      - /url: https://me.markchu.work
+      - /url: https://blog.markos.cat
   - button "Sound"
   - link "中 中文":
     - /url: /zh
@@ -28,7 +28,7 @@
     - /url: "#days"
   - text: . I
   - link "write":
-    - /url: https://me.markchu.work
+    - /url: https://blog.markos.cat
   - text: ", too. The light in this room is yours:"
   - slider "Colour of the light"
   - link "make it any colour":
@@ -36,34 +36,17 @@
   - text: ", move it, and the cats will come. Or just"
   - button "say hello"
   - status
-  - text: .
   - slider "Where the light falls": /\d+/
   - paragraph: Five cats follow the light. Enter throws them a piece of it, and Space strokes the closest one.
-  - heading "Every day of making things." [level=2]
+  - heading "Every day of making things" [level=2]
   - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Jan \d+ to Dec \d+\./
-  - heading "Writing." [level=2]
-  - list:
-    - listitem:
-      - link /Newest December \d+, \d+/:
-        - /url: https://me.markchu.work/posts/newest
-        - text: ""
-        - time: /December \d+, \d+/
-    - listitem:
-      - link /Middle November 2, \d+/:
-        - /url: https://me.markchu.work/posts/middle
-        - text: ""
-        - time: /November 2, \d+/
-    - listitem:
-      - link /Oldest October 1, \d+/:
-        - /url: https://me.markchu.work/posts/oldest
-        - text: ""
-        - time: /October 1, \d+/
-  - heading "Leave a colour." [level=2]
+  - slider "Day": /\d+/
+  - heading "Leave a colour" [level=2]
   - slider "Colour of the light": /\d+/
   - button "Leave this colour"
-  - status: /\d+ visitors so far\./
+  - status: /\d+ visitors so far/
 - contentinfo:
-  - heading "Say hello." [level=2]
+  - heading "Say hello" [level=2]
   - link "hello@mail.markchu.work":
     - /url: mailto:hello@mail.markchu.work
   - list "Elsewhere":
@@ -75,4 +58,4 @@
         - /url: https://www.linkedin.com/in/hanyang-chu-8836252a7
     - listitem:
       - link "Blog":
-        - /url: https://me.markchu.work
+        - /url: https://blog.markos.cat

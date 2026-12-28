@@ -85,7 +85,7 @@ const back = `
 		<path d="M520 425 1080 120V560Z" fill="#2f78bd" /><path d="M760 483 1080 560V768H900Z" fill="#2a6bb2" /><path d="M0 0H560L0 420Z" fill="#1a4790" />
 	</svg>
 	<img class="reversed" src="${crestReversed}" alt="">
-	<footer><p>If you find this,</p><h2>say hello.</h2><p>hello@mail.markchu.work</p></footer>`;
+	<footer><p>If you find this,</p><h2>say hello</h2><p>hello@mail.markchu.work</p></footer>`;
 
 const style = `
 	@font-face { font-family: Geist; src: url(data:font/woff2;base64,${font}) format("woff2"); font-weight: 100 900; }

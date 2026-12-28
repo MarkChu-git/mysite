@@ -161,9 +161,9 @@ describe("health and speed", () => {
 });
 
 describe("writing", () => {
-	const FEED = `<rss><channel><item><title>One</title><link>https://me.markchu.work/one</link><pubDate>01 Dec 2026 00:00:00 GMT</pubDate></item></channel></rss>`;
+	const FEED = `<rss><channel><item><title>One</title><link>https://blog.markos.cat/one</link><pubDate>01 Dec 2026 00:00:00 GMT</pubDate></item></channel></rss>`;
 	const ONE = {
-		posts: [{ title: "One", href: "https://me.markchu.work/one", date: "2026-12-01" }],
+		posts: [{ title: "One", href: "https://blog.markos.cat/one", date: "2026-12-01" }],
 	};
 
 	it("WRITE-01 gives the posts, and lets browsers keep them", async () => {

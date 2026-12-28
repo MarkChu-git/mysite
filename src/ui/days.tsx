@@ -24,11 +24,13 @@ import type { Field } from "#/scene/grains/motion.ts";
 import type { GrainsRenderer } from "#/scene/grains/renderer.ts";
 import { useCanvas } from "#/scene/use-canvas.ts";
 
+import { DayNote } from "./day-note.tsx";
 import { formatDay, formatMonth, formatMonthName, formatNumber } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 const TALL = "(max-aspect-ratio: 1/1)";
+const isTall = () => matchMedia(TALL).matches;
 /** Every other month is enough to find one's way, and leaves room on a phone. */
 const LABELS = MONTHS.filter((_, index) => index % 2 === 0);
 const along = (day: number) =>
@@ -74,7 +76,7 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 				return {
 					width,
 					height,
-					isTall: matchMedia(TALL).matches,
+					isTall: isTall(),
 					days: YEAR_DAYS,
 					rows: years.length,
 					reach,
@@ -99,6 +101,12 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 	const settled = useTransform(scrollYProgress, [0.5, 0.7], [0, 1]);
 	const isCalm = useReducedMotion();
 	const { isLive, isStill, renderer } = useCanvas<GrainsRenderer>(host, { start });
+
+	const isMoving = isLive && isCalm !== true;
+	const isSettled = useCallback(
+		() => !isMoving || scrollYProgress.get() > 0.7,
+		[isMoving, scrollYProgress],
+	);
 
 	// Without the grains there is nothing to scroll through, so the section gets shorter. Not under the
 	// eyes of someone who is already reading it, though.
@@ -130,7 +138,7 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 		};
 	}, [renderer]);
 
-	const labels = isLive && isCalm !== true ? { opacity: settled } : {};
+	const labels = isMoving ? { opacity: settled } : {};
 	return (
 		<section ref={section} id="days" {...stylex.props(styles.section, isShort && styles.short)}>
 			<div {...stylex.props(styles.screen)}>
@@ -151,9 +159,10 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 						})}
 					</p>
 				</div>
-				<div aria-hidden="true" {...stylex.props(styles.time)}>
+				<div {...stylex.props(styles.time)}>
 					<div ref={box} {...stylex.props(styles.box)}>
 						<svg
+							aria-hidden="true"
 							viewBox={`0 0 ${YEAR_DAYS} ${across}`}
 							preserveAspectRatio="none"
 							{...stylex.props(styles.still, styles.wide, isLive && styles.away)}
@@ -161,21 +170,23 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 							<path d={wide} {...stylex.props(styles.dots)} />
 						</svg>
 						<svg
+							aria-hidden="true"
 							viewBox={`0 0 ${across} ${YEAR_DAYS}`}
 							preserveAspectRatio="none"
 							{...stylex.props(styles.still, styles.tall, isLive && styles.away)}
 						>
 							<path d={tall} {...stylex.props(styles.dots)} />
 						</svg>
+						<DayNote history={history} rows={years.length} isTall={isTall} isSettled={isSettled} />
 					</div>
-					<motion.div {...stylex.props(styles.years)} style={labels}>
+					<motion.div aria-hidden="true" {...stylex.props(styles.years)} style={labels}>
 						{years.map((year) => (
 							<span key={year} {...stylex.props(type.quiet, type.numbers, styles.year)}>
 								{year}
 							</span>
 						))}
 					</motion.div>
-					<motion.div {...stylex.props(styles.axis)} style={labels}>
+					<motion.div aria-hidden="true" {...stylex.props(styles.axis)} style={labels}>
 						{LABELS.map(({ date, day }) => (
 							<span key={date} {...stylex.props(type.quiet, styles.month)} style={along(day)}>
 								{formatMonthName(date)}
@@ -189,14 +200,18 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 };
 
 const TALL_MEDIA = "@media (max-aspect-ratio: 1/1)";
+const CALM = "@media (prefers-reduced-motion: reduce)";
 
 const styles = stylex.create({
 	// The extra height is what scrolling needs to turn the noise into lines.
 	section: {
 		position: "relative",
-		height: { default: "190svh", "@media (prefers-reduced-motion: reduce)": "auto" },
+		height: { default: "190svh", [CALM]: "auto" },
+		// A link leads to the finished lines, and not to the noise that they come from.
+		scrollMarginTop: { default: "calc(-90svh - 4.5rem)", [CALM]: "-4.5rem" },
 	},
-	short: { height: "auto" },
+	// Its whole screen has to fit into the window.
+	short: { height: "auto", scrollMarginTop: "-4.5rem" },
 	screen: {
 		position: "sticky",
 		top: 0,

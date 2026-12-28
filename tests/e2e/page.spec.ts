@@ -133,7 +133,7 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 		test("reads well to a screen reader", async ({ page }) => {
 			await open(page, path);
 			await visitAll(page);
-			await expect(page.getByText("Newest")).toBeAttached();
+			await expect(page.locator("#light").getByRole("status")).toContainText("12");
 			await expect(page.locator("body")).toMatchAriaSnapshot({ name: `${lang}.aria.yml` });
 		});
 	});
@@ -220,7 +220,7 @@ for (const [name, width, height] of [
 			await expect(control).toBeInViewport({ ratio: 1 - 1 / tall });
 			expect(
 				await control.evaluate((element) => {
-					// The first line of a link that takes two, or the title of a sheet under another one.
+					// The first line of a link that takes two.
 					const [box] = element.getClientRects();
 					const top =
 						box &&
@@ -340,7 +340,7 @@ test("SHELL-17 a part in sight works on a device that is late with its news", as
 	});
 	await page.waitForTimeout(300);
 	await page.evaluate(() => dispatchEvent(new Event("caught-up")));
-	await expect(light.getByRole("status")).toHaveText("12 visitors so far.");
+	await expect(light.getByRole("status")).toHaveText("12 visitors so far");
 });
 
 for (const width of [320, 390, 1440]) {
@@ -421,6 +421,70 @@ test("SHELL-14 the bar says what is being read, and the name only once it has go
 		scrollTo({ top: 0, behavior: "instant" });
 	});
 	await expect(name).toHaveAttribute("inert");
+});
+
+test("SHELL-14 the light in the bar is on the part that was pressed, though the bar gets longer", async ({
+	page,
+	isMobile,
+}) => {
+	await open(page);
+	await visitAll(page);
+	const days = page.getByRole("banner").getByRole("link", { name: "Days" });
+	const before = (await days.boundingBox())!;
+	await days.click();
+	// On a phone there is no room for the name.
+	const further = isMobile ? -1 : 20;
+	await expect.poll(async () => (await days.boundingBox())!.x).toBeGreaterThan(before.x + further);
+	await page.waitForTimeout(600);
+	// The light is the first of two things in a link, and the word is the other.
+	await expect(days.locator("span")).toHaveCount(2);
+	await expect(
+		page.getByRole("banner").getByRole("button", { name: "Projects" }).locator("span"),
+	).toHaveCount(1);
+});
+
+test("GRAIN-04 a link to the days leads to where their lines are finished", async ({ page }) => {
+	await open(page);
+	await visitAll(page);
+	await page.getByRole("banner").getByRole("link", { name: "Days" }).click();
+	await expect(page).toHaveURL(/#days$/u);
+	const below = () =>
+		page
+			.locator("#days")
+			.evaluate((part) => Math.abs(part.getBoundingClientRect().bottom - innerHeight));
+	await expect.poll(below).toBeLessThan(80);
+});
+
+test("SHELL-18 only what is worth copying can be selected", async ({ page, isMobile }) => {
+	await open(page);
+	await visitAll(page);
+	const selected = () => page.evaluate(() => String(getSelection()).trim());
+	const { width, height } = page.viewportSize()!;
+	const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+		await page.mouse.move(...from);
+		await page.mouse.down();
+		await page.mouse.move(...to, { steps: 6 });
+		await page.mouse.up();
+	};
+	// From the empty floor up over the text, and twice on the floor.
+	await drag([width - 8, height - 12], [30, 120]);
+	expect(await selected()).toBe("");
+	await page.mouse.dblclick(width - 8, height - 12);
+	expect(await selected()).toBe("");
+	for (const id of ["days", "light", "contact"]) {
+		const title = page.locator(`#${id} h2`);
+		await title.scrollIntoViewIfNeeded();
+		await title.dblclick({ position: { x: 20, y: 12 }, force: true });
+		expect(await selected(), id).toBe("");
+	}
+	const choice = (selector: string) =>
+		page
+			.locator(selector)
+			.first()
+			.evaluate((element) => getComputedStyle(element).userSelect);
+	expect(await choice("#contact a[href^='mailto:']")).toBe("text");
+	// On a phone, a finger that stays on the text wants one of its words, or a cat.
+	expect(await choice("main section div div")).toBe(isMobile ? "none" : "text");
 });
 
 /** How many pixels in a picture of the portrait have a colour. */
@@ -548,7 +612,7 @@ test("GRAIN-06 GRAIN-07 without WebGPU every finished line is there, with its fa
 	page,
 }) => {
 	await open(page);
-	const heading = page.getByRole("heading", { name: "Every day of making things." });
+	const heading = page.getByRole("heading", { name: "Every day of making things" });
 	await heading.scrollIntoViewIfNeeded();
 	await expect(heading).toBeVisible();
 	await expect(

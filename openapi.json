@@ -622,7 +622,7 @@
 					},
 					"href": {
 						"type": "string",
-						"pattern": "^https:\\/\\/me\\.markchu\\.work\\/"
+						"pattern": "^https:\\/\\/blog\\.markos\\.cat\\/"
 					},
 					"date": {
 						"type": "string",

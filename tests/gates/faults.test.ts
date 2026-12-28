@@ -126,11 +126,11 @@ describe("SHIP-03 tools from this repository find", () => {
 			plant: (folder) => {
 				const file = path.join(folder, "messages/zh.json");
 				const all = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-				delete all["writing_title"];
+				delete all["light_title"];
 				writeFileSync(file, JSON.stringify(all));
 			},
 			gate: ["bunx", "vp", "test", "run", "--config", "config/vitest.config.ts", "messages"],
-			says: /writing_title/u,
+			says: /light_title/u,
 		},
 		{
 			name: "code that nobody uses",

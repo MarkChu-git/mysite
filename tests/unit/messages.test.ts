@@ -30,6 +30,16 @@ describe("SHELL-02 the two languages", () => {
 		}
 	});
 
+	it("end no title with a full stop", () => {
+		const titles = [...Object.entries(en), ...Object.entries(zh)].filter(([key]) =>
+			key.endsWith("_title"),
+		);
+		expect(titles.length).toBeGreaterThan(10);
+		for (const [key, text] of titles) {
+			expect(text, key).not.toMatch(/[.。]$/u);
+		}
+	});
+
 	it("are translated", () => {
 		const other: Readonly<Record<string, unknown>> = zh;
 		const same = Object.entries(en)

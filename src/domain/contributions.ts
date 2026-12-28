@@ -112,6 +112,37 @@ export const layout = ({ from, days }: Contributions): readonly Grain[] =>
 		}));
 	});
 
+/** A day with something on it, and its place among the lines. */
+export interface Day {
+	readonly date: string;
+	readonly count: number;
+	readonly row: number;
+	readonly day: number;
+}
+
+export const activeDays = ({ from, days }: Contributions): readonly Day[] =>
+	days.flatMap((count, index) => {
+		const date = dateAt(from, index);
+		return count > 0
+			? [{ date, count, row: yearOf(date) - yearOf(from), day: dayOfYear(date) }]
+			: [];
+	});
+
+/** Which of the days on a line is closest to a place on it. A finger is not exact. */
+export const closestDay = (
+	days: readonly Day[],
+	{ row, day }: { readonly row: number; readonly day: number },
+): number | undefined => {
+	const lines = days.map((one) => one.row);
+	const line = Math.min(Math.max(row, lines[0] ?? 0), lines.at(-1) ?? 0);
+	let closest: number | undefined;
+	for (const [index, one] of days.entries()) {
+		const known = closest === undefined ? Infinity : Math.abs((days[closest]?.day ?? 0) - day);
+		closest = one.row === line && Math.abs(one.day - day) < known ? index : closest;
+	}
+	return closest;
+};
+
 export interface Week {
 	/** Its first day. */
 	readonly date: string;
