@@ -18,8 +18,8 @@ const LANGUAGES = [
 		path: "/zh",
 		lang: "zh",
 		other: "/",
-		title: "markOS，Mark Chu 的个人主页",
-		intro: "我的个人主页。",
+		title: "markOS，Mark Chu 的个人网站",
+		intro: "我的个人网站。",
 	},
 ] as const;
 
@@ -695,7 +695,7 @@ test("GRAIN-06 GRAIN-07 without WebGPU every finished line is there, with its fa
 	await heading.scrollIntoViewIfNeeded();
 	await expect(heading).toBeVisible();
 	await expect(
-		page.getByText(/1,271 things in all\. The brightest day, .+, had \d+\./u),
+		page.getByText(/1,271 things in the last year\. The brightest day, .+, had \d+\./u),
 	).toBeAttached();
 	const drawn = page.locator("#days svg[preserveAspectRatio='none']").filter({ visible: true });
 	await expect(drawn).toHaveCount(1);

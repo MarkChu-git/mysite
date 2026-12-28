@@ -25,7 +25,7 @@
 	"project_ontask": "Keeps a team in step",
 	"project_typesafe_mcp": "Checks what an agent decides",
 	"grains_title": "Every day of making things",
-	"grains_detail": "{total} things in all. The brightest day, {date}, had {count}.",
+	"grains_detail": "{total} things in the last year. The brightest day, {date}, had {count}.",
 	"grains_source": "There was something on {active} days, from {from} to {to}.",
 	"grains_day": [
 		{

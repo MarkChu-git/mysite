@@ -4,13 +4,14 @@ import {
 	activeDays,
 	closestDay,
 	dateAt,
+	latest,
 	layout,
-	MONTHS,
+	monthsOf,
+	SHOWN_DAYS,
 	summarise,
 	trim,
 	validate,
 	weeks,
-	yearsOf,
 	type Contributions,
 } from "#/domain/contributions.ts";
 import data from "#data/contributions.json";
@@ -25,56 +26,60 @@ const year = (change: Partial<Contributions> = {}): Contributions => ({
 describe("layout", () => {
 	it("GRAIN-01 GRAIN-02 stacks each day outwards from the middle", () => {
 		expect(layout({ from: "2026-01-01", total: 6, days: [1, 0, 5] })).toStrictEqual([
-			{ row: 0, day: 0, offset: 0 },
-			{ row: 0, day: 2, offset: 0 },
-			{ row: 0, day: 2, offset: 1 },
-			{ row: 0, day: 2, offset: -1 },
-			{ row: 0, day: 2, offset: 2 },
-			{ row: 0, day: 2, offset: -2 },
+			{ day: 0, offset: 0 },
+			{ day: 2, offset: 0 },
+			{ day: 2, offset: 1 },
+			{ day: 2, offset: -1 },
+			{ day: 2, offset: 2 },
+			{ day: 2, offset: -2 },
 		]);
-	});
-
-	it("GRAIN-09 starts a new line each January", () => {
-		const history = { from: "2025-12-31", total: 2, days: [1, 1] };
-		expect(layout(history)).toStrictEqual([
-			{ row: 0, day: 365, offset: 0 },
-			{ row: 1, day: 0, offset: 0 },
-		]);
-		expect(yearsOf(history)).toStrictEqual([2025, 2026]);
-		expect(yearsOf({ from: "2025-12-31", total: 0, days: [] })).toStrictEqual([2025]);
-	});
-
-	it("GRAIN-09 has a date at the same place in every year", () => {
-		const place = (from: string) => layout({ from, total: 1, days: [1] })[0]!.day;
-		expect(place("2027-03-01")).toBe(60);
-		expect(place("2028-03-01")).toBe(60);
-		expect(place("2028-02-29")).toBe(59);
 	});
 });
 
-describe("GRAIN-16 the day at a place on the lines", () => {
+describe("GRAIN-09 the days that are shown", () => {
+	it("are the last ones, and no more of them as time goes on", () => {
+		const days = Array.from({ length: 800 }, (_, index) => index % 5);
+		const today = latest({ from: "2024-10-20", total: 0, days });
+		expect(today.days).toStrictEqual(days.slice(-SHOWN_DAYS));
+		expect(today.from).toBe(dateAt("2024-10-20", 800 - SHOWN_DAYS));
+		expect(() => validate(today)).not.toThrow();
+		const tomorrow = latest({ from: "2024-10-20", total: 0, days: [...days, 9] });
+		expect(tomorrow.days).toStrictEqual([...today.days.slice(1), 9]);
+		expect(tomorrow.from).toBe(dateAt(today.from, 1));
+	});
+
+	it("end with today, also when there have been fewer", () => {
+		const young = latest({ from: "2026-12-27", total: 3, days: [1, 2] });
+		expect(young.days).toHaveLength(SHOWN_DAYS);
+		expect(young.days.slice(-3)).toStrictEqual([0, 1, 2]);
+		expect(young.total).toBe(3);
+		expect(dateAt(young.from, SHOWN_DAYS - 1)).toBe("2026-12-28");
+	});
+});
+
+describe("GRAIN-16 the day at a place on the line", () => {
 	const days = activeDays({ from: "2025-12-30", total: 9, days: [2, 0, 4, 0, 0, 3] });
 
 	it("is one with something on it", () => {
 		expect(days).toStrictEqual([
-			{ date: "2025-12-30", count: 2, row: 0, day: 364 },
-			{ date: "2026-01-01", count: 4, row: 1, day: 0 },
-			{ date: "2026-01-04", count: 3, row: 1, day: 3 },
+			{ date: "2025-12-30", count: 2, day: 0 },
+			{ date: "2026-01-01", count: 4, day: 2 },
+			{ date: "2026-01-04", count: 3, day: 5 },
 		]);
 	});
 
 	it.each([
-		["on the day itself", 1, 3, 2],
-		["next to it", 1, 1.4, 1],
-		["on the line of another year", 0, 0, 0],
-		["above the first line", -1, 200, 0],
-		["under the last line", 2, 366, 2],
-	])("is the closest one on its line: %s", (_, row, day, expected) => {
-		expect(closestDay(days, { row, day })).toBe(expected);
+		["on the day itself", 5, 2],
+		["next to it", 2.9, 1],
+		["the earlier of two that are as close", 1, 0],
+		["before the first day", -4, 0],
+		["after the last day", 90, 2],
+	])("is the closest one: %s", (_, place, expected) => {
+		expect(closestDay(days, place)).toBe(expected);
 	});
 
 	it("is nothing where there are no days", () => {
-		expect(closestDay([], { row: 0, day: 0 })).toBeUndefined();
+		expect(closestDay([], 0)).toBeUndefined();
 	});
 });
 
@@ -104,11 +109,13 @@ describe("summary", () => {
 });
 
 describe("months", () => {
-	it("GRAIN-07 have their places on a line", () => {
-		expect(MONTHS).toHaveLength(12);
-		expect(MONTHS[0]).toStrictEqual({ date: "2000-01-01", day: 0 });
-		expect(MONTHS[2]).toStrictEqual({ date: "2000-03-01", day: 60 });
-		expect(MONTHS.at(-1)).toStrictEqual({ date: "2000-12-01", day: 335 });
+	it("GRAIN-07 have their places on the line", () => {
+		const days = Array.from({ length: 65 }, () => 0);
+		expect(monthsOf({ from: "2027-12-31", total: 0, days })).toStrictEqual([
+			{ date: "2028-01-01", day: 1 },
+			{ date: "2028-02-01", day: 32 },
+			{ date: "2028-03-01", day: 61 },
+		]);
 	});
 });
 
@@ -157,13 +164,13 @@ describe("weeks", () => {
 	});
 
 	it("SUM-05 goes back a year, and ends today", () => {
-		const latest = weeks({
+		const all = weeks({
 			from: "2024-01-01",
 			total: 0,
 			days: Array.from({ length: 1000 }, () => 1),
 		});
-		expect(latest).toHaveLength(53);
-		expect(latest[0]).toStrictEqual({ date: dateAt("2024-01-01", 629), count: 7 });
-		expect(latest.at(-1)!.count).toBe(7);
+		expect(all).toHaveLength(53);
+		expect(all[0]).toStrictEqual({ date: dateAt("2024-01-01", 629), count: 7 });
+		expect(all.at(-1)!.count).toBe(7);
 	});
 });

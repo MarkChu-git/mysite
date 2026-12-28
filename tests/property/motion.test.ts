@@ -11,8 +11,7 @@ const field = (width: number, height: number): Field => ({
 	width,
 	height,
 	isTall: height > width,
-	days: 366,
-	rows: 2,
+	days: 365,
 	reach: 4,
 	box: { left: 20, top: 40, width: width - 40, height: height - 80 },
 });
@@ -34,16 +33,13 @@ propTest(
 	"GRAIN-02 every grain's place is inside the picture and later days come later",
 	property(sizes, ([width, height]) => {
 		const where = field(width, height);
-		let last = { row: 0, along: -1 };
+		let last = -1;
 		for (const grain of GRAINS) {
 			const [x, y] = homeOf(grain, where);
 			expect(x > 20 && x < width - 20 && y > 40 && y < height - 40).toBe(true);
-			const [along, across] = where.isTall ? [y, x] : [x, y];
-			// Every year keeps to its own line, and a new one starts at the beginning.
-			const [start, size] = where.isTall ? [20, width - 40] : [40, height - 80];
-			expect(Math.floor(((across - start) / size) * 2)).toBe(grain.row);
-			expect(grain.row > last.row || along >= last.along).toBe(true);
-			last = { row: grain.row, along };
+			const along = where.isTall ? y : x;
+			expect(along).toBeGreaterThanOrEqual(last);
+			last = along;
 		}
 	}),
 );

@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { activeDays, closestDay, YEAR_DAYS, type Contributions } from "#/domain/contributions.ts";
+import { activeDays, closestDay, SHOWN_DAYS, type Contributions } from "#/domain/contributions.ts";
 import { m } from "#/paraglide/messages.js";
 
 import { formatDay } from "./format.ts";
@@ -13,7 +13,6 @@ const NEAR = 24;
 
 interface DayNoteProps {
 	readonly history: Contributions;
-	readonly rows: number;
 	/** Whether time runs down the screen. */
 	readonly isTall: () => boolean;
 	/** Whether the grains have found their days. */
@@ -52,7 +51,7 @@ const Step = ({ name, d, isEnd, go }: StepProps) => (
  * Says what one day had. A mouse reads the days as it goes over them; a press keeps one, with a way
  * to its neighbours. It lies over the lines, and fills their box.
  */
-export const DayNote = ({ history, rows, isTall, isSettled }: DayNoteProps) => {
+export const DayNote = ({ history, isTall, isSettled }: DayNoteProps) => {
 	const days = useMemo(() => activeDays(history), [history]);
 	const box = useRef<HTMLDivElement>(null);
 	const note = useRef<HTMLDivElement>(null);
@@ -77,9 +76,9 @@ export const DayNote = ({ history, rows, isTall, isSettled }: DayNoteProps) => {
 			if (x < -NEAR || y < -NEAR || x > width + NEAR || y > height + NEAR) {
 				return;
 			}
-			const [along, across] = isTall() ? [y / height, x / width] : [x / width, y / height];
+			const along = isTall() ? y / height : x / width;
 			// oxlint-disable-next-line consistent-return -- nothing is what the ways out above return
-			return closestDay(days, { row: Math.floor(across * rows), day: along * YEAR_DAYS - 0.5 });
+			return closestDay(days, along * SHOWN_DAYS - 0.5);
 		};
 		document.addEventListener(
 			"click",
@@ -123,18 +122,16 @@ export const DayNote = ({ history, rows, isTall, isSettled }: DayNoteProps) => {
 		return () => {
 			listening.abort();
 		};
-	}, [days, isSettled, isTall, rows]);
+	}, [days, isSettled, isTall]);
 
 	const step = (by: number) => () => {
 		setShown((now) => now && { at: Math.min(last, Math.max(0, now.at + by)), isKept: true });
 	};
 	const said = day && m.grains_day({ count: day.count, date: formatDay(day.date) });
 	const place = day && {
-		"--along": `${((day.day + 0.5) / YEAR_DAYS) * 100}%`,
-		"--row": `${(day.row / rows) * 100}%`,
-		"--rows": `${100 / rows}%`,
+		"--along": `${((day.day + 0.5) / SHOWN_DAYS) * 100}%`,
 	};
-	const isLate = day !== undefined && day.day > YEAR_DAYS / 2;
+	const isLate = day !== undefined && day.day > SHOWN_DAYS / 2;
 	return (
 		<div ref={box} style={place as CSSProperties | undefined} {...stylex.props(styles.box)}>
 			{/* The hand takes the days themselves. This is for the keyboard. */}
@@ -199,13 +196,13 @@ const styles = stylex.create({
 		"::-webkit-slider-thumb": { appearance: "none", width: 1, height: 1, opacity: 0 },
 		"::-moz-range-thumb": { opacity: 0 },
 	},
-	// A thin line through the day, over the whole breadth of its year.
+	// A thin line through the day, over the whole breadth of the box.
 	mark: {
 		position: "absolute",
-		left: { default: "var(--along)", [TALL]: "var(--row)" },
-		top: { default: "var(--row)", [TALL]: "var(--along)" },
-		width: { default: 1, [TALL]: "var(--rows)" },
-		height: { default: "var(--rows)", [TALL]: 1 },
+		left: { default: "var(--along)", [TALL]: 0 },
+		top: { default: 0, [TALL]: "var(--along)" },
+		width: { default: 1, [TALL]: "100%" },
+		height: { default: "100%", [TALL]: 1 },
 		backgroundColor: "var(--light)",
 		opacity: 0.7,
 		pointerEvents: "none",
@@ -218,10 +215,7 @@ const styles = stylex.create({
 		alignItems: "center",
 		left: { default: "calc(var(--along) + 0.75rem)", [TALL]: "50%" },
 		right: "auto",
-		top: {
-			default: "calc(var(--row) + var(--rows) / 2)",
-			[TALL]: "calc(var(--along) + 0.75rem)",
-		},
+		top: { default: "50%", [TALL]: "calc(var(--along) + 0.75rem)" },
 		bottom: "auto",
 		transform: { default: "translateY(-50%)", [TALL]: "translateX(-50%)" },
 		width: "max-content",
@@ -237,7 +231,7 @@ const styles = stylex.create({
 	late: {
 		left: { default: "auto", [TALL]: "50%" },
 		right: { default: "calc(100% - var(--along) + 0.75rem)", [TALL]: "auto" },
-		top: { default: "calc(var(--row) + var(--rows) / 2)", [TALL]: "auto" },
+		top: { default: "50%", [TALL]: "auto" },
 		bottom: { default: "auto", [TALL]: "calc(100% - var(--along) + 0.75rem)" },
 	},
 	said: {

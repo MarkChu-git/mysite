@@ -39,7 +39,7 @@
   - slider "Where the light falls": /\d+/
   - paragraph: Five cats follow the light. Enter throws them a piece of it, and Space strokes the closest one.
   - heading "Every day of making things" [level=2]
-  - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Jan \d+ to Dec \d+\./
+  - paragraph: /\d+,\d+ things in the last year\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Dec \d+ to Dec \d+\./
   - slider "Day": /\d+/
   - heading "Leave a colour" [level=2]
   - slider "Colour of the light": /\d+/

@@ -2,7 +2,7 @@ import { expect, open, test, visitAll } from "./setup.ts";
 
 for (const [path, inBar, inText] of [
 	["/", "Blog", "write"],
-	["/zh", "博客", "写东西"],
+	["/zh", "博客", "写博客"],
 ] as const) {
 	test(`${path} leads to the blog, and shows none of its posts`, async ({ page }) => {
 		await open(page, path);

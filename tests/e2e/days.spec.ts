@@ -1,7 +1,12 @@
 /** The lines of days, and what a visitor can ask them. */
 import type { Page } from "@playwright/test";
 
-import { activeDays, YEAR_DAYS, type Contributions } from "../../src/domain/contributions.ts";
+import {
+	activeDays,
+	latest,
+	SHOWN_DAYS,
+	type Contributions,
+} from "../../src/domain/contributions.ts";
 import { expect, open, test, visitAll } from "./setup.ts";
 
 /** Opens the page at the finished lines, and knows where each day is in the window. */
@@ -11,17 +16,15 @@ const openDays = async (page: Page) => {
 	await page.getByRole("banner").getByRole("link", { name: "Days" }).click();
 	await expect(page).toHaveURL(/#days$/u);
 	const answer = await page.request.get("/api/history");
-	const days = activeDays((await answer.json()) as Contributions);
+	const days = activeDays(latest((await answer.json()) as Contributions));
 	const slider = page.locator("#days").getByRole("slider");
 	const box = (await slider.locator("..").boundingBox())!;
 	const { width, height } = page.viewportSize()!;
-	const rows = days.at(-1)!.row + 1;
-	const at = ({ day, row }: (typeof days)[number]): readonly [number, number] => {
-		const along = (day + 0.5) / YEAR_DAYS;
-		const across = (row + 0.5) / rows;
+	const at = ({ day }: (typeof days)[number]): readonly [number, number] => {
+		const along = (day + 0.5) / SHOWN_DAYS;
 		return width <= height
-			? [box.x + across * box.width, box.y + along * box.height]
-			: [box.x + along * box.width, box.y + across * box.height];
+			? [box.x + 0.5 * box.width, box.y + along * box.height]
+			: [box.x + along * box.width, box.y + 0.5 * box.height];
 	};
 	return { days, at, slider, steps: page.locator("#days button") };
 };
