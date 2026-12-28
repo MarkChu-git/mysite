@@ -1,5 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
-import { QueryClient, QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
+import {
+	QueryCache,
+	QueryClient,
+	QueryClientProvider,
+	useMutation,
+	useQuery,
+} from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { me, RefusedError, signIn, signOut, TABS, type State } from "#/client/admin.ts";
@@ -89,6 +95,7 @@ const SignIn = () => {
 
 const Inside = ({ state, onChange }: ShellProps) => {
 	const Page = PAGES[state.tab];
+	const leave = useMutation({ mutationFn: signOut });
 	return (
 		<div {...stylex.props(page.column, styles.plain, styles.inside)}>
 			<header {...stylex.props(styles.bar)}>
@@ -105,12 +112,15 @@ const Inside = ({ state, onChange }: ShellProps) => {
 				/>
 				<button
 					type="button"
-					onClick={() => void signOut()}
+					onClick={() => {
+						leave.mutate();
+					}}
 					{...stylex.props(styles.button, styles.leave)}
 				>
 					退出
 				</button>
 			</header>
+			{leave.isError && <p role="alert">没有退出成功，你还是登录状态，再试一次</p>}
 			{state.tab !== "content" && (
 				<div {...stylex.props(styles.bar)}>
 					<Choice
@@ -157,7 +167,15 @@ const Gate = (props: ShellProps) => {
 	);
 };
 
-const client = new QueryClient({
+const client: QueryClient = new QueryClient({
+	queryCache: new QueryCache({
+		onError: (error, { queryKey }) => {
+			// The session is over. The door asks again, and everything private goes from the screen.
+			if (error instanceof RefusedError && error.status === 401 && queryKey[1] !== "me") {
+				void client.resetQueries({ queryKey: me.queryKey });
+			}
+		},
+	}),
 	defaultOptions: {
 		queries: {
 			// A refusal stays one. Only a lost connection is worth another try.

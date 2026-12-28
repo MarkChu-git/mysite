@@ -28,14 +28,26 @@ export const makeAuth = (database: D1Database, secrets: AuthSecrets, origin: str
 				mapProfileToUser: ({ id }) => {
 					// GitHub sends a number, although its type says that it is a string.
 					if (Number(id) !== Number(OWNER)) {
-						throw new APIError("FORBIDDEN", { message: "Only for the owner" });
+						throw new APIError(
+							"FOUND",
+							{ message: "Only for the owner" },
+							{ location: "/admin?error=not_owner" },
+						);
 					}
 					return {};
 				},
 			},
 		},
-		account: { accountLinking: { enabled: false }, updateAccountOnSignIn: false },
-		session: { expiresIn: WEEK_S },
+		account: {
+			accountLinking: { enabled: false },
+			updateAccountOnSignIn: false,
+			// Anybody can begin to sign in. What has to be remembered meanwhile stays with them, so that
+			// nobody can fill the database with beginnings.
+			storeStateStrategy: "cookie",
+		},
+		// A week is a week: a stolen cookie does not live longer by being used.
+		session: { expiresIn: WEEK_S, disableSessionRefresh: true },
+		onAPIError: { errorURL: "/admin" },
 		advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
 		databaseHooks: {
 			// The site needs to know who it is, and nothing from GitHub after that.

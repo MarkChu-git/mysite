@@ -43,7 +43,7 @@ const get = (path: string, cookie = "", http?: Fetch) =>
 	admin(new Request(`${ORIGIN}${path}`, { headers: { cookie } }), READY, http);
 
 /** Goes through the whole sign-in, with a GitHub that says who it is. */
-const signIn = async (id: number) => {
+const signIn = async (id: number, landing = "/admin") => {
 	vi.stubGlobal("fetch", (input: RequestInfo | URL): Promise<Response> => {
 		const { hostname, pathname } = new URL(input instanceof Request ? input.url : input);
 		if (hostname === "github.com") {
@@ -73,6 +73,7 @@ const signIn = async (id: number) => {
 		`/api/auth/callback/github?code=code&state=${to.searchParams.get("state")}`,
 		cookiesOf(start),
 	);
+	expect(back.headers.get("location")).toBe(landing);
 	return cookiesOf(back);
 };
 
@@ -102,10 +103,11 @@ describe("the gate", () => {
 	});
 
 	it("ADMIN-01 does not even keep the name of another GitHub user", async () => {
-		const cookie = await signIn(7);
+		const cookie = await signIn(7, "/admin?error=not_owner");
 		expect((await get("/api/admin/me", cookie)).status).toBe(401);
 		await expect(rows("SELECT id FROM user")).resolves.toStrictEqual([]);
 		await expect(rows("SELECT id FROM session")).resolves.toStrictEqual([]);
+		await expect(rows("SELECT id FROM verification")).resolves.toStrictEqual([]);
 	});
 
 	it("ADMIN-01 keeps out a user who got in by another way", async () => {
@@ -191,7 +193,14 @@ describe("the statistics", () => {
 			cloudflare(steps, asked),
 		);
 		await expect(response.json()).resolves.toStrictEqual([
-			{ at: "2026-12-28T10:00:00Z", host: "markos.cat", path: "/zh", status: 200, agent: "Safari" },
+			{
+				at: "2026-12-28T10:00:00Z",
+				host: "markos.cat",
+				path: "/zh",
+				status: 200,
+				agent: "Safari",
+				count: 1,
+			},
 		]);
 		const { requests } = asked[0]!.variables;
 		expect(requests).toMatchObject({

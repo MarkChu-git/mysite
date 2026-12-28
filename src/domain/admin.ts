@@ -52,6 +52,10 @@ export interface Traffic {
 	readonly bytes: number;
 	readonly points: readonly Point[];
 	readonly visitors: readonly Visitor[];
+	/** There were more visitors than fit into one answer. */
+	readonly isPartial: boolean;
+	/** The address from which the owner is looking at this. */
+	readonly own: string;
 	readonly pages: readonly Share[];
 	readonly referrers: readonly Share[];
 	readonly countries: readonly Share[];
@@ -66,6 +70,8 @@ export interface Step {
 	readonly path: string;
 	readonly status: number;
 	readonly agent: string;
+	/** How often within the same second. */
+	readonly count: number;
 }
 
 export interface Speed {
@@ -234,8 +240,9 @@ export const crawlersOf = (rows: readonly CrawlRow[]): readonly Crawler[] => {
 		.toSorted((one, other) => other.count - one.count);
 };
 
+/** Their search pages. Mail and documents of the same companies are no search. */
 const ENGINE =
-	/(?:^|\.)(?:google|bing|duckduckgo|baidu|sogou|so|yandex|yahoo|ecosia|brave|perplexity|chatgpt)\./iu;
+	/^(?:(?:www\.|m\.)?(?:google|baidu|sogou|so|yandex|ecosia|duckduckgo|perplexity)\.[a-z.]+|(?:www\.|cn\.)?bing\.com|(?:[a-z]+\.)?search\.yahoo\.com|search\.brave\.com|chatgpt\.com)$/iu;
 
 /** Whether somebody came from a search. */
 export const isEngine = (host: string): boolean => ENGINE.test(host);

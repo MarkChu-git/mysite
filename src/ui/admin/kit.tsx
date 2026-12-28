@@ -113,7 +113,16 @@ interface LoadedProps<T> {
 /** Shows what has arrived, or says why nothing has. Old numbers stay until there are new ones. */
 export const Loaded = <T,>({ query, children }: LoadedProps<T>) => {
 	if (query.data !== undefined) {
-		return children(query.data);
+		return (
+			<div aria-busy={query.isPlaceholderData} {...stylex.props(styles.loaded)}>
+				{query.isError && (
+					<p role="alert" {...stylex.props(styles.alert)}>
+						下面是之前的数据：{reasonOf(query.error)}
+					</p>
+				)}
+				<div {...stylex.props(query.isPlaceholderData && styles.old)}>{children(query.data)}</div>
+			</div>
+		);
 	}
 	return (
 		<p role="status" {...stylex.props(styles.wait)}>
@@ -228,6 +237,10 @@ const styles = stylex.create({
 	title: { fontSize: "1rem", fontWeight: 620 },
 	note: { fontSize: "0.8125rem", lineHeight: 1.5, color: color.quiet },
 	wait: { paddingBlock: "3rem", textAlign: "center", color: color.quiet },
+	loaded: { display: "grid", gap: "1rem", minWidth: 0 },
+	alert: { color: "#ffc37a" },
+	// These numbers belong to what was chosen before.
+	old: { opacity: 0.35 },
 	facts: {
 		display: "grid",
 		gridTemplateColumns: "repeat(auto-fit, minmax(9rem, 1fr))",

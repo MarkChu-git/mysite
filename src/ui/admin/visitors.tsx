@@ -71,6 +71,7 @@ const STEPS: Columns<Step> = [
 	{ accessorKey: "host", header: "网站" },
 	{ accessorKey: "path", header: "地址" },
 	{ accessorKey: "status", header: "状态" },
+	{ accessorKey: "count", header: "次数" },
 	{ accessorKey: "agent", header: "浏览器标识" },
 ];
 
@@ -96,13 +97,18 @@ const One = ({
 	);
 };
 
-const People = ({
-	view,
-	visitors,
-}: {
-	readonly view: View;
-	readonly visitors: readonly Visitor[];
-}) => {
+/** What has to be known to read the list, beside what it shows. */
+const noteOf = ({ own, isPartial }: Traffic): string =>
+	[
+		"点一行，看这个 IP 打开过什么",
+		own && `你现在的 IP 是 ${own}，你打开后台的请求不算在内`,
+		isPartial && "访客太多，这里只列出请求最多的一部分，“最早”也可能不准",
+	]
+		.filter(Boolean)
+		.join("；");
+
+const People = ({ view, data }: { readonly view: View; readonly data: Traffic }) => {
+	const { visitors } = data;
 	const [ip, setIp] = useState<string>();
 	const [isRobotToo, setIsRobotToo] = useState(true);
 	const rows = useMemo(
@@ -110,11 +116,7 @@ const People = ({
 		[isRobotToo, visitors],
 	);
 	return ip === undefined ? (
-		<Panel
-			title={`访客（${formatCount(rows.length)} 个 IP）`}
-			note="点一行，看这个 IP 打开过什么"
-			isWide
-		>
+		<Panel title={`访客（${formatCount(rows.length)} 个 IP）`} note={noteOf(data)} isWide>
 			<label {...stylex.props(styles.choice)}>
 				<input
 					type="checkbox"
@@ -145,10 +147,14 @@ const People = ({
 	);
 };
 
-const factsOf = ({ visits, views, requests, bytes, visitors }: Traffic) => [
+const factsOf = ({ visits, views, requests, bytes, visitors, isPartial }: Traffic) => [
 	{ name: "访问", value: formatCount(visits), note: "从别处来，或直接打开" },
 	{ name: "打开页面", value: formatCount(views), note: "浏览器真的跑起来的" },
-	{ name: "不同 IP", value: formatCount(visitors.length), note: "包括爬虫和扫描" },
+	{
+		name: "不同 IP",
+		value: `${formatCount(visitors.length)}${isPartial ? "+" : ""}`,
+		note: "包括爬虫和扫描",
+	},
 	{ name: "请求", value: formatCount(requests), note: "包括图片和脚本" },
 	{ name: "流量", value: formatBytes(bytes) },
 ];
@@ -159,7 +165,11 @@ export const Visitors = ({ view }: { readonly view: View }) => {
 		<Loaded query={query}>
 			{(data) => (
 				<Grid>
-					<Panel title="总览" isWide>
+					<Panel
+						title="总览"
+						{...(view.range !== "day" && { note: "按 UTC 分天，今天还没过完" })}
+						isWide
+					>
 						<Facts facts={factsOf(data)} />
 						<Views points={data.points} />
 					</Panel>
@@ -176,7 +186,7 @@ export const Visitors = ({ view }: { readonly view: View }) => {
 						<Shares shares={data.systems} />
 						<Shares shares={data.browsers} />
 					</Panel>
-					<People view={view} visitors={data.visitors} />
+					<People view={view} data={data} />
 				</Grid>
 			)}
 		</Loaded>

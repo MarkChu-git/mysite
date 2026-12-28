@@ -41,6 +41,8 @@ const TRAFFIC: Traffic = {
 			last: "2026-12-28T09:00:00Z",
 		},
 	],
+	isPartial: false,
+	own: "203.0.113.99",
 	pages: [{ name: "markos.cat/", count: 300 }],
 	referrers: [
 		{ name: "", count: 140 },
@@ -51,7 +53,14 @@ const TRAFFIC: Traffic = {
 	browsers: [{ name: "MobileSafari", count: 120 }],
 };
 const STEPS: readonly Step[] = [
-	{ at: "2026-12-28T10:00:00Z", host: "markos.cat", path: "/zh", status: 200, agent: "Safari" },
+	{
+		at: "2026-12-28T10:00:00Z",
+		host: "markos.cat",
+		path: "/zh",
+		status: 200,
+		agent: "Safari",
+		count: 1,
+	},
 ];
 
 /** Answers like the server does for the owner, and remembers what was asked. */
@@ -88,7 +97,7 @@ test("ADMIN-02 a stranger sees a button and nothing else", async ({ page }) => {
 
 test("ADMIN-02 says who may come in to someone who may not", async ({ page }) => {
 	await page.route("**/api/admin/me", (route) => route.fulfill({ status: 401, json: {} }));
-	await page.goto("/admin?error=access_denied");
+	await page.goto("/admin?error=not_owner");
 	await expect(page.getByRole("alert")).toContainText("只有站长的 GitHub 账号能进来");
 });
 
@@ -135,4 +144,34 @@ test("ADMIN-04 says so when a part does not arrive", async ({ page }) => {
 	);
 	await page.goto("/admin");
 	await expect(page.getByRole("status")).toContainText("Cloudflare 没有回应");
+});
+
+test("ADMIN-04 keeps old numbers apart from new ones, and drops them when the session is over", async ({
+	page,
+}) => {
+	let status = 200;
+	await page.route("**/api/admin/**", (route) => {
+		const isMe = route.request().url().endsWith("/me");
+		return isMe && status !== 401
+			? route.fulfill({ json: { isOwner: true } })
+			: route.fulfill({ status, json: status === 200 ? TRAFFIC : {} });
+	});
+	await page.goto("/admin");
+	await expect(page.getByRole("table", { name: "访客" })).toContainText(ADDRESS);
+	status = 502;
+	await page.getByRole("button", { name: "30 天" }).click();
+	await expect(page.getByRole("status")).toContainText("Cloudflare 没有回应");
+	await expect(page.getByText(ADDRESS)).toHaveCount(0);
+	status = 401;
+	await page.getByRole("button", { name: "24 小时" }).click();
+	await expect(page.getByRole("button", { name: "用 GitHub 登录" })).toBeVisible();
+	await expect(page.locator("main")).toHaveText("后台用 GitHub 登录");
+});
+
+test("ADMIN-04 says so when signing out did not work", async ({ page }) => {
+	await letIn(page);
+	await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 500, json: {} }));
+	await page.goto("/admin");
+	await page.getByRole("button", { name: "退出" }).click();
+	await expect(page.getByRole("alert")).toContainText("你还是登录状态");
 });

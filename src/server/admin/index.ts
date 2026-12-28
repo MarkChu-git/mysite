@@ -50,6 +50,7 @@ const IP = /^[\da-f.:]{3,45}$/iu;
 const data = async (
 	{ pathname, searchParams }: URL,
 	token: string,
+	own: string,
 	http: Fetch,
 ): Promise<Response> => {
 	const range = searchParams.get("range");
@@ -58,7 +59,7 @@ const data = async (
 		return problem(400, "Bad request");
 	}
 	const question: Question = { range, host };
-	const cloudflare = makeCloudflare(token, http);
+	const cloudflare = makeCloudflare(token, own, http);
 	switch (pathname) {
 		case "/api/admin/traffic": {
 			return answer(await cloudflare.traffic(question));
@@ -108,7 +109,12 @@ export const admin = async (
 		return problem(503, "The statistics are not set up");
 	}
 	try {
-		return await data(url, env.ANALYTICS_TOKEN, http);
+		return await data(
+			url,
+			env.ANALYTICS_TOKEN,
+			request.headers.get("cf-connecting-ip") ?? "",
+			http,
+		);
 	} catch (error) {
 		console.error(JSON.stringify({ message: "Cloudflare did not answer", error: String(error) }));
 		return problem(502, "Cloudflare did not answer");

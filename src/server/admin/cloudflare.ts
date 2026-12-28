@@ -24,6 +24,9 @@ const ZONE = "dc52285b623d9ff5535e7988eb904970";
 const SITE_TAG = "4aeb1d54b54843a1b5f362a0a9bdfcb8";
 const WORKERS = ["mysite", "blog"];
 const DAY_MS = 86_400_000;
+/** More rows than these do not come in one answer. */
+const MOST_VISITORS = 5000;
+const MOST_HOURS = 10_000;
 
 /** The way out to the network, which tests replace. */
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
@@ -43,13 +46,21 @@ export class CloudflareError extends Error {
 	override readonly name = "CloudflareError";
 }
 
+/** The last day by the hour, or whole days of UTC with today as the last one. */
 const spanOf = ({ range }: Question, now: Date) => ({
-	from: new Date(now.getTime() - RANGES[range] * DAY_MS + 60_000),
+	from: new Date(
+		range === "day"
+			? now.getTime() - DAY_MS + 60_000
+			: (Math.floor(now.getTime() / DAY_MS) - RANGES[range] + 1) * DAY_MS,
+	),
 	to: now,
 });
 
-/** What belongs to the visitors: neither the site's own requests, nor the owner looking at this. */
-const filtersOf = (question: Question, now: Date) => {
+/**
+ * What belongs to the visitors: neither the site's own requests, nor the owner looking at this.
+ * Others who try these addresses are there to be seen.
+ */
+const filtersOf = (question: Question, now: Date, own: string) => {
 	const { from, to } = spanOf(question, now);
 	const span = { datetime_geq: from.toISOString(), datetime_leq: to.toISOString() };
 	const hosts = HOSTS[question.host];
@@ -58,10 +69,15 @@ const filtersOf = (question: Question, now: Date) => {
 			...span,
 			requestSource: "eyeball",
 			clientRequestHTTPHost_in: hosts,
-			AND: [
-				{ clientRequestPath_notlike: "/admin%" },
-				{ clientRequestPath_notlike: "/api/admin%" },
-				{ clientRequestPath_notlike: "/api/auth%" },
+			OR: [
+				{ clientIP_neq: own },
+				{
+					AND: [
+						{ clientRequestPath_notlike: "/admin%" },
+						{ clientRequestPath_notlike: "/api/admin%" },
+						{ clientRequestPath_notlike: "/api/auth%" },
+					],
+				},
 			],
 		},
 		views: { ...span, siteTag: SITE_TAG, requestHost_in: hosts, requestPath_notlike: "/admin%" },
@@ -75,7 +91,8 @@ const VIEWS = "AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!";
 const VITALS = "AccountRumWebVitalsEventsAdaptiveGroupsFilter_InputObject!";
 const INVOCATIONS = "AccountWorkersInvocationsAdaptiveFilter_InputObject!";
 
-export const makeCloudflare = (token: string, http: Fetch = fetch) => {
+/** `own` is the address from which the owner is looking. */
+export const makeCloudflare = (token: string, own: string, http: Fetch = fetch) => {
 	const ask = async (
 		query: string,
 		variables: Readonly<Record<string, unknown>>,
@@ -105,15 +122,15 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 	const traffic = async (question: Question, now = new Date()): Promise<Traffic> => {
 		const isHourly = question.range === "day";
 		const time = isHourly ? "datetimeHour" : "date";
-		const { requests, views } = filtersOf(question, now);
+		const { requests, views } = filtersOf(question, now, own);
 		type Groups<D extends string, S extends string = never> = readonly Row<D, S>[];
 		const { zone, account } = (await ask(
 			`query ($zone: string!, $account: string!, $requests: ${REQUESTS}, $views: ${VIEWS}) { viewer {
 				zones(filter: { zoneTag: $zone }) {
 					total: httpRequestsAdaptiveGroups(limit: 1, filter: $requests) { count sum { visits edgeResponseBytes } }
 					times: httpRequestsAdaptiveGroups(limit: 1000, orderBy: [${time}_ASC], filter: $requests) { count dimensions { ${time} } }
-					who: httpRequestsAdaptiveGroups(limit: 5000, orderBy: [count_DESC], filter: $requests) { count sum { visits } dimensions { clientIP clientCountryName clientDeviceType userAgentBrowser userAgentOS verifiedBotCategory } }
-					hours: httpRequestsAdaptiveGroups(limit: 10000, orderBy: [datetimeHour_DESC], filter: $requests) { count dimensions { clientIP datetimeHour } }
+					who: httpRequestsAdaptiveGroups(limit: ${MOST_VISITORS}, orderBy: [count_DESC], filter: $requests) { count sum { visits } dimensions { clientIP clientCountryName clientDeviceType userAgentBrowser userAgentOS verifiedBotCategory } }
+					hours: httpRequestsAdaptiveGroups(limit: ${MOST_HOURS}, orderBy: [datetimeHour_DESC], filter: $requests) { count dimensions { clientIP datetimeHour } }
 				}
 				accounts(filter: { accountTag: $account }) {
 					times: rumPageloadEventsAdaptiveGroups(limit: 1000, orderBy: [${time}_ASC], filter: $views) { count sum { visits } dimensions { ${time} } }
@@ -147,7 +164,7 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 			rows: Groups<D>,
 			name: (dimensions: Row<D>["dimensions"]) => string,
 		) => sharesOf(rows.map(({ count, dimensions }) => ({ count, name: name(dimensions) })));
-		const own = new Set<string>(HOSTS.all);
+		const hosts = new Set<string>(HOSTS.all);
 		const { from, to } = spanOf(question, now);
 		return {
 			requests: zone.total[0]?.count ?? 0,
@@ -156,10 +173,12 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 			bytes: zone.total[0]?.sum.edgeResponseBytes ?? 0,
 			points: pointsOf(from, to, isHourly, timesOf(zone.times), timesOf(account.times)),
 			visitors: visitorsOf(zone.who, zone.hours),
+			isPartial: zone.who.length === MOST_VISITORS || zone.hours.length === MOST_HOURS,
+			own,
 			pages: by(account.pages, ({ requestHost, requestPath }) => `${requestHost}${requestPath}`),
 			// From one page of the site to the next is no arrival.
 			referrers: by(
-				account.referrers.filter(({ dimensions }) => !own.has(dimensions.refererHost)),
+				account.referrers.filter(({ dimensions }) => !hosts.has(dimensions.refererHost)),
 				({ refererHost }) => refererHost,
 			),
 			countries: by(account.countries, ({ countryName }) => countryName),
@@ -174,7 +193,7 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 		ip: string,
 		now = new Date(),
 	): Promise<readonly Step[]> => {
-		const { requests } = filtersOf(question, now);
+		const { requests } = filtersOf(question, now, own);
 		const { zone } = (await ask(
 			`query ($zone: string!, $requests: ${REQUESTS}) { viewer { zones(filter: { zoneTag: $zone }) {
 				steps: httpRequestsAdaptiveGroups(limit: 300, orderBy: [datetime_DESC], filter: $requests) { count dimensions { datetime clientRequestHTTPHost clientRequestPath edgeResponseStatus userAgent } }
@@ -187,17 +206,18 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 				> & { readonly dimensions: { readonly edgeResponseStatus: number } })[];
 			};
 		};
-		return zone.steps.map(({ dimensions }) => ({
+		return zone.steps.map(({ count, dimensions }) => ({
 			at: dimensions.datetime,
 			host: dimensions.clientRequestHTTPHost,
 			path: dimensions.clientRequestPath,
 			status: dimensions.edgeResponseStatus,
 			agent: dimensions.userAgent,
+			count,
 		}));
 	};
 
 	const health = async (question: Question, now = new Date()): Promise<Health> => {
-		const { requests, vitals, workers } = filtersOf(question, now);
+		const { requests, vitals, workers } = filtersOf(question, now, own);
 		interface Quantiles {
 			readonly largestContentfulPaintP75: number;
 			readonly interactionToNextPaintP75: number;
@@ -266,7 +286,7 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 	};
 
 	const search = async (question: Question, now = new Date()): Promise<Search> => {
-		const { requests, views } = filtersOf(question, now);
+		const { requests, views } = filtersOf(question, now, own);
 		const { zone, account } = (await ask(
 			`query ($zone: string!, $account: string!, $crawls: ${REQUESTS}, $views: ${VIEWS}) { viewer {
 				zones(filter: { zoneTag: $zone }) {
