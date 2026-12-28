@@ -86,7 +86,10 @@ describe("leaving light", () => {
 		await ask(target, "/api/vitals", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
-			body: JSON.stringify({ name: "LCP", value: 900, rating: "good", page: "/" }),
+			body: JSON.stringify({
+				page: "/",
+				vitals: [{ name: "LCP", value: 900, rating: "good" }],
+			}),
 		});
 		expect(keys).toStrictEqual(["leave:192.0.2.1", "vitals:192.0.2.1"]);
 	});

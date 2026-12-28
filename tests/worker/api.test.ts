@@ -63,18 +63,21 @@ describe("the contract", () => {
 });
 
 describe("bad requests", () => {
+	const LCP = { name: "LCP", value: 1, rating: "good" };
 	it.each([
 		["text that is not JSON", post("{nm:", "application/json")],
 		["an empty body", post("")],
 		["another kind of content", post("name=LCP", "application/x-www-form-urlencoded")],
-		["a missing field", post(JSON.stringify({ name: "LCP" }))],
-		[
-			"a page that does not exist",
-			post(JSON.stringify({ name: "LCP", value: 1, rating: "good", page: "/?id=7" })),
-		],
+		["a missing field", post(JSON.stringify({ page: "/", vitals: [{ name: "LCP" }] }))],
+		["a page that does not exist", post(JSON.stringify({ page: "/?id=7", vitals: [LCP] }))],
 		[
 			"a value that is too large",
-			post(JSON.stringify({ name: "LCP", value: 600_001, rating: "good", page: "/" })),
+			post(JSON.stringify({ page: "/", vitals: [{ ...LCP, value: 600_001 }] })),
+		],
+		["a visit without numbers", post(JSON.stringify({ page: "/", vitals: [] }))],
+		[
+			"more numbers than there are",
+			post(JSON.stringify({ page: "/", vitals: Array.from({ length: 6 }, () => LCP) })),
 		],
 	])("API-06 refuses %s with 4xx", async (_case, init) => {
 		const target = app();
@@ -87,10 +90,8 @@ describe("bad requests", () => {
 	it("API-06 refuses a body of more than 4 KB with 4xx", async () => {
 		const target = app();
 		const body = JSON.stringify({
-			name: "LCP",
-			value: 1,
-			rating: "good",
 			page: "/",
+			vitals: [LCP],
 			pad: "x".repeat(5000),
 		});
 		const response = await ask(target, "/api/vitals", post(body));
@@ -103,7 +104,10 @@ describe("bad requests", () => {
 describe("what the contract does not mention", () => {
 	it.each([
 		["/api/spectrum/mine", { ...post('{"nm":500,"name":"me"}'), method: "PUT" }],
-		["/api/vitals", post('{"name":"CLS","value":0,"rating":"good","page":"/","who":"me"}')],
+		[
+			"/api/vitals",
+			post('{"page":"/","vitals":[{"name":"CLS","value":0,"rating":"good"}],"who":"me"}'),
+		],
 	])("API-02 is refused by %s", async (path, init) => {
 		expect((await ask(app(), path, init)).status).toBe(400);
 	});
@@ -149,13 +153,19 @@ describe("health and speed", () => {
 	it("API-08 logs a measurement as JSON, without the visitor", async () => {
 		const lines: string[] = [];
 		vi.spyOn(console, "log").mockImplementation((line: string) => void lines.push(line));
-		const vital = { name: "INP", value: 48.5, rating: "good", page: "/zh" };
-		const response = await ask(app(), "/api/vitals", post(JSON.stringify(vital)), "203.0.113.5");
+		const visit = {
+			page: "/zh",
+			vitals: [
+				{ name: "INP", value: 48.5, rating: "good" },
+				{ name: "CLS", value: 0, rating: "good" },
+			],
+		};
+		const response = await ask(app(), "/api/vitals", post(JSON.stringify(visit)), "203.0.113.5");
 		expect(response.status).toBe(204);
 		await expect(response.text()).resolves.toBe("");
 		const log = lines.join("\n");
 		expect(lines).toHaveLength(1);
-		expect((JSON.parse(log) as { message: unknown }).message).toStrictEqual(["vital", vital]);
+		expect((JSON.parse(log) as { message: unknown }).message).toStrictEqual(["visit", visit]);
 		expect(log).not.toContain("203.0.113.5");
 	});
 });

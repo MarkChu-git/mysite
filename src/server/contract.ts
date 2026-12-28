@@ -49,13 +49,18 @@ export const History = Schema.Struct({
 
 const VITALS = ["CLS", "FCP", "INP", "LCP", "TTFB"] as const;
 
-export const Vital = Schema.Struct({
+const Vital = Schema.Struct({
 	name: Schema.Literals(VITALS),
 	value: Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 600_000 })),
 	rating: Schema.Literals(["good", "needs-improvement", "poor"]),
-	page: Schema.Literals(["/", "/zh"]),
 }).annotate({ identifier: "Vital" });
-export type Vital = typeof Vital.Type;
+
+/** How fast one visit was. */
+export const Visit = Schema.Struct({
+	page: Schema.Literals(["/", "/zh"]),
+	vitals: Schema.Array(Vital).check(Schema.isMinLength(1), Schema.isMaxLength(VITALS.length)),
+}).annotate({ identifier: "Visit" });
+export type Visit = typeof Visit.Type;
 
 export class TooManyRequests extends HttpApiError.Problem<TooManyRequests>()("TooManyRequests", {
 	type: "about:blank",
@@ -103,7 +108,7 @@ const system = HttpApiGroup.make("system").add(
 		error: Unavailable,
 	}).annotate(OpenApi.Summary, "Whether the site and its database work"),
 	HttpApiEndpoint.post("vitals", "/vitals", {
-		payload: Vital,
+		payload: Visit,
 		success: HttpApiSchema.NoContent,
 		error: TooManyRequests,
 	}).annotate(OpenApi.Summary, "Report how fast the page was for a visitor"),

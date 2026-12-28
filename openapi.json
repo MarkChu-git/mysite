@@ -362,7 +362,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"$ref": "#/components/schemas/Vital"
+								"$ref": "#/components/schemas/Visit"
 							}
 						}
 					},
@@ -509,6 +509,31 @@
 				],
 				"additionalProperties": false
 			},
+			"Visit": {
+				"type": "object",
+				"properties": {
+					"page": {
+						"type": "string",
+						"enum": [
+							"/",
+							"/zh"
+						]
+					},
+					"vitals": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/Vital"
+						},
+						"minItems": 1,
+						"maxItems": 5
+					}
+				},
+				"required": [
+					"page",
+					"vitals"
+				],
+				"additionalProperties": false
+			},
 			"Vital": {
 				"type": "object",
 				"properties": {
@@ -534,20 +559,12 @@
 							"needs-improvement",
 							"poor"
 						]
-					},
-					"page": {
-						"type": "string",
-						"enum": [
-							"/",
-							"/zh"
-						]
 					}
 				},
 				"required": [
 					"name",
 					"value",
-					"rating",
-					"page"
+					"rating"
 				],
 				"additionalProperties": false
 			},

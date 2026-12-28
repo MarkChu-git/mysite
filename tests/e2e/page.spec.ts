@@ -296,6 +296,28 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 });
 
 // `patches/` holds the fix for the framework, which looked only at the oldest of such news.
+test("a visit reports how fast it was once, when the page is left", async ({ page }) => {
+	const sent: unknown[] = [];
+	await page.route("**/api/vitals", async (route) => {
+		sent.push(route.request().postDataJSON());
+		await route.fulfill({ status: 204 });
+	});
+	await open(page, "/zh");
+	await visitAll(page);
+	await page.waitForTimeout(500);
+	expect(sent).toStrictEqual([]);
+	await page.evaluate(() => {
+		Object.defineProperty(document, "visibilityState", { value: "hidden" });
+		document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+	});
+	await expect.poll(() => sent.length).toBe(1);
+	await page.waitForTimeout(300);
+	expect(sent).toHaveLength(1);
+	const { page: path, vitals } = sent[0] as { page: string; vitals: { name: string }[] };
+	expect(path).toBe("/zh");
+	expect(vitals.map(({ name }) => name)).toEqual(expect.arrayContaining(["FCP", "TTFB"]));
+});
+
 test("SHELL-19 a file that is not there yet does not break the page for good", async ({
 	page,
 	problems,

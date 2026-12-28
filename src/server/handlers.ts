@@ -84,7 +84,7 @@ const system = HttpApiBuilder.group(
 		return handlers.handleAll({
 			health: () => orUnavailable(Effect.as(store.check, { status: "ok" as const })),
 			vitals: ({ payload }) =>
-				limited("vitals").pipe(Effect.andThen(Effect.logInfo("vital", payload))),
+				limited("vitals").pipe(Effect.andThen(Effect.logInfo("visit", payload))),
 		});
 	}),
 );
