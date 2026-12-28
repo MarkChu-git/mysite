@@ -7,9 +7,18 @@ export interface View {
 	readonly host: Host;
 }
 
+/** The parts of the admin pages, in the order in which they are shown. */
+export const TABS = { visitors: "访客", health: "运行状况", seo: "SEO", content: "内容" } as const;
+export type Tab = keyof typeof TABS;
+
+/** All that the address of an admin page says. */
+export interface State extends View {
+	readonly tab: Tab;
+}
+
 /** An answer of the server that is not what was asked for. */
-export class Refused extends Error {
-	override readonly name = "Refused";
+export class RefusedError extends Error {
+	override readonly name = "RefusedError";
 	readonly status: number;
 
 	constructor(status: number) {
@@ -21,7 +30,7 @@ export class Refused extends Error {
 export const ask = async <T>(path: string, init?: RequestInit): Promise<T> => {
 	const response = await fetch(`/api/admin/${path}`, init);
 	if (!response.ok) {
-		throw new Refused(response.status);
+		throw new RefusedError(response.status);
 	}
 	return response.json();
 };
@@ -55,7 +64,7 @@ const post = async (path: string, body: object): Promise<Response> => {
 		body: JSON.stringify(body),
 	});
 	if (!response.ok) {
-		throw new Refused(response.status);
+		throw new RefusedError(response.status);
 	}
 	return response;
 };

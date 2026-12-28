@@ -76,10 +76,10 @@ const VITALS = "AccountRumWebVitalsEventsAdaptiveGroupsFilter_InputObject!";
 const INVOCATIONS = "AccountWorkersInvocationsAdaptiveFilter_InputObject!";
 
 export const makeCloudflare = (token: string, http: Fetch = fetch) => {
-	const ask = async <Zone, Account>(
+	const ask = async (
 		query: string,
 		variables: Readonly<Record<string, unknown>>,
-	): Promise<{ readonly zone: Zone; readonly account: Account }> => {
+	): Promise<{ readonly zone: unknown; readonly account: unknown }> => {
 		const response = await http("https://api.cloudflare.com/client/v4/graphql", {
 			method: "POST",
 			headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -90,14 +90,16 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 			throw new CloudflareError(`Cloudflare answered ${response.status}`);
 		}
 		const { data, errors } = await response.json<{
-			data: { viewer: { zones?: readonly Zone[]; accounts?: readonly Account[] } } | null;
+			data: {
+				viewer: { zones?: readonly unknown[]; accounts?: readonly unknown[] };
+			} | null;
 			errors?: readonly { readonly message: string }[] | null;
 		}>();
 		if (data === null || (errors?.length ?? 0) > 0) {
 			throw new CloudflareError(errors?.map(({ message }) => message).join("; ") ?? "No data");
 		}
 		const { zones, accounts } = data.viewer;
-		return { zone: zones?.[0] as Zone, account: accounts?.[0] as Account };
+		return { zone: zones?.[0], account: accounts?.[0] };
 	};
 
 	const traffic = async (question: Question, now = new Date()): Promise<Traffic> => {
@@ -105,22 +107,7 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 		const time = isHourly ? "datetimeHour" : "date";
 		const { requests, views } = filtersOf(question, now);
 		type Groups<D extends string, S extends string = never> = readonly Row<D, S>[];
-		const { zone, account } = await ask<
-			{
-				readonly total: Groups<never, "visits" | "edgeResponseBytes">;
-				readonly times: Groups<string>;
-				readonly who: readonly VisitorRow[];
-				readonly hours: readonly HourRow[];
-			},
-			{
-				readonly times: Groups<string, "visits">;
-				readonly pages: Groups<"requestHost" | "requestPath">;
-				readonly referrers: Groups<"refererHost">;
-				readonly countries: Groups<"countryName">;
-				readonly systems: Groups<"userAgentOS">;
-				readonly browsers: Groups<"userAgentBrowser">;
-			}
-		>(
+		const { zone, account } = (await ask(
 			`query ($zone: string!, $account: string!, $requests: ${REQUESTS}, $views: ${VIEWS}) { viewer {
 				zones(filter: { zoneTag: $zone }) {
 					total: httpRequestsAdaptiveGroups(limit: 1, filter: $requests) { count sum { visits edgeResponseBytes } }
@@ -138,7 +125,22 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 				}
 			} }`,
 			{ requests, views },
-		);
+		)) as {
+			readonly zone: {
+				readonly total: Groups<never, "visits" | "edgeResponseBytes">;
+				readonly times: Groups<string>;
+				readonly who: readonly VisitorRow[];
+				readonly hours: readonly HourRow[];
+			};
+			readonly account: {
+				readonly times: Groups<string, "visits">;
+				readonly pages: Groups<"requestHost" | "requestPath">;
+				readonly referrers: Groups<"refererHost">;
+				readonly countries: Groups<"countryName">;
+				readonly systems: Groups<"userAgentOS">;
+				readonly browsers: Groups<"userAgentBrowser">;
+			};
+		};
 		const timesOf = (rows: Groups<string>) =>
 			new Map(rows.map(({ count, dimensions }) => [dimensions[time] ?? "", count]));
 		const by = <D extends string>(
@@ -173,19 +175,18 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 		now = new Date(),
 	): Promise<readonly Step[]> => {
 		const { requests } = filtersOf(question, now);
-		const { zone } = await ask<
-			{
-				readonly steps: readonly (Row<
-					"datetime" | "clientRequestHTTPHost" | "clientRequestPath" | "userAgent"
-				> & { readonly dimensions: { readonly edgeResponseStatus: number } })[];
-			},
-			never
-		>(
+		const { zone } = (await ask(
 			`query ($zone: string!, $requests: ${REQUESTS}) { viewer { zones(filter: { zoneTag: $zone }) {
 				steps: httpRequestsAdaptiveGroups(limit: 300, orderBy: [datetime_DESC], filter: $requests) { count dimensions { datetime clientRequestHTTPHost clientRequestPath edgeResponseStatus userAgent } }
 			} } }`,
 			{ requests: { ...requests, clientIP: ip } },
-		);
+		)) as {
+			readonly zone: {
+				readonly steps: readonly (Row<
+					"datetime" | "clientRequestHTTPHost" | "clientRequestPath" | "userAgent"
+				> & { readonly dimensions: { readonly edgeResponseStatus: number } })[];
+			};
+		};
 		return zone.steps.map(({ dimensions }) => ({
 			at: dimensions.datetime,
 			host: dimensions.clientRequestHTTPHost,
@@ -204,19 +205,10 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 			readonly timeToFirstByteP75: number;
 			readonly cumulativeLayoutShiftP75: number;
 		}
-		interface Status { readonly dimensions: { readonly edgeResponseStatus: number } }
-		const { zone, account } = await ask<
-			{
-				readonly statuses: readonly (Row<never> & Status)[];
-				readonly broken: readonly (Row<"clientRequestHTTPHost" | "clientRequestPath"> & Status)[];
-			},
-			{
-				readonly speeds: readonly (Row<"requestHost"> & { readonly quantiles: Quantiles })[];
-				readonly workers: readonly (Omit<Row<"scriptName", "requests" | "errors">, "count"> & {
-					readonly quantiles: { readonly cpuTimeP50: number };
-				})[];
-			}
-		>(
+		interface Status {
+			readonly dimensions: { readonly edgeResponseStatus: number };
+		}
+		const { zone, account } = (await ask(
 			`query ($zone: string!, $account: string!, $requests: ${REQUESTS}, $bad: ${REQUESTS}, $vitals: ${VITALS}, $workers: ${INVOCATIONS}) { viewer {
 				zones(filter: { zoneTag: $zone }) {
 					statuses: httpRequestsAdaptiveGroups(limit: 50, orderBy: [count_DESC], filter: $requests) { count dimensions { edgeResponseStatus } }
@@ -228,7 +220,18 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 				}
 			} }`,
 			{ requests, bad: { ...requests, edgeResponseStatus_geq: 400 }, vitals, workers },
-		);
+		)) as {
+			readonly zone: {
+				readonly statuses: readonly (Row<never> & Status)[];
+				readonly broken: readonly (Row<"clientRequestHTTPHost" | "clientRequestPath"> & Status)[];
+			};
+			readonly account: {
+				readonly speeds: readonly (Row<"requestHost"> & { readonly quantiles: Quantiles })[];
+				readonly workers: readonly (Omit<Row<"scriptName", "requests" | "errors">, "count"> & {
+					readonly quantiles: { readonly cpuTimeP50: number };
+				})[];
+			};
+		};
 		return {
 			speeds: account.speeds.map(({ count, quantiles, dimensions }) => ({
 				host: dimensions.requestHost,
@@ -264,10 +267,7 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 
 	const search = async (question: Question, now = new Date()): Promise<Search> => {
 		const { requests, views } = filtersOf(question, now);
-		const { zone, account } = await ask<
-			{ readonly crawls: readonly CrawlRow[] },
-			{ readonly referrers: readonly Row<"refererHost">[] }
-		>(
+		const { zone, account } = (await ask(
 			`query ($zone: string!, $account: string!, $crawls: ${REQUESTS}, $views: ${VIEWS}) { viewer {
 				zones(filter: { zoneTag: $zone }) {
 					crawls: httpRequestsAdaptiveGroups(limit: 2000, orderBy: [count_DESC], filter: $crawls) { count dimensions { userAgent verifiedBotCategory clientRequestHTTPHost clientRequestPath date } }
@@ -280,7 +280,10 @@ export const makeCloudflare = (token: string, http: Fetch = fetch) => {
 				crawls: { ...requests, verifiedBotCategory_neq: "" },
 				views,
 			},
-		);
+		)) as {
+			readonly zone: { readonly crawls: readonly CrawlRow[] };
+			readonly account: { readonly referrers: readonly Row<"refererHost">[] };
+		};
 		return {
 			crawlers: crawlersOf(zone.crawls),
 			engines: sharesOf(

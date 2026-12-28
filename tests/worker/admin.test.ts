@@ -44,14 +44,18 @@ const get = (path: string, cookie = "", http?: Fetch) =>
 
 /** Goes through the whole sign-in, with a GitHub that says who it is. */
 const signIn = async (id: number) => {
-	vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+	vi.stubGlobal("fetch", (input: RequestInfo | URL): Promise<Response> => {
 		const { hostname, pathname } = new URL(input instanceof Request ? input.url : input);
 		if (hostname === "github.com") {
-			return Response.json({ access_token: "from-github", token_type: "bearer", scope: "" });
+			return Promise.resolve(
+				Response.json({ access_token: "from-github", token_type: "bearer", scope: "" }),
+			);
 		}
-		return pathname === "/user/emails"
-			? Response.json([{ email: "me@site.test", primary: true, verified: true }])
-			: Response.json({ id, login: "someone", name: "Someone", email: "me@site.test" });
+		return Promise.resolve(
+			pathname === "/user/emails"
+				? Response.json([{ email: "me@site.test", primary: true, verified: true }])
+				: Response.json({ id, login: "someone", name: "Someone", email: "me@site.test" }),
+		);
 	});
 	const start = await admin(
 		new Request(`${ORIGIN}/api/auth/sign-in/social`, {
@@ -153,9 +157,9 @@ describe("the page itself", () => {
 
 /** What Cloudflare answers, and what it was asked. */
 const cloudflare = (viewer: object, asked: unknown[] = []): Fetch =>
-	vi.fn<Fetch>(async (_input, init) => {
-		asked.push(JSON.parse(String(init?.body)));
-		return Response.json({ data: { viewer }, errors: null });
+	vi.fn<Fetch>((_input, init) => {
+		asked.push(JSON.parse(init?.body as string));
+		return Promise.resolve(Response.json({ data: { viewer }, errors: null }));
 	});
 
 describe("the statistics", () => {

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { QueryClient, QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import { me, Refused, signIn, signOut, type View } from "#/client/admin.ts";
+import { me, RefusedError, signIn, signOut, TABS, type State } from "#/client/admin.ts";
 import type { Host, Range } from "#/domain/admin.ts";
 
 import { color } from "../tokens.stylex.ts";
@@ -12,13 +12,7 @@ import { Health } from "./health.tsx";
 import { SearchPage } from "./search.tsx";
 import { Visitors } from "./visitors.tsx";
 
-export const TABS = {
-	visitors: { name: "访客", Page: Visitors },
-	health: { name: "运行状况", Page: Health },
-	seo: { name: "SEO", Page: SearchPage },
-	content: { name: "内容", Page: Content },
-} as const;
-export type Tab = keyof typeof TABS;
+const PAGES = { visitors: Visitors, health: Health, seo: SearchPage, content: Content } as const;
 
 const RANGE_NAMES: Readonly<Record<Range, string>> = {
 	day: "24 小时",
@@ -26,10 +20,6 @@ const RANGE_NAMES: Readonly<Record<Range, string>> = {
 	month: "30 天",
 };
 const HOST_NAMES: Readonly<Record<Host, string>> = { all: "全部", site: "主站", blog: "博客" };
-
-export interface State extends View {
-	readonly tab: Tab;
-}
 
 interface ShellProps {
 	readonly state: State;
@@ -61,12 +51,8 @@ const Choice = <T extends string>({ label, names, value, onChange }: ChoiceProps
 	</div>
 );
 
-const TAB_NAMES = Object.fromEntries(
-	Object.entries(TABS).map(([tab, { name }]) => [tab, name]),
-) as Record<Tab, string>;
-
 const Door = ({ children }: { readonly children: ReactNode }) => (
-	<div {...stylex.props(page.column, styles.door)}>
+	<div {...stylex.props(page.column, styles.plain, styles.door)}>
 		<h1 {...stylex.props(styles.big)}>后台</h1>
 		{children}
 	</div>
@@ -102,16 +88,16 @@ const SignIn = () => {
 };
 
 const Inside = ({ state, onChange }: ShellProps) => {
-	const { Page } = TABS[state.tab];
+	const Page = PAGES[state.tab];
 	return (
-		<div {...stylex.props(page.column, styles.inside)}>
+		<div {...stylex.props(page.column, styles.plain, styles.inside)}>
 			<header {...stylex.props(styles.bar)}>
 				<h1 {...stylex.props(styles.name)}>
 					<a href="/">markOS</a>
 				</h1>
 				<Choice
 					label="页面"
-					names={TAB_NAMES}
+					names={TABS}
 					value={state.tab}
 					onChange={(tab) => {
 						onChange({ tab });
@@ -158,7 +144,7 @@ const Gate = (props: ShellProps) => {
 	if (isPending) {
 		return <Door>{undefined}</Door>;
 	}
-	const status = error instanceof Refused ? error.status : 0;
+	const status = error instanceof RefusedError ? error.status : 0;
 	if (status === 401) {
 		return <SignIn />;
 	}
@@ -175,7 +161,7 @@ const client = new QueryClient({
 	defaultOptions: {
 		queries: {
 			// A refusal stays one. Only a lost connection is worth another try.
-			retry: (count, error) => !(error instanceof Refused) && count < 2,
+			retry: (count, error) => !(error instanceof RefusedError) && count < 2,
 			placeholderData: (previous: unknown) => previous,
 		},
 	},
@@ -188,6 +174,12 @@ export const Shell = (props: ShellProps) => (
 );
 
 const styles = stylex.create({
+	// The site's own Chinese font holds only the characters of its texts. Here there can be any.
+	plain: {
+		fontFamily:
+			'"Geist Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif',
+		userSelect: "text",
+	},
 	door: {
 		display: "grid",
 		alignContent: "center",

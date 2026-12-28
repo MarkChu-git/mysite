@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
+import { TABS, type State } from "#/client/admin.ts";
 import { HOSTS, RANGES } from "#/domain/admin.ts";
-import { Shell, TABS, type State } from "#/ui/admin/shell.tsx";
+import { Shell } from "#/ui/admin/shell.tsx";
 
 const oneOf = <T extends string>(
 	names: Readonly<Record<T, unknown>>,

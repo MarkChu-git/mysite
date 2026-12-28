@@ -112,7 +112,7 @@ const People = ({
 	return ip === undefined ? (
 		<Panel
 			title={`访客（${formatCount(rows.length)} 个 IP）`}
-			note="点一行，看这个 IP 都打开了什么"
+			note="点一行，看这个 IP 打开过什么"
 			isWide
 		>
 			<label {...stylex.props(styles.choice)}>

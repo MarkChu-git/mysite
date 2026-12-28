@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 
-import { Refused } from "#/client/admin.ts";
+import { RefusedError } from "#/client/admin.ts";
 import type { Share } from "#/domain/admin.ts";
 
 import { color } from "../tokens.stylex.ts";
@@ -64,7 +64,7 @@ interface SharesProps {
 }
 
 /** Names with bars behind them, as long as they are frequent. */
-export const Shares = ({ shares, nameOf = (name) => name }: SharesProps) => {
+export const Shares = ({ shares, nameOf = String }: SharesProps) => {
 	const most = Math.max(1, ...shares.map(({ count }) => count));
 	return shares.length === 0 ? (
 		<Nothing />
@@ -88,7 +88,7 @@ export const Nothing = ({ children = "这段时间没有数据" }: { readonly ch
 );
 
 const reasonOf = (error: unknown): string => {
-	const status = error instanceof Refused ? error.status : 0;
+	const status = error instanceof RefusedError ? error.status : 0;
 	switch (status) {
 		case 401: {
 			return "登录过期了，刷新页面重新登录";
@@ -155,6 +155,7 @@ export const Table = <T extends RowData>({ columns, rows, label, onPick }: Table
 									>
 										<button
 											type="button"
+											aria-label={`按${String(header.column.columnDef.header)}排序`}
 											onClick={header.column.getToggleSortingHandler()}
 											{...stylex.props(styles.sort)}
 										>
@@ -179,9 +180,16 @@ export const Table = <T extends RowData>({ columns, rows, label, onPick }: Table
 								})
 							}
 						>
-							{row.getAllCells().map((cell) => (
+							{row.getAllCells().map((cell, index) => (
 								<td key={cell.id} {...stylex.props(styles.cell)}>
-									<table.FlexRender cell={cell} />
+									{onPick && index === 0 ? (
+										// The whole row can be pressed. A keyboard needs something to land on.
+										<button type="button" aria-label={`打开 ${String(cell.getValue())}`}>
+											<table.FlexRender cell={cell} />
+										</button>
+									) : (
+										<table.FlexRender cell={cell} />
+									)}
 								</td>
 							))}
 						</tr>

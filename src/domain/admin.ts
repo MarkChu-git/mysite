@@ -230,7 +230,7 @@ export const crawlersOf = (rows: readonly CrawlRow[]): readonly Crawler[] => {
 		crawlers.set(name, known);
 	}
 	return [...crawlers]
-		.map(([name, { pages, ...rest }]) => ({ name, ...rest, pages: [...pages] }))
+		.map(([name, { kind, count, pages, last }]) => ({ name, kind, count, pages: [...pages], last }))
 		.toSorted((one, other) => other.count - one.count);
 };
 

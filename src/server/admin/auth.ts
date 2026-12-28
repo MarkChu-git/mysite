@@ -26,7 +26,8 @@ export const makeAuth = (database: D1Database, secrets: AuthSecrets, origin: str
 				clientSecret: secrets.GITHUB_CLIENT_SECRET,
 				// Nobody else even becomes a user.
 				mapProfileToUser: ({ id }) => {
-					if (String(id) !== OWNER) {
+					// GitHub sends a number, although its type says that it is a string.
+					if (Number(id) !== Number(OWNER)) {
 						throw new APIError("FORBIDDEN", { message: "Only for the owner" });
 					}
 					return {};
@@ -40,9 +41,10 @@ export const makeAuth = (database: D1Database, secrets: AuthSecrets, origin: str
 			// The site needs to know who it is, and nothing from GitHub after that.
 			account: {
 				create: {
-					before: async (account) => ({
-						data: { ...account, accessToken: null, refreshToken: null, idToken: null },
-					}),
+					before: (account) =>
+						Promise.resolve({
+							data: { ...account, accessToken: null, refreshToken: null, idToken: null },
+						}),
 				},
 			},
 		},
