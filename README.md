@@ -91,11 +91,18 @@ Then let GitHub do it. In the repository's settings, under _Secrets and variable
 | `DEPLOY_ENABLED` = `true`                             | variable | every merge to `main` is checked, goes to all visitors, and back if a check fails |
 | `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | variable | a site for each pull request, with a database of its own                          |
 | `LIVE_HISTORY` = `true`                               | variable | the days on GitHub, new every ten minutes (see below)                             |
+| `ADMIN_ENABLED` = `true`                              | variable | the owner's pages at `/admin` (see below)                                         |
 | `RELEASES_ENABLED` = `true`                           | variable | a changelog and version numbers                                                   |
 
 The last one also needs _Actions → General → Allow GitHub Actions to create pull requests_.
 
 The days on the page come from GitHub. The site asks for them every ten minutes with a token of yours, which only needs to read what is public: [make a fine-grained one](https://github.com/settings/personal-access-tokens/new) without any permissions, give it to the site with `bunx cf workers secrets update GITHUB_TOKEN`, and set `LIVE_HISTORY`. Until then the page shows the copy in `data/contributions.json`.
+
+The owner's pages at `/admin` show the visitors, the health of the site and how search engines see it. Only the GitHub account whose number is in [`src/server/admin/auth.ts`](src/server/admin/auth.ts) gets in. They need four secrets, each given with `bunx cf workers secrets update <name>`, and then `ADMIN_ENABLED`:
+
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, from [a GitHub OAuth app](https://github.com/settings/applications/new) with the callback `https://markos.cat/api/auth/callback/github`
+- `BETTER_AUTH_SECRET`, a long random text such as the one from `openssl rand -base64 32`
+- `ANALYTICS_TOKEN`, a Cloudflare token that may only read analytics, of the account and of the zone
 
 If the site's address is not `https://markos.cat`, change `SITE_URL` in [`src/content/site.ts`](src/content/site.ts).
 
