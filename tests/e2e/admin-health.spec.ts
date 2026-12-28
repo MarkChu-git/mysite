@@ -97,9 +97,9 @@ test("ADMIN-13 what needs attention is at the top, and scans are not in it", asy
 	await expect(first.getByRole("heading")).toHaveText("要处理（5）");
 	const alerts = first.getByRole("listitem");
 	await expect(alerts.nth(0)).toContainText("9,912 次");
-	await expect(alerts.nth(0)).toContainText("博客的 Worker 在报错");
+	await expect(alerts.nth(0)).toContainText("博客 Worker 报错");
 	await expect(alerts.nth(0)).toContainText("70.2%");
-	await expect(first).toContainText("blog.markos.cat/zh/pages/about 打不开");
+	await expect(first).toContainText("blog.markos.cat/zh/pages/about 返回 404");
 	await expect(first).not.toContainText(".env");
 
 	const rows = page.getByRole("table", { name: "打不开的地址" }).getByRole("row");
@@ -149,9 +149,10 @@ test("ADMIN-28 the site's own pages have what a search engine needs", async ({ p
 		const report = page
 			.locator("section")
 			.filter({ has: page.getByRole("heading", { name: address, exact: true }) });
-		await expect(report).toContainText("11 项都没问题");
+		await expect(report).toContainText("没问题");
 	}
 	await page.route("**/sitemap.xml", (route) => route.fulfill({ status: 404, body: "" }));
 	await page.getByRole("button", { name: "再查一次" }).click();
-	await expect(page.getByText("11 项里有 1 项要看看")).toHaveCount(2);
+	await expect(page.getByRole("listitem").filter({ hasText: "在站点地图里" })).toHaveCount(2);
+	await expect(page.getByText("没问题")).toHaveCount(0);
 });

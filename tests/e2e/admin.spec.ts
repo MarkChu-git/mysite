@@ -42,7 +42,6 @@ const TRAFFIC: Traffic = {
 		},
 	],
 	isPartial: false,
-	own: "203.0.113.99",
 	pages: [{ name: "markos.cat/", count: 300 }],
 	referrers: [
 		{ name: "", count: 140 },
@@ -174,4 +173,11 @@ test("ADMIN-04 says so when signing out did not work", async ({ page }) => {
 	await page.goto("/admin");
 	await page.getByRole("button", { name: "退出" }).click();
 	await expect(page.getByRole("alert")).toContainText("你还是登录状态");
+});
+
+test("ADMIN-04 has no line under a title that only explains it", async ({ page }) => {
+	await letIn(page);
+	await page.goto("/admin");
+	await expect(page.getByRole("table", { name: "访客" })).toBeVisible();
+	await expect(page.locator("section > h2 + p, dd + dd")).toHaveCount(0);
 });

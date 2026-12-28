@@ -19,18 +19,13 @@ import { formatCount } from "./words.ts";
 
 interface PanelProps {
 	readonly title: string;
-	/** One line that says how to read it. */
-	readonly note?: string;
 	readonly isWide?: boolean;
 	readonly children: ReactNode;
 }
 
-export const Panel = ({ title, note, isWide = false, children }: PanelProps) => (
+export const Panel = ({ title, isWide = false, children }: PanelProps) => (
 	<section {...stylex.props(styles.panel, isWide && styles.wide)}>
-		<header>
-			<h2 {...stylex.props(styles.title)}>{title}</h2>
-			{note !== undefined && <p {...stylex.props(styles.note)}>{note}</p>}
-		</header>
+		<h2 {...stylex.props(styles.title)}>{title}</h2>
 		{children}
 	</section>
 );
@@ -42,17 +37,15 @@ export const Grid = ({ children }: { readonly children: ReactNode }) => (
 export interface FactProps {
 	readonly name: string;
 	readonly value: string;
-	readonly note?: string;
 	readonly tone?: "good" | "fair" | "poor";
 }
 
 export const Facts = ({ facts }: { readonly facts: readonly FactProps[] }) => (
 	<dl {...stylex.props(styles.facts)}>
-		{facts.map(({ name, value, note, tone }) => (
+		{facts.map(({ name, value, tone }) => (
 			<div key={name} {...stylex.props(styles.fact)}>
 				<dt {...stylex.props(styles.note)}>{name}</dt>
 				<dd {...stylex.props(styles.value, tone !== undefined && tones[tone])}>{value}</dd>
-				{note !== undefined && <dd {...stylex.props(styles.note)}>{note}</dd>}
 			</div>
 		))}
 	</dl>

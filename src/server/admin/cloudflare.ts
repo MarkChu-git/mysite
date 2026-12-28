@@ -174,7 +174,6 @@ export const makeCloudflare = (token: string, own: string, http: Fetch = fetch) 
 			points: pointsOf(from, to, isHourly, timesOf(zone.times), timesOf(account.times)),
 			visitors: visitorsOf(zone.who, zone.hours),
 			isPartial: zone.who.length === MOST_VISITORS || zone.hours.length === MOST_HOURS,
-			own,
 			pages: by(account.pages, ({ requestHost, requestPath }) => `${requestHost}${requestPath}`),
 			// From one page of the site to the next is no arrival.
 			referrers: by(

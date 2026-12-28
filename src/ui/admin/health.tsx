@@ -31,18 +31,11 @@ import {
 import { formatCount, formatMs, formatPercent } from "./words.ts";
 
 const METRICS: Readonly<Record<Metric, string>> = {
-	lcp: "主要内容出现",
-	inp: "点击后的反应",
-	cls: "页面跳动",
-	fcp: "开始有内容",
-	ttfb: "服务器响应",
-};
-const SLOW: Readonly<Record<Metric, string>> = {
-	lcp: "主要内容出现得太慢",
-	inp: "点击后反应太慢",
-	cls: "页面跳动太多",
-	fcp: "开始有内容太慢",
-	ttfb: "服务器响应太慢",
+	lcp: "LCP",
+	inp: "INP",
+	cls: "CLS",
+	fcp: "FCP",
+	ttfb: "TTFB",
 };
 const METRIC_ORDER = ["lcp", "inp", "cls", "fcp", "ttfb"] as const;
 
@@ -53,31 +46,25 @@ const WORKERS: Readonly<Record<string, string>> = { mysite: "主站", blog: "博
 const formatWorker = (name: string): string => WORKERS[name] ?? name;
 
 /** What is known, and nothing about whom it hurt: a worker also runs when nobody visits. */
-const wordsOf = (alert: Alert): { readonly title: string; readonly note: string } => {
+const wordsOf = (alert: Alert): readonly [size: string, what: string] => {
 	switch (alert.kind) {
 		case "worker": {
-			return {
-				title: `${formatWorker(alert.name)}的 Worker 在报错`,
-				note: `占运行次数的 ${formatPercent(alert.rate)}，定时任务也算在内，原因看 Cloudflare 里的日志`,
-			};
+			return [
+				`${formatCount(alert.count)} 次`,
+				`${formatWorker(alert.name)} Worker 报错，占 ${formatPercent(alert.rate)}`,
+			];
 		}
 		case "server": {
-			return {
-				title: `${alert.name} 有请求返回了 5xx`,
-				note: `出错最多的地址是 ${alert.path}`,
-			};
+			return [`${formatCount(alert.count)} 次`, `${alert.name}${alert.path} 服务器出错`];
 		}
 		case "link": {
-			return {
-				title: `${alert.name} 打不开`,
-				note: `返回 ${alert.status}，要么把页面补上，要么跳转到新地址`,
-			};
+			return [`${formatCount(alert.count)} 次`, `${alert.name} 返回 ${alert.status}`];
 		}
 		case "speed": {
-			return {
-				title: `${alert.name} ${SLOW[alert.metric]}`,
-				note: `${alert.metric.toUpperCase()} 是 ${formatMetric(alert.metric, alert.value)}，Google 会算作差`,
-			};
+			return [
+				formatMetric(alert.metric, alert.value),
+				`${alert.name} 的 ${METRICS[alert.metric]} 太慢`,
+			];
 		}
 	}
 };
@@ -87,18 +74,11 @@ const Attention = ({ alerts }: { readonly alerts: readonly Alert[] }) => (
 		{alerts.length > 0 && (
 			<ol {...stylex.props(styles.alerts)}>
 				{alerts.map((alert) => {
-					const { title, note } = wordsOf(alert);
+					const [size, what] = wordsOf(alert);
 					return (
-						<li key={title} {...stylex.props(styles.alert, backs[alert.tone])}>
-							<strong {...stylex.props(styles.size, tones[alert.tone])}>
-								{alert.kind === "speed"
-									? formatMetric(alert.metric, alert.value)
-									: `${formatCount(alert.count)} 次`}
-							</strong>
-							<div {...stylex.props(styles.words)}>
-								<p {...stylex.props(styles.what)}>{title}</p>
-								<p {...stylex.props(styles.note)}>{note}</p>
-							</div>
+						<li key={what} {...stylex.props(styles.alert, backs[alert.tone])}>
+							<strong {...stylex.props(styles.size, tones[alert.tone])}>{size}</strong>
+							<p {...stylex.props(styles.what)}>{what}</p>
 						</li>
 					);
 				})}
@@ -111,7 +91,6 @@ const factOf = (metric: Metric, value: number): FactProps => {
 	const fact = {
 		name: METRICS[metric],
 		value: formatMetric(metric, value),
-		note: metric.toUpperCase(),
 	};
 	const tone = toneOf(metric, value);
 	return tone === undefined ? fact : { ...fact, tone };
@@ -124,12 +103,7 @@ const Speeds = ({ speeds }: { readonly speeds: readonly Speed[] }) =>
 		</Panel>
 	) : (
 		speeds.map((speed) => (
-			<Panel
-				key={speed.host}
-				title={`${speed.host} 的打开速度`}
-				note={`四次访问里有三次比这个好，共 ${formatCount(speed.samples)} 次访问`}
-				isWide={speeds.length === 1}
-			>
+			<Panel key={speed.host} title={speed.host} isWide={speeds.length === 1}>
 				<Facts facts={METRIC_ORDER.map((metric) => factOf(metric, speed[metric]))} />
 			</Panel>
 		))
@@ -156,7 +130,7 @@ const WORKER_COLUMNS: Columns<Worker> = [
 	},
 	{
 		accessorKey: "cpu",
-		header: "CPU（中位数）",
+		header: "CPU",
 		cell: ({ row }) => `${row.original.cpu.toFixed(1)} 毫秒`,
 	},
 ];
@@ -218,7 +192,7 @@ const Failures = ({ broken }: { readonly broken: readonly Broken[] }) => {
 		[broken, isAll],
 	);
 	return (
-		<Panel title="打不开的地址" note="扫描是有人在试探漏洞，网站本来就没有这些地址，不用管" isWide>
+		<Panel title="打不开的地址" isWide>
 			<label {...stylex.props(styles.choice)}>
 				<input
 					type="checkbox"
@@ -242,7 +216,7 @@ export const Health = ({ view }: { readonly view: View }) => {
 				<Grid>
 					<Attention alerts={alertsOf(data)} />
 					<Speeds speeds={data.speeds} />
-					<Panel title="Worker" note="主站和博客都在这里，不受上面的网站选择影响">
+					<Panel title="Worker">
 						<Table columns={WORKER_COLUMNS} rows={data.workers} label="Worker" />
 					</Panel>
 					<Panel title="状态码">
@@ -283,7 +257,6 @@ const styles = stylex.create({
 		lineHeight: 1.2,
 		fontVariantNumeric: "tabular-nums",
 	},
-	words: { display: "grid", gap: "0.125rem", minWidth: 0 },
 	what: { fontWeight: 620, overflowWrap: "anywhere" },
 	note: { fontSize: "0.8125rem", lineHeight: 1.5, color: color.quiet, overflowWrap: "anywhere" },
 	choice: { display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem" },

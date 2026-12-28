@@ -54,8 +54,6 @@ export interface Traffic {
 	readonly visitors: readonly Visitor[];
 	/** There were more visitors than fit into one answer. */
 	readonly isPartial: boolean;
-	/** The address from which the owner is looking at this. */
-	readonly own: string;
 	readonly pages: readonly Share[];
 	readonly referrers: readonly Share[];
 	readonly countries: readonly Share[];

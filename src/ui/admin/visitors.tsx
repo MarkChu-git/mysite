@@ -86,7 +86,7 @@ const One = ({
 }) => {
 	const query = useQuery(visitor(view, ip));
 	return (
-		<Panel title={ip} note="这个 IP 打开过的每个地址，最近的在前，最多 300 条" isWide>
+		<Panel title={ip} isWide>
 			<button type="button" onClick={onClose} {...stylex.props(styles.back)}>
 				回到全部访客
 			</button>
@@ -97,16 +97,6 @@ const One = ({
 	);
 };
 
-/** What has to be known to read the list, beside what it shows. */
-const noteOf = ({ own, isPartial }: Traffic): string =>
-	[
-		"点一行，看这个 IP 打开过什么",
-		own && `你现在的 IP 是 ${own}，你打开后台的请求不算在内`,
-		isPartial && "访客太多，这里只列出请求最多的一部分，“最早”也可能不准",
-	]
-		.filter(Boolean)
-		.join("；");
-
 const People = ({ view, data }: { readonly view: View; readonly data: Traffic }) => {
 	const { visitors } = data;
 	const [ip, setIp] = useState<string>();
@@ -116,7 +106,7 @@ const People = ({ view, data }: { readonly view: View; readonly data: Traffic })
 		[isRobotToo, visitors],
 	);
 	return ip === undefined ? (
-		<Panel title={`访客（${formatCount(rows.length)} 个 IP）`} note={noteOf(data)} isWide>
+		<Panel title={`访客（${formatCount(rows.length)}${data.isPartial ? "+" : ""}）`} isWide>
 			<label {...stylex.props(styles.choice)}>
 				<input
 					type="checkbox"
@@ -148,14 +138,13 @@ const People = ({ view, data }: { readonly view: View; readonly data: Traffic })
 };
 
 const factsOf = ({ visits, views, requests, bytes, visitors, isPartial }: Traffic) => [
-	{ name: "访问", value: formatCount(visits), note: "从别处来，或直接打开" },
-	{ name: "打开页面", value: formatCount(views), note: "浏览器真的跑起来的" },
+	{ name: "访问", value: formatCount(visits) },
+	{ name: "打开页面", value: formatCount(views) },
 	{
 		name: "不同 IP",
 		value: `${formatCount(visitors.length)}${isPartial ? "+" : ""}`,
-		note: "包括爬虫和扫描",
 	},
-	{ name: "请求", value: formatCount(requests), note: "包括图片和脚本" },
+	{ name: "请求", value: formatCount(requests) },
 	{ name: "流量", value: formatBytes(bytes) },
 ];
 
@@ -165,18 +154,14 @@ export const Visitors = ({ view }: { readonly view: View }) => {
 		<Loaded query={query}>
 			{(data) => (
 				<Grid>
-					<Panel
-						title="总览"
-						{...(view.range !== "day" && { note: "按 UTC 分天，今天还没过完" })}
-						isWide
-					>
+					<Panel title="总览" isWide>
 						<Facts facts={factsOf(data)} />
 						<Views points={data.points} />
 					</Panel>
-					<Panel title="看得最多的页面">
+					<Panel title="页面">
 						<Shares shares={data.pages} />
 					</Panel>
-					<Panel title="从哪来">
+					<Panel title="来源">
 						<Shares shares={data.referrers} />
 					</Panel>
 					<Panel title="国家">
