@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import sharp from "sharp";
 
 import { expect, open, test } from "./setup.ts";
 
@@ -120,4 +121,28 @@ test("a finger can use the whole band, also where a slider only listens on its t
 		await expect(slider).toHaveValue(nm);
 	}
 	await context.close();
+});
+
+test("an iPhone, which paints a slider's thumb white, shows a line of light there", async ({
+	page,
+}) => {
+	const slider = band(page);
+	await slider.scrollIntoViewIfNeeded();
+	// What the browser of an iPhone brings along, under everything that the site says itself.
+	await page.evaluate(() => {
+		document.styleSheets[0]!.insertRule(
+			`@layer iphone { input[type="range"]::-webkit-slider-thumb {
+				background-color: white; box-shadow: 0 6px 13px red, 0 0 4px red;
+			} }`,
+			0,
+		);
+	});
+	const box = (await slider.boundingBox())!;
+	const middle = box.x + 22 + ((586 - 380) / (700 - 380)) * (box.width - 44);
+	// Inside the thumb, beside the line.
+	const shot = await page.screenshot({
+		clip: { x: middle + 14, y: box.y + box.height * 0.3, width: 6, height: 40 },
+	});
+	const { channels } = await sharp(shot).stats();
+	expect(Math.max(...channels.map(({ mean }) => mean))).toBeLessThan(120);
 });

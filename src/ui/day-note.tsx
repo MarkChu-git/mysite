@@ -196,7 +196,7 @@ const styles = stylex.create({
 		borderRadius: 12,
 		opacity: { default: 0, ":focus-visible": 1 },
 		pointerEvents: "none",
-		"::-webkit-slider-thumb": { appearance: "none", width: 1, height: 1 },
+		"::-webkit-slider-thumb": { appearance: "none", width: 1, height: 1, opacity: 0 },
 		"::-moz-range-thumb": { opacity: 0 },
 	},
 	// A thin line through the day, over the whole breadth of its year.

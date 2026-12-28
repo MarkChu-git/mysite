@@ -523,6 +523,42 @@ test("SHELL-15 the head is made of dots, and a pointer brings out its colours", 
 	await expect.poll(stroke, { timeout: 25_000 }).toBeGreaterThan(before + 1000);
 });
 
+test("SHELL-15 a finger on the head does not take the page along", async ({ browser }) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+	});
+	const page = await context.newPage();
+	await open(page);
+	await goTo(page, "contact");
+	const head = page.locator("#contact img");
+	await expect(head).toBeInViewport({ ratio: 1 });
+	const box = (await head.boundingBox())!;
+	const devtools = await context.newCDPSession(page);
+	const y = Math.round(box.y + box.height / 2);
+	/** How far the page goes with a finger that is drawn down over it. */
+	const scrolled = async (x: number) => {
+		const before = await page.evaluate(() => scrollY);
+		const touch = (type: "touchStart" | "touchMove" | "touchEnd", down = 0) =>
+			devtools.send("Input.dispatchTouchEvent", {
+				type,
+				touchPoints: type === "touchEnd" ? [] : [{ x: Math.round(x), y: y + down }],
+			});
+		await touch("touchStart");
+		for (let down = 15; down <= 150; down += 15) {
+			await touch("touchMove", down);
+			await page.waitForTimeout(16);
+		}
+		await touch("touchEnd");
+		await page.waitForTimeout(300);
+		return before - (await page.evaluate(() => scrollY));
+	};
+	expect(await scrolled(box.x + box.width / 2)).toBe(0);
+	expect(await scrolled(box.x + box.width + 60)).toBeGreaterThan(80);
+	await context.close();
+});
+
 test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
 	await page.addInitScript(() => {
 		HTMLCanvasElement.prototype.getContext = () => null;

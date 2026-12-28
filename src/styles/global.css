@@ -134,6 +134,11 @@
 		-webkit-user-drag: none;
 	}
 
+	/* A long press on a picture asks for nothing. A link keeps its menu. */
+	img {
+		-webkit-touch-callout: none;
+	}
+
 	/* Two quick touches are two touches, and do not enlarge the page. */
 	a,
 	button {
