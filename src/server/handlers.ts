@@ -83,8 +83,10 @@ const system = HttpApiBuilder.group(
 		const limited = limitedBy(yield* Limiter);
 		return handlers.handleAll({
 			health: () => orUnavailable(Effect.as(store.check, { status: "ok" as const })),
+			visit: ({ payload }) =>
+				limited("visits").pipe(Effect.andThen(Effect.logInfo("visit", payload))),
 			vitals: ({ payload }) =>
-				limited("vitals").pipe(Effect.andThen(Effect.logInfo("visit", payload))),
+				limited("vitals").pipe(Effect.andThen(Effect.logInfo("vital", payload))),
 		});
 	}),
 );

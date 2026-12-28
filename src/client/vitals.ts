@@ -22,7 +22,7 @@ export const reportVitals = (page: Visit["page"]): void => {
 		const visit = { page, vitals: [...vitals.values()] } satisfies Visit;
 		vitals.clear();
 		navigator.sendBeacon(
-			"/api/vitals",
+			"/api/visits",
 			new Blob([JSON.stringify(visit)], { type: "application/json" }),
 		);
 	});

@@ -298,7 +298,7 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 // `patches/` holds the fix for the framework, which looked only at the oldest of such news.
 test("a visit reports how fast it was once, when the page is left", async ({ page }) => {
 	const sent: unknown[] = [];
-	await page.route("**/api/vitals", async (route) => {
+	await page.route("**/api/visits", async (route) => {
 		sent.push(route.request().postDataJSON());
 		await route.fulfill({ status: 204 });
 	});

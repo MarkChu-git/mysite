@@ -42,6 +42,7 @@ describe("the contract", () => {
 			"get /api/writing",
 			"get /api/history",
 			"get /api/health",
+			"post /api/visits",
 			"post /api/vitals",
 		]);
 	});
@@ -81,7 +82,7 @@ describe("bad requests", () => {
 		],
 	])("API-06 refuses %s with 4xx", async (_case, init) => {
 		const target = app();
-		const response = await ask(target, "/api/vitals", init);
+		const response = await ask(target, "/api/visits", init);
 		expect(response.status).toBeGreaterThanOrEqual(400);
 		expect(response.status).toBeLessThan(500);
 		expect((await ask(target, "/api/health")).status).toBe(200);
@@ -94,7 +95,7 @@ describe("bad requests", () => {
 			vitals: [LCP],
 			pad: "x".repeat(5000),
 		});
-		const response = await ask(target, "/api/vitals", post(body));
+		const response = await ask(target, "/api/visits", post(body));
 		expect(response.status).toBeGreaterThanOrEqual(400);
 		expect(response.status).toBeLessThan(500);
 		expect((await ask(target, "/api/health")).status).toBe(200);
@@ -105,7 +106,7 @@ describe("what the contract does not mention", () => {
 	it.each([
 		["/api/spectrum/mine", { ...post('{"nm":500,"name":"me"}'), method: "PUT" }],
 		[
-			"/api/vitals",
+			"/api/visits",
 			post('{"page":"/","vitals":[{"name":"CLS","value":0,"rating":"good"}],"who":"me"}'),
 		],
 	])("API-02 is refused by %s", async (path, init) => {
@@ -160,13 +161,23 @@ describe("health and speed", () => {
 				{ name: "CLS", value: 0, rating: "good" },
 			],
 		};
-		const response = await ask(app(), "/api/vitals", post(JSON.stringify(visit)), "203.0.113.5");
+		const response = await ask(app(), "/api/visits", post(JSON.stringify(visit)), "203.0.113.5");
 		expect(response.status).toBe(204);
 		await expect(response.text()).resolves.toBe("");
 		const log = lines.join("\n");
 		expect(lines).toHaveLength(1);
 		expect((JSON.parse(log) as { message: unknown }).message).toStrictEqual(["visit", visit]);
 		expect(log).not.toContain("203.0.113.5");
+	});
+
+	it("API-08 still takes one number at a time from a page of before", async () => {
+		const lines: string[] = [];
+		vi.spyOn(console, "log").mockImplementation((line: string) => void lines.push(line));
+		const vital = { name: "INP", value: 48.5, rating: "good", page: "/zh" };
+		const response = await ask(app(), "/api/vitals", post(JSON.stringify(vital)));
+		expect(response.status).toBe(204);
+		expect(lines).toHaveLength(1);
+		expect((JSON.parse(lines[0]!) as { message: unknown }).message).toStrictEqual(["vital", vital]);
 	});
 });
 
