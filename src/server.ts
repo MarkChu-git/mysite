@@ -22,9 +22,9 @@ const appFor = (env: Bindings): App => {
 
 const page = async (request: Request, env: Bindings, nonce: string): Promise<Response> => {
 	const app = appFor(env);
-	const [history, light] = await Promise.all([app.history(), app.light()]);
+	const [history, light, content] = await Promise.all([app.history(), app.light(), app.content()]);
 	return paraglideMiddleware(request, () =>
-		handler.fetch(request, { context: { nonce, history, light } }),
+		handler.fetch(request, { context: { nonce, history, light, content } }),
 	);
 };
 

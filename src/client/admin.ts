@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { SITE_URL } from "#/content/site.ts";
 import type { Health, Host, Range, Search, Step, Traffic } from "#/domain/admin.ts";
+import type { Desk, Edits } from "#/domain/content.ts";
 import { reportsOf, type Google, type PageFacts } from "#/domain/seo.ts";
 
 export interface View {
@@ -120,6 +121,33 @@ export const pageCheck = queryOptions({
 	},
 	staleTime: Infinity,
 });
+
+const PATIENCE_MS = 15_000;
+
+/** The content is asked for once. Nothing may change under the hands of somebody who writes. */
+export const loadDesk = () => ask<Desk>("content");
+export const content = queryOptions({
+	queryKey: ["admin", "content"],
+	queryFn: loadDesk,
+	staleTime: Infinity,
+	gcTime: 0,
+	refetchOnReconnect: false,
+	refetchOnWindowFocus: false,
+});
+
+const send = (path: string, method: string, body: object): Promise<Desk> =>
+	ask(path, {
+		method,
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify(body),
+		signal: AbortSignal.timeout(PATIENCE_MS),
+	});
+
+/** Publishes changes. `from` is the revision that they began from. */
+export const publish = (from: number, edits: Edits) => send("content", "PUT", { from, edits });
+/** Publishes an older revision again. 0 is the text in the repository. */
+export const restore = (from: number, revision: number) =>
+	send("content/restore", "POST", { from, revision });
 
 const post = async (path: string, body: object): Promise<Response> => {
 	const response = await fetch(`/api/auth/${path}`, {

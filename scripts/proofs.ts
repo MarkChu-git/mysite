@@ -19,6 +19,8 @@ const SUBMISSION = "src/domain/submission.ts";
 const GATE = "src/domain/gate.ts";
 const DOOR = "formal/proofs/gate.dfy";
 const VISITS = "formal/proofs/visits.dfy";
+const REVISIONS = "src/domain/revisions.ts";
+const REVISIONS_LAW = "formal/proofs/revisions.dfy";
 
 interface Law {
 	readonly file: string;
@@ -47,6 +49,11 @@ const LAWS = {
 	visits: {
 		file: VISITS,
 		theorems: ["EveryHistoryHolds", "ForgettingTakesNoLight", "OldIsForgotten"],
+	},
+	revisions: {
+		file: REVISIONS_LAW,
+		source: REVISIONS,
+		theorems: ["EveryHistoryHolds", "HistoryStays", "OnlyOneIsNext", "NobodyGoesBack"],
 	},
 } as const satisfies Record<string, Law>;
 
@@ -220,6 +227,48 @@ const FAULTS: readonly Fault[] = [
 		from: "day in w.salts && day + 1 >= w.today :: w.salts[day]",
 		to: "day in w.salts :: w.salts[day]",
 		breaks: "OldIsForgotten",
+	},
+	{
+		law: "revisions",
+		file: REVISIONS,
+		from: "from === latest",
+		to: "from <= latest",
+		breaks: "TakeKeepsInv",
+	},
+	{
+		law: "revisions",
+		file: REVISIONS,
+		from: "newer: event.revision, isSending: false",
+		to: "from: event.revision, isSending: false",
+		breaks: "EditorsKeepInv",
+	},
+	{
+		law: "revisions",
+		file: REVISIONS,
+		from: "asked + 60_000",
+		to: "asked + 90_000",
+		breaks: "ShowingKeepsInv",
+	},
+	{
+		law: "revisions",
+		file: REVISIONS,
+		from: "found < shown.revision ? shown",
+		to: "found < 0 ? shown",
+		breaks: "NobodyGoesBack",
+	},
+	{
+		law: "revisions",
+		file: REVISIONS_LAW,
+		from: "q.found.value.revision, q.asked)",
+		to: "q.found.value.revision, w.now)",
+		breaks: "ShowingKeepsInv",
+	},
+	{
+		law: "revisions",
+		file: REVISIONS_LAW,
+		from: "log := w.log + [Saved(",
+		to: "log := [Saved(",
+		breaks: "HistoryStays",
 	},
 ];
 

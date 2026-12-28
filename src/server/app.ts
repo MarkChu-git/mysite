@@ -11,8 +11,10 @@ import {
 import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 
 import { colourOf, drawLight, type Colour } from "#/domain/colours.ts";
+import type { Edits } from "#/domain/content.ts";
 import type { Contributions } from "#/domain/contributions.ts";
 
+import { Published } from "./content.ts";
 import { Api, type Spectrum } from "./contract.ts";
 import { HandlersLive } from "./handlers.ts";
 import { History } from "./history.ts";
@@ -56,6 +58,8 @@ export interface App {
 	readonly fetch: (request: Request) => Promise<Response>;
 	/** What the page shows of the owner's days. Never fails. */
 	readonly history: () => Promise<Contributions>;
+	/** What the owner changed in the texts of this repository. Never fails. */
+	readonly content: () => Promise<Edits>;
 	/** Whose light a link to the page is shown in: that of one visitor, drawn by lot. Never fails. */
 	readonly light: () => Promise<Colour>;
 	/** What has to happen every few minutes: forget old visitors, and ask GitHub what is new. */
@@ -74,6 +78,7 @@ export const makeApp = (
 ): App => {
 	const services = Layer.mergeAll(
 		SpectrumStore.layer,
+		Published.layer,
 		History.layer(bindings.GITHUB_TOKEN).pipe(Layer.provide(http)),
 	).pipe(Layer.provide(database(bindings)), Layer.provideMerge(Logs));
 	const runtime = ManagedRuntime.make(services);
@@ -116,6 +121,7 @@ export const makeApp = (
 	return {
 		fetch: (request) => handler(request),
 		history: () => runtime.runPromise(Effect.flatMap(History, ({ read }) => read)),
+		content: () => runtime.runPromise(Effect.flatMap(Published, ({ read }) => read)),
 		light: () =>
 			runtime.runPromise(
 				Effect.zipWith(spectrum, Random.next, (counts, chance) =>

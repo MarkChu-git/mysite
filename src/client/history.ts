@@ -2,6 +2,7 @@ import { createIsomorphicFn } from "@tanstack/react-start";
 import { getStartContext } from "@tanstack/start-storage-context";
 
 import type { Colour } from "#/domain/colours.ts";
+import type { Edits } from "#/domain/content.ts";
 import type { Contributions } from "#/domain/contributions.ts";
 
 /** The days to show. The server has them at hand, and puts them into the page. */
@@ -19,6 +20,12 @@ export const loadHistory = createIsomorphicFn()
 
 declare module "@tanstack/react-start" {
 	interface Register {
-		server: { requestContext: { readonly history: Contributions; readonly light: Colour } };
+		server: {
+			requestContext: {
+				readonly history: Contributions;
+				readonly light: Colour;
+				readonly content: Edits;
+			};
+		};
 	}
 }

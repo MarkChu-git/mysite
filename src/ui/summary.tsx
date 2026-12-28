@@ -14,12 +14,15 @@ import {
 } from "react";
 
 import WakeSlider from "#/bits/WakeSlider.tsx";
+import { textOf, useContent, useLinks } from "#/client/content.ts";
 import { pickAtom } from "#/client/pick.ts";
-import { CREST, LINKS, SITE } from "#/content/site.ts";
+import { CREST, SITE } from "#/content/site.ts";
 import { drawHead, FACE, INK_COLOURS, type Coat } from "#/domain/cats.ts";
+import { partsOf } from "#/domain/content.ts";
 import { weeks, type Contributions, type Week } from "#/domain/contributions.ts";
 import { NM_MAX, NM_MIN } from "#/domain/spectrum.ts";
 import { m } from "#/paraglide/messages.js";
+import { getLocale } from "#/paraglide/runtime.js";
 
 import { Clowder } from "./clowder.tsx";
 import { nameOf } from "./colour-name.ts";
@@ -98,6 +101,7 @@ const Head = ({ coat }: { readonly coat: Coat }) => {
 
 /** What the site is called. Its versions are named after cats, as those of its model once were. */
 const Mark = ({ children }: PartProps) => {
+	const content = useContent();
 	const { anchor, over } = useAnchor();
 	const id = useId();
 	const note = useRef<HTMLSpanElement>(null);
@@ -131,7 +135,7 @@ const Mark = ({ children }: PartProps) => {
 				<strong {...stylex.props(styles.strong)}>
 					{SITE} {nameOfCat()}
 				</strong>
-				<span {...stylex.props(type.quiet)}>{m.mark_note()}</span>
+				<span {...stylex.props(type.quiet)}>{textOf(content, "mark_note", m.mark_note, {})}</span>
 			</span>
 		</>
 	);
@@ -272,6 +276,7 @@ const SAID_MS = 2400;
 
 /** Copies the address, or writes a letter where copying is not allowed. */
 const Hello = ({ children }: PartProps) => {
+	const { email } = useLinks();
 	const { anchor, over } = useAnchor();
 	const note = useRef<HTMLSpanElement>(null);
 	const [isCopied, setIsCopied] = useState(false);
@@ -292,10 +297,10 @@ const Hello = ({ children }: PartProps) => {
 	const copy = async () => {
 		tell?.({ type: "call" });
 		try {
-			await navigator.clipboard.writeText(LINKS.email);
+			await navigator.clipboard.writeText(email);
 			setIsCopied(true);
 		} catch {
-			location.href = `mailto:${LINKS.email}`;
+			location.href = `mailto:${email}`;
 		}
 	};
 	return (
@@ -315,18 +320,22 @@ const Hello = ({ children }: PartProps) => {
 					{...stylex.props(type.small, styles.over, styles.note)}
 					style={over}
 				>
-					{isCopied && m.summary_copied({ email: LINKS.email })}
+					{isCopied && m.summary_copied({ email })}
 				</span>
 			</span>
 		</>
 	);
 };
 
-const Writing = ({ children }: PartProps) => (
-	<a href={LINKS.blog} {...stylex.props(styles.part, styles.words)}>
-		{children}
-	</a>
-);
+const Writing = ({ children }: PartProps) => {
+	const { blog } = useLinks();
+	return (
+		<a href={blog} {...stylex.props(styles.part, styles.words)}>
+			{children}
+		</a>
+	);
+};
+
 /** What each marked part of the text becomes. The names are those in `messages/`. */
 const PARTS = {
 	mark: Mark,
@@ -341,12 +350,19 @@ const PARTS = {
 /** Everything about the owner in one paragraph, whose words can be played with. */
 export const Summary = ({ history }: { readonly history: Contributions }) => {
 	const latest = useMemo(() => weeks(history), [history]);
+	const content = useContent();
+	const changed = content.texts?.[getLocale()]?.summary;
+	const message =
+		changed === undefined
+			? m.summary
+			: // Paraglide draws this like one of its own.
+				(Object.assign(() => changed, { parts: () => partsOf(changed) }) as typeof m.summary);
 	return (
 		<History value={latest}>
 			<Clowder>
-				<h1 {...stylex.props(type.hidden)}>{m.page_title()}</h1>
+				<h1 {...stylex.props(type.hidden)}>{textOf(content, "page_title", m.page_title, {})}</h1>
 				<div {...stylex.props(styles.text)}>
-					<ParaglideMessage message={m.summary} markup={PARTS} />
+					<ParaglideMessage message={message} markup={PARTS} />
 				</div>
 			</Clowder>
 		</History>

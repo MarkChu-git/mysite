@@ -3,7 +3,7 @@
  * in every weight it uses. Run it after a change to the Chinese text: `bun run font:zh`.
  */
 import zh from "../messages/zh.json" with { type: "json" };
-import { chineseIn } from "./lib/characters.ts";
+import { chineseIn } from "../src/domain/characters.ts";
 
 const text = chineseIn(JSON.stringify(zh)).join("");
 const address = new URL("https://fonts.googleapis.com/css2");

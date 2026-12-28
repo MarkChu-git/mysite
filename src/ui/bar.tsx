@@ -2,7 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { LINKS, MAIN, NAME } from "#/content/site.ts";
+import { useLinks } from "#/client/content.ts";
+import { MAIN, NAME } from "#/content/site.ts";
 import { m } from "#/paraglide/messages.js";
 import { getLocale, localizeHref } from "#/paraglide/runtime.js";
 
@@ -104,6 +105,7 @@ export const Bar = ({ otherLanguage }: BarProps) => {
 	const [pointed, setPointed] = useState<{ readonly id: string; readonly hadMet: boolean }>();
 	// The name makes the bar longer, and then something else is under a pointer that did not move.
 	const at = pointed?.hadMet === hasMet ? pointed.id : part;
+	const links = useLinks();
 	const home = localizeHref("/");
 	const other = getLocale() === "en" ? "zh" : "en";
 	const shortOther = other === "zh" ? "中" : "EN";
@@ -162,7 +164,7 @@ export const Bar = ({ otherLanguage }: BarProps) => {
 							{inside(id, PART_NAMES[id]())}
 						</a>
 					))}
-					<a href={LINKS.blog} {...look("blog", true)}>
+					<a href={links.blog} {...look("blog", true)}>
 						{inside("blog", m.nav_writing())}
 					</a>
 				</nav>

@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity";
 import { useEffect, useReducer, useRef, useState, type PointerEvent } from "react";
 
 import { leaveAtom, spectrumAtom } from "#/client/api.ts";
+import { textOf, useContent } from "#/client/content.ts";
 import { FIRST_PICK, pickAtom } from "#/client/pick.ts";
 import { NM_MAX, NM_MIN, BIN_NM, toBins, toCss } from "#/domain/spectrum.ts";
 import {
@@ -119,7 +120,9 @@ export const Light = () => {
 	return (
 		<section id="light" {...stylex.props(styles.section)}>
 			<div {...stylex.props(page.column, styles.text)}>
-				<h2 {...stylex.props(type.statement)}>{m.light_title()}</h2>
+				<h2 {...stylex.props(type.statement)}>
+					{textOf(useContent(), "light_title", m.light_title, {})}
+				</h2>
 			</div>
 			<div {...stylex.props(styles.band)}>
 				<div aria-hidden="true" {...stylex.props(styles.lines)}>
