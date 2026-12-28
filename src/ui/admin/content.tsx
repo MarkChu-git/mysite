@@ -238,6 +238,11 @@ const History = ({ desk, isBusy, onRestore }: HistoryProps) => {
 	);
 };
 
+/** A question that comes up by itself takes the keyboard with it. */
+const focus = (node: HTMLElement | null) => {
+	node?.focus();
+};
+
 const wordsOf = ({ base, edits }: Desk): Words => merge(base, edits);
 
 /** A project that nobody has filled in yet. Its drawing comes from its id. */
@@ -647,6 +652,7 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 					<div role="alertdialog" aria-label="有未发布的更改" {...stylex.props(styles.row)}>
 						<p {...stylex.props(styles.status)}>有未发布的更改</p>
 						<button
+							ref={focus}
 							type="button"
 							onClick={() => {
 								leaving.reset();

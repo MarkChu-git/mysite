@@ -193,7 +193,7 @@ describe("the way to Better Auth", () => {
 	it("ADMIN-46 takes no more than 4 KB, whatever the sender says", async () => {
 		const path = "/api/auth/sign-in/social";
 		const long = (length: number) =>
-			BEGIN.replace("}", `,"more":"${"x".repeat(length - BEGIN.length - 10)}"}`);
+			`${BEGIN.slice(0, -1)},"more":"${"x".repeat(length - BEGIN.length - 10)}"}`;
 		expect(long(4096)).toHaveLength(4096);
 		await expect(statusOf(path, signInWith(long(4096)))).resolves.toBe(200);
 		await expect(statusOf(path, signInWith(long(4097)))).resolves.toBe(413);

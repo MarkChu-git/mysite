@@ -113,7 +113,7 @@ export const Flag = ({ name }: { readonly name: string }) =>
 	/^[A-Z]{2}$/u.test(name) && name !== "XX" ? (
 		<span aria-hidden="true" {...stylex.props(styles.flag)}>
 			{name.replaceAll(/[A-Z]/gu, (letter) =>
-				String.fromCodePoint(0x1_f1_a5 + (letter.codePointAt(0) ?? 0)),
+				String.fromCodePoint(127_397 + (letter.codePointAt(0) ?? 0)),
 			)}
 		</span>
 	) : (

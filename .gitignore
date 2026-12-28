@@ -22,3 +22,6 @@ project.inlang/cache/
 .lighthouseci/
 site.tgz
 formal/proofs/.z3/
+
+# Working copies of agents
+.claude/worktrees/

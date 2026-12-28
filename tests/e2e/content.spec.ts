@@ -311,7 +311,8 @@ test("ADMIN-36 asks before changes are left behind", async ({ page }) => {
 	const other = page.getByRole("link", { name: "流量", exact: true });
 	await other.click();
 	const dialog = page.getByRole("alertdialog", { name: "有未发布的更改" });
-	await dialog.getByRole("button", { name: "继续编辑" }).click();
+	await expect(dialog.getByRole("button", { name: "继续编辑" })).toBeFocused();
+	await page.keyboard.press("Enter");
 	await expect(dialog).toBeHidden();
 	await expect(field(page, HELLO)).toHaveValue("Mine");
 

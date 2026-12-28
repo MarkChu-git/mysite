@@ -250,14 +250,21 @@ test("ADMIN-04 a press anywhere on a line opens it, and the button closes it", a
 });
 
 test("ADMIN-04 a press beside one visitor goes back to all of them", async ({ page, isMobile }) => {
-	test.skip(isMobile, "On a phone it is as wide as the window, and nothing is beside it.");
 	await letIn(page);
 	await page.goto("/admin");
 	const opener = page.getByRole("button", { name: `查看 ${ADDRESS}` });
 	await opener.press("Enter");
-	await expect(page.getByRole("dialog")).toBeVisible();
+	const drawer = page.getByRole("dialog");
+	await expect(drawer).toBeVisible();
+	if (isMobile) {
+		// It is as wide as the window, so nothing is beside it.
+		await expect
+			.poll(async () => (await drawer.boundingBox())?.width)
+			.toBe(page.viewportSize()!.width);
+		return;
+	}
 	await page.mouse.click(100, 300);
-	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(drawer).toHaveCount(0);
 	await expect(opener).toBeFocused();
 });
 

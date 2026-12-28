@@ -49,7 +49,8 @@ export const makeAuth = (database: D1Database, secrets: AuthSecrets, origin: str
 		// A week is a week: a stolen cookie does not live longer by being used.
 		session: { expiresIn: WEEK_S, disableSessionRefresh: true },
 		onAPIError: { errorURL: "/admin" },
-		advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+		// The door counts attempts by itself, so no address has to be written down.
+		advanced: { ipAddress: { disableIpTracking: true } },
 		databaseHooks: {
 			// The site needs to know who it is, and nothing from GitHub after that.
 			account: {
