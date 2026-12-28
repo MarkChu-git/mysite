@@ -47,7 +47,7 @@ interface Row<Dimensions extends string, Sums extends string = never> {
 	readonly dimensions: Readonly<Record<Dimensions, string>>;
 }
 
-export class CloudflareError extends Error {
+class CloudflareError extends Error {
 	override readonly name = "CloudflareError";
 }
 

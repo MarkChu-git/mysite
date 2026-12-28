@@ -30,7 +30,7 @@ export class RefusedError extends Error {
 	}
 }
 
-export const ask = async <T>(path: string, init?: RequestInit): Promise<T> => {
+const ask = async <T>(path: string, init?: RequestInit): Promise<T> => {
 	const response = await fetch(`/api/admin/${path}`, init);
 	if (!response.ok) {
 		throw new RefusedError(response.status);
