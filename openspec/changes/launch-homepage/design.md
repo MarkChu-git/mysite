@@ -136,7 +136,7 @@
 - `src/ui/bar.tsx`：导航。React Bits 的导航都带自己的一套布局和颜色，改到合适等于重写；高亮的移动交给 Motion。
 - `scripts/lib/scenarios.ts`：对照场景编号与测试标题。OpenSpec 不认识测试。
 - `scripts/lib/migrations.ts`：找出会让旧代码失效的迁移。现成工具只支持 Postgres 或 MySQL，不支持 D1 的 SQLite。
-- `scripts/lib/rollout.ts`：10% → 50% → 100% 逐步放量，失败时退回。`cf` 能上传版本、分配流量，但步骤之间的检查和退回要由调用者决定。
+- `scripts/lib/rollout.ts`：新版本先不给任何人，验过之后一次给所有人，失败时退回。不逐步放量：每个文件都会重新分流，页面和它的文件会来自不同版本。`cf` 能上传版本、分配流量，但步骤之间的检查和退回要由调用者决定。
 - `scripts/edge.ts`：二十几行，替本地预览补上线上才有的压缩，否则 Lighthouse 量到的不是访客下载的大小。
 
 ### D9 持续集成

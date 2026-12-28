@@ -84,14 +84,14 @@ bun run build && bunx cf deploy --prebuilt
 
 Then let GitHub do it. In the repository's settings, under _Secrets and variables → Actions_:
 
-| Name                                                  | Kind     | For                                                                                  |
-| ----------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
-| `CLOUDFLARE_API_TOKEN`                                | secret   | Workers and D1, edit                                                                 |
-| `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `SITE_URL` | variable | where to                                                                             |
-| `DEPLOY_ENABLED` = `true`                             | variable | every merge to `main` goes to 10%, 50%, then all visitors, and back if a check fails |
-| `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | variable | a site for each pull request, with a database of its own                             |
-| `LIVE_HISTORY` = `true`                               | variable | the days on GitHub, new every ten minutes (see below)                                |
-| `RELEASES_ENABLED` = `true`                           | variable | a changelog and version numbers                                                      |
+| Name                                                  | Kind     | For                                                                               |
+| ----------------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`                                | secret   | Workers and D1, edit                                                              |
+| `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `SITE_URL` | variable | where to                                                                          |
+| `DEPLOY_ENABLED` = `true`                             | variable | every merge to `main` is checked, goes to all visitors, and back if a check fails |
+| `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | variable | a site for each pull request, with a database of its own                          |
+| `LIVE_HISTORY` = `true`                               | variable | the days on GitHub, new every ten minutes (see below)                             |
+| `RELEASES_ENABLED` = `true`                           | variable | a changelog and version numbers                                                   |
 
 The last one also needs _Actions → General → Allow GitHub Actions to create pull requests_.
 

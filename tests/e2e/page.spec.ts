@@ -296,6 +296,27 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 });
 
 // `patches/` holds the fix for the framework, which looked only at the oldest of such news.
+test("SHELL-19 a file that is not there yet does not break the page for good", async ({
+	page,
+	problems,
+}) => {
+	let isThere = false;
+	await page.route(/\/assets\/below-[^/]+\.js/u, async (route) => {
+		await (isThere ? route.continue() : route.fulfill({ status: 404, body: "" }));
+	});
+	await page.goto("/");
+	await expect(page.getByRole("heading", { name: "This did not load" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+	isThere = true;
+	// Nobody presses anything.
+	await expect(page.getByRole("heading", { name: "Every day of making things" })).toBeAttached({
+		timeout: 15_000,
+	});
+	// The browser has complained about that file, and about nothing else.
+	expect(problems.filter((text) => !text.includes("/assets/below-"))).toStrictEqual([]);
+	problems.length = 0;
+});
+
 test("SHELL-17 a part in sight works on a device that is late with its news", async ({ page }) => {
 	await page.addInitScript(() => {
 		const Real = IntersectionObserver;

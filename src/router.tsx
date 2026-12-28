@@ -5,6 +5,7 @@ import { getStartContext } from "@tanstack/start-storage-context";
 import { deLocalizeUrl, localizeUrl } from "#/paraglide/runtime.js";
 
 import { routeTree } from "./routeTree.gen.ts";
+import { Broken } from "./ui/broken.tsx";
 
 const getNonce = createIsomorphicFn()
 	.server((): string | undefined => {
@@ -20,6 +21,7 @@ export const getRouter = () => {
 	return createRouter({
 		routeTree,
 		scrollRestoration: true,
+		defaultErrorComponent: Broken,
 		...(nonce !== undefined && { ssr: { nonce } }),
 		rewrite: {
 			input: ({ url }) => deLocalizeUrl(url),

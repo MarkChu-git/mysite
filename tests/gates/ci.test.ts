@@ -153,31 +153,25 @@ describe("a rollout", () => {
 		return { shares, checked, asked, told, tools, answers };
 	};
 
-	it("goes to all visitors in three steps, each one checked", async () => {
+	it("is checked before anyone has it, and again when all have", async () => {
 		const { shares, checked, asked, told, tools } = setUp();
 		await rollout("sha", tools);
-		expect(shares).toStrictEqual([
-			{ [NEW]: 10, [OLD]: 90 },
-			{ [NEW]: 50, [OLD]: 50 },
-			{ [NEW]: 100 },
-		]);
-		expect(checked).toStrictEqual([NEW, NEW, NEW]);
+		expect(shares).toStrictEqual([{ [NEW]: 0, [OLD]: 100 }, { [NEW]: 100 }]);
+		expect(checked).toStrictEqual([NEW, NEW]);
 		const create = "workers deployments create --worker mysite --strategy percentage --versions";
 		expect(asked).toStrictEqual([
 			"workers deployments list --worker mysite",
 			"workers versions list --worker mysite --per-page 10",
 			create,
 			create,
-			create,
 		]);
 		expect(told).toStrictEqual([
-			"10% of visitors get the new version",
-			"50% of visitors get the new version",
+			"0% of visitors get the new version",
 			"100% of visitors get the new version",
 		]);
 	});
 
-	it.each([1, 2, 3])("takes everyone back when check %i fails", async (step) => {
+	it.each([1, 2])("takes everyone back when check %i fails", async (step) => {
 		const { shares, told, tools } = setUp(step);
 		await expect(rollout("sha", tools)).rejects.toThrow("broken");
 		expect(shares).toHaveLength(step + 1);
