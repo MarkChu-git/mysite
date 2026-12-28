@@ -201,6 +201,176 @@ export const pointsOf = (
 	});
 };
 
+export type Tone = "good" | "fair" | "poor";
+export type Metric = "lcp" | "inp" | "fcp" | "ttfb" | "cls";
+
+/**
+ * What Google calls good, and what it calls poor. The numbers themselves still belong to the better
+ * side.
+ */
+const LIMITS: Readonly<Record<Metric, readonly [good: number, poor: number]>> = {
+	lcp: [2500, 4000],
+	inp: [200, 500],
+	fcp: [1800, 3000],
+	ttfb: [800, 1800],
+	cls: [0.1, 0.25],
+};
+
+/**
+ * How good a speed is. Nothing, when nobody measured it: only a page that never jumps has a true
+ * zero.
+ */
+export const toneOf = (metric: Metric, value: number): Tone | undefined => {
+	if (value <= 0 && metric !== "cls") {
+		return undefined;
+	}
+	const [good, poor] = LIMITS[metric];
+	return value <= good ? "good" : value <= poor ? "fair" : "poor";
+};
+
+/** What scanners try on every site: secrets, other people's software, and forgotten copies. */
+const PROBES: readonly RegExp[] = [
+	/^\/\.(?!well-known\/)/iu,
+	/\/\.(?:env|git|aws|ssh|svn|ds_store)/iu,
+	/\/wp-/iu,
+	/\/(?:wordpress|cgi-bin|phpmyadmin|pma|actuator|vendor|solr|_ignition|_profiler|telescope)(?:\/|$)/iu,
+	/\/(?:server-status|boaform|hnap1|owa|autodiscover)(?:\/|$)/iu,
+	/\.(?:php\d?|aspx?|jsp|cgi|env|sql|bak|old|swp|ini|pem|key)(?:[/~]|$)/iu,
+	/\/(?:config|secrets?|credentials)\.\w+$/iu,
+	// An archive deeper in the site can be a real download.
+	/^\/[^/]+\.(?:zip|rar|7z|tar|tgz|gz)$/iu,
+];
+/** What browsers and apps look for by themselves, whether a page mentions it or not. */
+const HABIT =
+	/^\/(?:\.well-known\/|favicon\.ico$|apple-touch-icon|(?:app-)?ads\.txt$|browserconfig\.xml$)/iu;
+
+/**
+ * Why an address failed: something really is broken, somebody tries doors, or a browser has a
+ * habit.
+ */
+export type Cause = "real" | "habit" | "probe";
+const CAUSES: readonly Cause[] = ["real", "habit", "probe"];
+
+/** A server that breaks is at fault itself, no matter who asked and for what. */
+export const causeOf = ({ path, status }: Pick<Broken, "path" | "status">): Cause =>
+	status >= 500
+		? "real"
+		: PROBES.some((probe) => probe.test(path))
+			? "probe"
+			: HABIT.test(path)
+				? "habit"
+				: "real";
+
+export type Failure = Broken & { readonly cause: Cause };
+
+/** What really is broken comes first, and in that what fails most often. */
+export const failuresOf = (broken: readonly Broken[]): readonly Failure[] =>
+	broken
+		.map(({ host, path, status, count }) => ({
+			host,
+			path,
+			status,
+			count,
+			cause: causeOf({ path, status }),
+		}))
+		.toSorted(
+			(one, other) =>
+				CAUSES.indexOf(one.cause) - CAUSES.indexOf(other.cause) || other.count - one.count,
+		);
+
+/** Something that the owner has to look at. */
+export type Alert = { readonly tone: "fair" | "poor" } & (
+	| {
+			readonly kind: "worker";
+			readonly name: string;
+			readonly count: number;
+			readonly rate: number;
+	  }
+	/** The server's own errors on one host, with the address that has the most of them. */
+	| {
+			readonly kind: "server";
+			readonly name: string;
+			readonly count: number;
+			readonly path: string;
+	  }
+	| {
+			readonly kind: "link";
+			readonly name: string;
+			readonly count: number;
+			readonly status: number;
+	  }
+	| {
+			readonly kind: "speed";
+			readonly name: string;
+			readonly metric: Metric;
+			readonly value: number;
+	  }
+);
+
+/** Fewer than this can be chance. */
+const FEW = 10;
+const MANY = 100;
+const MOST_LINKS = 5;
+/** The three by which Google judges a page. The others only help to find out why. */
+const VITAL = ["lcp", "inp", "cls"] as const;
+
+/** All that needs attention, the worst first. Nothing means that all is well. */
+export const alertsOf = ({ speeds, workers, broken }: Health): readonly Alert[] => {
+	const failures = failuresOf(broken).filter(({ cause }) => cause === "real");
+	const alerts: Alert[] = [];
+	for (const { name, requests, errors } of workers) {
+		const rate = errors / Math.max(1, requests);
+		if (errors >= FEW) {
+			alerts.push({
+				kind: "worker",
+				tone: errors >= MANY || rate >= 0.01 ? "poor" : "fair",
+				name,
+				count: errors,
+				rate,
+			});
+		}
+	}
+	const servers = new Map<string, { count: number; path: string }>();
+	for (const { host, path, status, count } of failures) {
+		if (status >= 500) {
+			const known = servers.get(host);
+			servers.set(host, { count: (known?.count ?? 0) + count, path: known?.path ?? path });
+		}
+	}
+	for (const [name, { count, path }] of servers) {
+		alerts.push({ kind: "server", tone: count >= FEW ? "poor" : "fair", name, count, path });
+	}
+	// A refusal such as 403 or 429 is on purpose. Only a page that is not there is a dead end.
+	for (const { host, path, status, count } of failures
+		.filter((one) => (one.status === 404 || one.status === 410) && one.count >= FEW)
+		.slice(0, MOST_LINKS)) {
+		alerts.push({
+			kind: "link",
+			tone: count >= MANY ? "poor" : "fair",
+			name: `${host}${path}`,
+			count,
+			status,
+		});
+	}
+	for (const speed of speeds.filter(({ samples }) => samples >= FEW)) {
+		for (const metric of VITAL) {
+			if (toneOf(metric, speed[metric]) === "poor") {
+				alerts.push({
+					kind: "speed",
+					tone: "fair",
+					name: speed.host,
+					metric,
+					value: speed[metric],
+				});
+			}
+		}
+	}
+	return [
+		...alerts.filter(({ tone }) => tone === "poor"),
+		...alerts.filter(({ tone }) => tone === "fair"),
+	];
+};
+
 /** Names that say more than the whole line a robot introduces itself with. */
 const ROBOT = /([\w.-]*(?:bot|crawler|spider|search|dataprovider|slurp|fetcher)[\w.-]*)/iu;
 

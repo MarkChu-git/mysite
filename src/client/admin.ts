@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import { SITE_URL } from "#/content/site.ts";
 import type { Health, Host, Range, Search, Step, Traffic } from "#/domain/admin.ts";
+import { reportsOf, type Google, type PageFacts } from "#/domain/seo.ts";
 
 export interface View {
 	readonly range: Range;
@@ -56,6 +58,68 @@ export const health = (view: View) => statistics<Health>("health", view);
 export const search = (view: View) => statistics<Search>("search", view);
 export const visitor = (view: View, ip: string) =>
 	statistics<readonly Step[]>("visitor", view, { ip });
+
+/** Google counts once a day, so there is no use in asking it every minute. */
+export const google = (view: View) =>
+	queryOptions({
+		queryKey: ["admin", "google", view],
+		queryFn: () => ask<Google>(`google?${new URLSearchParams({ ...view }).toString()}`),
+		staleTime: 10 * FRESH_MS,
+	});
+
+/** Reads from a page what `src/domain/seo.ts` judges. Nothing of the page runs. */
+const readPage = async (path: string): Promise<PageFacts> => {
+	const response = await fetch(path, { cache: "no-store", credentials: "omit" });
+	const page = new DOMParser().parseFromString(await response.text(), "text/html");
+	const all = (selector: string, attribute: string) =>
+		[...page.querySelectorAll(selector)].map((element) => element.getAttribute(attribute) ?? "");
+	const texts = (selector: string) =>
+		[...page.querySelectorAll(selector)].map(({ textContent }) => textContent.trim());
+	return {
+		url: new URL(path, SITE_URL).href,
+		status: response.status,
+		language: page.documentElement.lang,
+		title: page.title,
+		description: all('meta[name="description"]', "content")[0] ?? "",
+		headings: texts("h1"),
+		canonicals: all('link[rel="canonical"]', "href"),
+		alternates: [...page.querySelectorAll('link[rel="alternate"][hreflang]')].map((link) => ({
+			language: link.getAttribute("hreflang") ?? "",
+			url: link.getAttribute("href") ?? "",
+		})),
+		image: all('meta[property="og:image"]', "content")[0] ?? "",
+		data: texts('script[type="application/ld+json"]'),
+		robots: [
+			...all('meta[name="robots"], meta[name="googlebot"]', "content"),
+			...[response.headers.get("x-robots-tag") ?? ""].filter((rule) => rule !== ""),
+		],
+	};
+};
+
+const readSitemap = async (): Promise<readonly string[] | undefined> => {
+	const response = await fetch("/sitemap.xml", { cache: "no-store" });
+	const sitemap = new DOMParser().parseFromString(await response.text(), "text/xml");
+	return !response.ok || sitemap.querySelector("parsererror") !== null
+		? undefined
+		: [...sitemap.querySelectorAll("url > loc")].map(({ textContent }) => textContent.trim());
+};
+
+/** Looks at the site's own pages the way a search engine does. Only when asked, since it is a visit. */
+export const pageCheck = queryOptions({
+	queryKey: ["admin", "pages"],
+	queryFn: async () => {
+		const [pages, robots, sitemap] = await Promise.all([
+			Promise.all(["/", "/zh"].map(readPage)),
+			fetch("/robots.txt", { cache: "no-store" }),
+			readSitemap(),
+		]);
+		return reportsOf(pages, {
+			robots: { status: robots.status, text: await robots.text() },
+			sitemap,
+		});
+	},
+	staleTime: Infinity,
+});
 
 const post = async (path: string, body: object): Promise<Response> => {
 	const response = await fetch(`/api/auth/${path}`, {

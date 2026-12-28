@@ -4,6 +4,9 @@ const LOCALE = "zh-CN";
 const number = new Intl.NumberFormat(LOCALE);
 export const formatCount = (value: number): string => number.format(Math.round(value));
 
+const percent = new Intl.NumberFormat(LOCALE, { style: "percent", maximumFractionDigits: 2 });
+export const formatPercent = (value: number): string => percent.format(value);
+
 const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 export const formatBytes = (bytes: number): string => {
 	const power =

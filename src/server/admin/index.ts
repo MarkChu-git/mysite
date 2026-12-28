@@ -3,6 +3,7 @@ import { HOSTS, RANGES, type Host, type Range } from "#/domain/admin.ts";
 
 import { isOwner, makeAuth, type Auth } from "./auth.ts";
 import { makeCloudflare, type Fetch, type Question } from "./cloudflare.ts";
+import { google } from "./google.ts";
 
 export interface AdminBindings {
 	readonly DB: D1Database;
@@ -12,6 +13,8 @@ export interface AdminBindings {
 	readonly GITHUB_CLIENT_SECRET?: string;
 	/** Reads the statistics, and nothing else. */
 	readonly ANALYTICS_TOKEN?: string;
+	/** The JSON key of a Google service account, which may read Search Console and nothing else. */
+	readonly GOOGLE_SERVICE_ACCOUNT?: string;
 }
 
 const answer = (body: unknown, status = 200): Response =>
@@ -104,6 +107,9 @@ export const admin = async (
 	}
 	if (url.pathname === "/api/admin/me") {
 		return answer({ isOwner: true });
+	}
+	if (url.pathname === "/api/admin/google") {
+		return google(url, env.GOOGLE_SERVICE_ACCOUNT, http);
 	}
 	if (!env.ANALYTICS_TOKEN) {
 		return problem(503, "The statistics are not set up");
