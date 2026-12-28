@@ -244,26 +244,28 @@ const PROBES: readonly RegExp[] = [
 const HABIT =
 	/^\/(?:\.well-known\/|favicon\.ico$|apple-touch-icon|(?:app-)?ads\.txt$|browserconfig\.xml$)/iu;
 
-/**
- * Why an address failed: something really is broken, somebody tries doors, or a browser has a
- * habit.
- */
-export type Cause = "real" | "habit" | "probe";
-const CAUSES: readonly Cause[] = ["real", "habit", "probe"];
+/** Why an address failed. Only the first is a fault of the site. */
+export type Cause = "fault" | "refusal" | "habit" | "probe";
+const CAUSES: readonly Cause[] = ["fault", "refusal", "habit", "probe"];
 
 /** A server that breaks is at fault itself, no matter who asked and for what. */
-export const causeOf = ({ path, status }: Pick<Broken, "path" | "status">): Cause =>
-	status >= 500
-		? "real"
-		: PROBES.some((probe) => probe.test(path))
-			? "probe"
-			: HABIT.test(path)
-				? "habit"
-				: "real";
+export const causeOf = ({ path, status }: Pick<Broken, "path" | "status">): Cause => {
+	if (status >= 500) {
+		return "fault";
+	}
+	if (PROBES.some((probe) => probe.test(path))) {
+		return "probe";
+	}
+	if (HABIT.test(path)) {
+		return "habit";
+	}
+	// Saying no, as with 403 or 429, is on purpose. A page that is not there is a dead end.
+	return status === 404 || status === 410 ? "fault" : "refusal";
+};
 
 export type Failure = Broken & { readonly cause: Cause };
 
-/** What really is broken comes first, and in that what fails most often. */
+/** What is broken comes first, and in that what fails most often. */
 export const failuresOf = (broken: readonly Broken[]): readonly Failure[] =>
 	broken
 		.map(({ host, path, status, count }) => ({
@@ -316,7 +318,7 @@ const VITAL = ["lcp", "inp", "cls"] as const;
 
 /** All that needs attention, the worst first. Nothing means that all is well. */
 export const alertsOf = ({ speeds, workers, broken }: Health): readonly Alert[] => {
-	const failures = failuresOf(broken).filter(({ cause }) => cause === "real");
+	const failures = failuresOf(broken).filter(({ cause }) => cause === "fault");
 	const alerts: Alert[] = [];
 	for (const { name, requests, errors } of workers) {
 		const rate = errors / Math.max(1, requests);
@@ -340,9 +342,8 @@ export const alertsOf = ({ speeds, workers, broken }: Health): readonly Alert[] 
 	for (const [name, { count, path }] of servers) {
 		alerts.push({ kind: "server", tone: count >= FEW ? "poor" : "fair", name, count, path });
 	}
-	// A refusal such as 403 or 429 is on purpose. Only a page that is not there is a dead end.
 	for (const { host, path, status, count } of failures
-		.filter((one) => (one.status === 404 || one.status === 410) && one.count >= FEW)
+		.filter((one) => one.status < 500 && one.count >= FEW)
 		.slice(0, MOST_LINKS)) {
 		alerts.push({
 			kind: "link",

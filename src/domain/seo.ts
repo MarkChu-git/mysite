@@ -201,7 +201,7 @@ const checksOf = (
 		{
 			name: "sitemap",
 			tone: site.sitemap?.some((one) => isSame(one, url)) ? "good" : "poor",
-			found: site.sitemap === undefined ? "" : String(site.sitemap.length),
+			found: "",
 		},
 		{ name: "title", tone: lengthTone(title, TITLE), found: title },
 		{ name: "description", tone: lengthTone(description, DESCRIPTION), found: description },

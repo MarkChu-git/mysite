@@ -91,7 +91,7 @@ const Results = ({ data }: { readonly data: Google }) => {
 	const { total, days, unfinished, queries, pages, sitemaps } = data;
 	const note = "数据来自 Search Console，按加州时间算天，会晚两三天";
 	return (
-		<>
+		<Grid>
 			<Panel
 				title="Google 搜索"
 				note={unfinished === "" ? note : `${note}，${formatTime(unfinished)} 起的数字还会变`}
@@ -127,7 +127,7 @@ const Results = ({ data }: { readonly data: Google }) => {
 			<Panel title="交给 Google 的站点地图" isWide>
 				<Table columns={SITEMAPS} rows={sitemaps} label="站点地图" />
 			</Panel>
-		</>
+		</Grid>
 	);
 };
 
@@ -177,24 +177,37 @@ const Setup = () => (
 	</Panel>
 );
 
+const FAILED =
+	"Google 没有给数据。刚接上的话，看看 API 有没有启用，服务账号的邮箱有没有加进 Search Console。具体原因在 Worker 的日志里";
+
 const Rankings = ({ view }: { readonly view: View }) => {
-	const { data, error } = useQuery(google(view));
+	const { data, error, isPlaceholderData } = useQuery(google(view));
 	const status = error instanceof RefusedError ? error.status : 0;
 	if (status === 503) {
 		return <Setup />;
 	}
-	return data === undefined ? (
-		<Panel title="Google 搜索" isWide>
-			<Nothing>
-				{error === null
-					? "正在取数据"
-					: status === 502
-						? "Google 没有给数据。刚接上的话，看看 API 有没有启用，服务账号的邮箱有没有加进 Search Console。具体原因在 Worker 的日志里"
-						: "没有取到数据，刷新再试"}
-			</Nothing>
-		</Panel>
-	) : (
-		<Results data={data} />
+	const reason = status === 502 ? FAILED : "没有取到数据，刷新再试";
+	if (data === undefined) {
+		return (
+			<Panel title="Google 搜索" isWide>
+				<p role="status" {...stylex.props(styles.note)}>
+					{error === null ? "正在取数据" : reason}
+				</p>
+			</Panel>
+		);
+	}
+	return (
+		<div
+			aria-busy={isPlaceholderData}
+			{...stylex.props(styles.page, isPlaceholderData && styles.old)}
+		>
+			{error !== null && (
+				<p role="alert" {...stylex.props(tones.fair)}>
+					下面是之前的数据：{reason}
+				</p>
+			)}
+			<Results data={data} />
+		</div>
 	);
 };
 
@@ -217,14 +230,19 @@ const VERDICTS: Readonly<Record<Tone, string>> = {
 	poor: "有问题",
 };
 
-const Checked = ({ check: { name, tone, found } }: { readonly check: Check }) => {
+/** A number says something only when it is not 200. */
+const isTelling = ({ tone, found }: Check): boolean =>
+	found !== "" && !(tone === "good" && found === "200");
+
+const Checked = ({ check }: { readonly check: Check }) => {
+	const { name, tone, found } = check;
 	const [title, advice] = CHECKS[name];
 	return (
 		<li {...stylex.props(styles.check)}>
 			<span>{title}</span>
 			<span {...stylex.props(styles.verdict, tones[tone])}>{VERDICTS[tone]}</span>
 			{tone !== "good" && <p {...stylex.props(styles.note, styles.full)}>{advice}</p>}
-			{found !== "" && <p {...stylex.props(styles.note, styles.full)}>{found}</p>}
+			{isTelling(check) && <p {...stylex.props(styles.note, styles.full)}>{found}</p>}
 		</li>
 	);
 };
@@ -250,7 +268,7 @@ const Checks = ({ reports }: { readonly reports: readonly Report[] }) =>
 const SelfCheck = () => {
 	const { data, isError, isFetching, refetch } = useQuery(pageCheck);
 	return (
-		<>
+		<Grid>
 			<Panel title="首页自查" note="像搜索引擎那样读一遍中英文首页，看该有的有没有" isWide>
 				<button
 					type="button"
@@ -263,7 +281,7 @@ const SelfCheck = () => {
 				{isError && <Nothing>页面没有取到，再查一次试试</Nothing>}
 			</Panel>
 			{data !== undefined && <Checks reports={data} />}
-		</>
+		</Grid>
 	);
 };
 
@@ -275,7 +293,7 @@ const CRAWLERS: Columns<Crawler> = [
 	{
 		id: "pages",
 		accessorFn: ({ pages }) => pages.length,
-		header: "看过的地址",
+		header: "读过的地址",
 		cell: ({ row }) => `${formatCount(row.original.pages.length)} 个`,
 	},
 ];
@@ -317,12 +335,12 @@ const Crawlers = ({ crawlers }: { readonly crawlers: readonly Crawler[] }) => {
 export const SearchPage = ({ view }: { readonly view: View }) => {
 	const query = useQuery(search(view));
 	return (
-		<Grid>
+		<div {...stylex.props(styles.page)}>
 			<Rankings view={view} />
 			<SelfCheck />
 			<Loaded query={query}>
 				{({ crawlers, engines }) => (
-					<>
+					<Grid>
 						<Panel title="从哪个搜索引擎来" note="打开页面的次数">
 							<Shares shares={engines} />
 						</Panel>
@@ -333,10 +351,10 @@ export const SearchPage = ({ view }: { readonly view: View }) => {
 							/>
 						</Panel>
 						<Crawlers crawlers={crawlers} />
-					</>
+					</Grid>
 				)}
 			</Loaded>
-		</Grid>
+		</div>
 	);
 };
 
@@ -349,6 +367,9 @@ const tones = stylex.create({
 });
 
 const styles = stylex.create({
+	page: { display: "grid", gap: "1rem", minWidth: 0 },
+	// These numbers belong to what was chosen before.
+	old: { opacity: 0.35 },
 	charts: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [NARROW]: "minmax(0, 1fr)" },

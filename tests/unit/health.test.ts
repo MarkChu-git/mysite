@@ -72,7 +72,7 @@ describe("ADMIN-11 why an address failed", () => {
 		"/files/slides.zip",
 		"/share/en-orange.jpg",
 	])("knows %s as a page that is missing", (path) => {
-		expect(causeOf({ path, status: 404 })).toBe("real");
+		expect(causeOf({ path, status: 404 })).toBe("fault");
 	});
 
 	it.each(["/favicon.ico", "/apple-touch-icon-precomposed.png", "/.well-known/traffic-advice"])(
@@ -83,7 +83,7 @@ describe("ADMIN-11 why an address failed", () => {
 	);
 
 	it("takes the blame when the server breaks, even for a scan", () => {
-		expect(causeOf({ path: "/wp-login.php", status: 500 })).toBe("real");
+		expect(causeOf({ path: "/wp-login.php", status: 500 })).toBe("fault");
 	});
 
 	it("puts what is really broken first, and the most frequent of that", () => {
@@ -92,10 +92,12 @@ describe("ADMIN-11 why an address failed", () => {
 			failed("/favicon.ico", 50),
 			failed("/zh/a", 2),
 			failed("/zh/b", 3),
+			failed("/api/spectrum", 70, 429),
 		]);
 		expect(rows.map(({ path, cause }) => [path, cause])).toStrictEqual([
-			["/zh/b", "real"],
-			["/zh/a", "real"],
+			["/zh/b", "fault"],
+			["/zh/a", "fault"],
+			["/api/spectrum", "refusal"],
 			["/favicon.ico", "habit"],
 			["/.env", "probe"],
 		]);

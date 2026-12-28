@@ -186,7 +186,8 @@ const STATUSES: Readonly<Record<string, string>> = {
 const formatStatus = (status: string): string => `${status} ${STATUSES[status] ?? ""}`.trim();
 
 const CAUSES: Readonly<Record<Cause, string>> = {
-	real: "真的坏了",
+	fault: "该修",
+	refusal: "拒绝了请求",
 	habit: "浏览器自己找的",
 	probe: "扫描",
 };
@@ -202,10 +203,10 @@ const FAILURES: Columns<Failure> = [
 	{ accessorKey: "count", header: "次数", cell: ({ row }) => formatCount(row.original.count) },
 	{
 		accessorKey: "cause",
-		header: "原因",
+		header: "怎么回事",
 		cell: ({ row }) => {
 			const { cause } = row.original;
-			return <span {...stylex.props(cause === "real" && tones.poor)}>{CAUSES[cause]}</span>;
+			return <span {...stylex.props(cause === "fault" && tones.poor)}>{CAUSES[cause]}</span>;
 		},
 	},
 ];
@@ -213,11 +214,11 @@ const FAILURES: Columns<Failure> = [
 const Failures = ({ broken }: { readonly broken: readonly Broken[] }) => {
 	const [isAll, setIsAll] = useState(true);
 	const rows = useMemo(
-		() => failuresOf(broken).filter(({ cause }) => isAll || cause === "real"),
+		() => failuresOf(broken).filter(({ cause }) => isAll || cause === "fault"),
 		[broken, isAll],
 	);
 	return (
-		<Panel title="打不开的地址" note="扫描是有人在试探漏洞，网站上没有这些地址，不用管" isWide>
+		<Panel title="打不开的地址" note="扫描是有人在试探漏洞，网站本来就没有这些地址，不用管" isWide>
 			<label {...stylex.props(styles.choice)}>
 				<input
 					type="checkbox"
@@ -226,7 +227,7 @@ const Failures = ({ broken }: { readonly broken: readonly Broken[] }) => {
 						setIsAll(target.checked);
 					}}
 				/>
-				包括扫描和浏览器自己找的
+				也显示不用管的
 			</label>
 			<Table columns={FAILURES} rows={rows} label="打不开的地址" />
 		</Panel>

@@ -14,7 +14,7 @@ const DAY_MS = 86_400_000;
 const MARGIN_MS = 60_000;
 
 /** What Google says when it refuses. Only the log gets to see it. */
-export class GoogleError extends Error {
+class GoogleError extends Error {
 	override readonly name = "GoogleError";
 }
 
@@ -238,10 +238,10 @@ const isKeyOf = <T extends string>(
 
 const NO_STORE = { "cache-control": "no-store" };
 const refuse = (status: number, title: string): Response =>
-	new Response(JSON.stringify({ type: "about:blank", status, title }), {
-		status,
-		headers: { ...NO_STORE, "content-type": "application/problem+json" },
-	});
+	Response.json(
+		{ type: "about:blank", status, title },
+		{ status, headers: { ...NO_STORE, "content-type": "application/problem+json" } },
+	);
 
 /** Answers the page of the owner. Whoever calls this has checked that it is the owner. */
 export const google = async (
