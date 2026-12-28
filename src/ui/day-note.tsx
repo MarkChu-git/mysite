@@ -1,20 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { LINKS } from "#/content/site.ts";
 import { activeDays, closestDay, YEAR_DAYS, type Contributions } from "#/domain/contributions.ts";
 import { m } from "#/paraglide/messages.js";
 
-import { Arrow } from "./arrow.tsx";
 import { formatDay } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { type } from "./type.ts";
 
 /** How far beside the lines a press still means one of them, in CSS pixels. */
 const NEAR = 24;
-
-/** Where all that was made on a day is listed. */
-const listOf = (date: string) => `${LINKS.github}?tab=overview&from=${date}&to=${date}`;
 
 interface DayNoteProps {
 	readonly history: Contributions;
@@ -32,9 +27,30 @@ interface Shown {
 	readonly isKept: boolean;
 }
 
+interface StepProps {
+	readonly name: string;
+	readonly d: string;
+	readonly isEnd: boolean;
+	readonly go: () => void;
+}
+
+const Step = ({ name, d, isEnd, go }: StepProps) => (
+	<button
+		type="button"
+		aria-label={name}
+		aria-disabled={isEnd}
+		onClick={go}
+		{...stylex.props(styles.step)}
+	>
+		<svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(styles.arrow)}>
+			<path d={d} />
+		</svg>
+	</button>
+);
+
 /**
  * Says what one day had. A mouse reads the days as it goes over them; a press keeps one, with a way
- * to its neighbours and to what was made on it. It lies over the lines, and fills their box.
+ * to its neighbours. It lies over the lines, and fills their box.
  */
 export const DayNote = ({ history, rows, isTall, isSettled }: DayNoteProps) => {
 	const days = useMemo(() => activeDays(history), [history]);
@@ -143,33 +159,22 @@ export const DayNote = ({ history, rows, isTall, isSettled }: DayNoteProps) => {
 				<>
 					<i aria-hidden="true" {...stylex.props(styles.mark)} />
 					<div ref={note} {...stylex.props(type.small, styles.note, isLate && styles.late)}>
+						{shown.isKept && (
+							<Step
+								name={m.grains_before()}
+								d="M10 3 5 8l5 5"
+								isEnd={shown.at === 0}
+								go={step(-1)}
+							/>
+						)}
 						<p {...stylex.props(type.numbers, styles.said)}>{said}</p>
 						{shown.isKept && (
-							<div {...stylex.props(styles.ways)}>
-								{(
-									[
-										[-1, m.grains_before, "M10 3 5 8l5 5", shown.at === 0],
-										[1, m.grains_after, "m6 3 5 5-5 5", shown.at === last],
-									] as const
-								).map(([by, name, d, isEnd]) => (
-									<button
-										key={by}
-										type="button"
-										aria-label={name()}
-										aria-disabled={isEnd}
-										onClick={step(by)}
-										{...stylex.props(styles.step)}
-									>
-										<svg viewBox="0 0 16 16" aria-hidden="true" {...stylex.props(styles.arrow)}>
-											<path d={d} />
-										</svg>
-									</button>
-								))}
-								<a href={listOf(day.date)} {...stylex.props(styles.list)}>
-									{m.grains_list()}
-									<Arrow />
-								</a>
-							</div>
+							<Step
+								name={m.grains_after()}
+								d="m6 3 5 5-5 5"
+								isEnd={shown.at === last}
+								go={step(1)}
+							/>
 						)}
 					</div>
 				</>
@@ -209,6 +214,8 @@ const styles = stylex.create({
 	note: {
 		position: "absolute",
 		zIndex: 1,
+		display: "flex",
+		alignItems: "center",
 		left: { default: "calc(var(--along) + 0.75rem)", [TALL]: "50%" },
 		right: "auto",
 		top: {
@@ -218,9 +225,8 @@ const styles = stylex.create({
 		bottom: "auto",
 		transform: { default: "translateY(-50%)", [TALL]: "translateX(-50%)" },
 		width: "max-content",
-		maxWidth: "min(20rem, 100vw - 2.5rem)",
-		paddingInline: "0.875rem",
-		paddingBlock: "0.5rem",
+		maxWidth: "min(24rem, 100vw - 2.5rem)",
+		minHeight: "2.75rem",
 		borderRadius: 14,
 		color: color.text,
 		backgroundColor: color.raised,
@@ -234,16 +240,15 @@ const styles = stylex.create({
 		top: { default: "calc(var(--row) + var(--rows) / 2)", [TALL]: "auto" },
 		bottom: { default: "auto", [TALL]: "calc(100% - var(--along) + 0.75rem)" },
 	},
-	said: { fontWeight: 600 },
-	ways: {
-		display: "flex",
-		alignItems: "center",
-		marginInlineStart: "-0.75rem",
-		marginBlockEnd: "-0.375rem",
+	said: {
+		fontWeight: 600,
+		textAlign: "center",
+		paddingInline: { default: "0.875rem", ":not(:only-child)": 0 },
 	},
 	step: {
 		display: "grid",
 		placeItems: "center",
+		flexShrink: 0,
 		width: "2.75rem",
 		height: "2.75rem",
 		borderRadius: 999,
@@ -258,15 +263,4 @@ const styles = stylex.create({
 		transitionTimingFunction: ease.out,
 	},
 	arrow: { width: "1rem", fill: "none", stroke: "currentColor", strokeWidth: 1.4 },
-	list: {
-		display: "inline-flex",
-		alignItems: "center",
-		minHeight: "2.75rem",
-		paddingInline: "0.5rem",
-		color: {
-			default: color.quiet,
-			":hover": { default: null, "@media (hover: hover)": color.text },
-			":focus-visible": color.text,
-		},
-	},
 });
