@@ -1,55 +1,32 @@
 import * as stylex from "@stylexjs/stylex";
-import { barY, defineChart } from "@tanstack/charts";
-import { Chart } from "@tanstack/charts/react";
-import { scaleBand } from "@tanstack/charts/scales/band";
-import { scaleLinear } from "@tanstack/charts/scales/linear";
-import { tooltip } from "@tanstack/charts/tooltip";
 import { useQuery } from "@tanstack/react-query";
+import { Check, TriangleAlert, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { google, pageCheck, RefusedError, search, type View } from "#/client/admin.ts";
-import { sharesOf, type Crawler } from "#/domain/admin.ts";
-import type { Check, CheckName, Google, Hit, Report, SearchDay, Sitemap } from "#/domain/seo.ts";
+import { layersOf, type Crawler, type Layer } from "#/domain/admin.ts";
+import type { CheckName, Google, Hit, Report, SearchDay, Sitemap } from "#/domain/seo.ts";
 
-import { color } from "../tokens.stylex.ts";
-import { Facts, Grid, Loaded, Nothing, Panel, Shares, Table, type Columns } from "./kit.tsx";
+import { Ring, Stacked } from "./chart.tsx";
+import { HUES } from "./hues.ts";
+import { NamedIcon } from "./icons.tsx";
+import {
+	Badge,
+	Bones,
+	Drawer,
+	Facts,
+	Grid,
+	Loaded,
+	Nothing,
+	Panel,
+	Shares,
+	Table,
+	Tagged,
+	type Columns,
+} from "./kit.tsx";
+import { look } from "./look.stylex.ts";
+import { Tiles, type Metric } from "./tiles.tsx";
 import { formatCount, formatPercent, formatRobot, formatTime } from "./words.ts";
-
-const LIGHT = "#ffb35c";
-
-const Bars = ({
-	days,
-	value,
-	name,
-}: {
-	readonly days: readonly SearchDay[];
-	readonly value: "clicks" | "impressions";
-	readonly name: string;
-}) => {
-	const definition = useMemo(() => {
-		const rows = days.map((day) => ({ at: formatTime(day.at), 次数: day[value] }));
-		const every = Math.max(1, Math.ceil(rows.length / 5));
-		return defineChart({
-			marks: [barY(rows, { x: "at", y: "次数", fill: LIGHT, inset: 1, maxThickness: 28 })],
-			scales: {
-				x: {
-					scale: scaleBand,
-					axis: {
-						ticks: { values: rows.filter((_, index) => index % every === 0).map(({ at }) => at) },
-					},
-				},
-				y: { scale: scaleLinear, nice: true, grid: true },
-			},
-			tooltip,
-		});
-	}, [days, value]);
-	return (
-		<figure {...stylex.props(styles.figure)}>
-			<figcaption {...stylex.props(styles.note)}>{name}</figcaption>
-			<Chart definition={definition} height={180} ariaLabel={`每天的${name}`} />
-		</figure>
-	);
-};
 
 const hitColumns = (header: string): Columns<Hit> => [
 	{ accessorKey: "name", header },
@@ -68,15 +45,17 @@ const hitColumns = (header: string): Columns<Hit> => [
 ];
 const QUERIES = hitColumns("搜索词");
 const PAGES = hitColumns("页面");
+const NUMBERS = ["clicks", "impressions", "ctr", "position"];
+const COUNTS = ["pages", "errors", "warnings"];
 
 const SITEMAPS: Columns<Sitemap> = [
-	{ accessorKey: "url", header: "站点地图" },
+	{ accessorKey: "url", header: "URL" },
 	{
 		accessorKey: "read",
-		header: "Google 上次读取",
-		cell: ({ row }) => (row.original.isPending ? "还没处理" : formatTime(row.original.read)),
+		header: "上次抓取",
+		cell: ({ row }) => (row.original.isPending ? "处理中" : formatTime(row.original.read)),
 	},
-	{ accessorKey: "pages", header: "网址" },
+	{ accessorKey: "pages", header: "已发现 URL" },
 	{
 		accessorKey: "errors",
 		header: "错误",
@@ -89,37 +68,39 @@ const SITEMAPS: Columns<Sitemap> = [
 
 const Results = ({ data }: { readonly data: Google }) => {
 	const { total, days, queries, pages, sitemaps } = data;
+	const metrics = useMemo((): readonly Metric[] => {
+		const of = (value: (day: SearchDay) => number) =>
+			days.map((day) => ({ at: day.at, value: value(day) }));
+		return [
+			{ name: "点击次数", value: formatCount(total.clicks), moments: of(({ clicks }) => clicks) },
+			{
+				name: "展示次数",
+				value: formatCount(total.impressions),
+				moments: of(({ impressions }) => impressions),
+			},
+			{
+				name: "点击率",
+				value: formatPercent(total.ctr),
+				moments: of(({ clicks, impressions }) => clicks / Math.max(1, impressions)),
+				format: formatPercent,
+			},
+		];
+	}, [days, total]);
 	return (
 		<Grid>
-			<Panel title="Google" isWide>
-				<Facts
-					facts={[
-						{ name: "点击", value: formatCount(total.clicks) },
-						{ name: "展示", value: formatCount(total.impressions) },
-						{ name: "点击率", value: formatPercent(total.ctr) },
-						{
-							name: "排名",
-							value: total.impressions === 0 ? "—" : total.position.toFixed(1),
-						},
-					]}
-				/>
-				{days.length === 0 ? (
-					<Nothing />
-				) : (
-					<div {...stylex.props(styles.charts)}>
-						<Bars days={days} value="clicks" name="点击" />
-						<Bars days={days} value="impressions" name="展示" />
-					</div>
-				)}
+			<Tiles metrics={metrics} />
+			<Panel
+				title="搜索词"
+				isFlush
+				tools={total.impressions > 0 && <Badge>平均排名 {total.position.toFixed(1)}</Badge>}
+			>
+				<Table columns={QUERIES} rows={queries} label="搜索词" ends={NUMBERS} />
 			</Panel>
-			<Panel title="搜索词">
-				<Table columns={QUERIES} rows={queries} label="搜索词" />
+			<Panel title="搜索结果页面" isFlush>
+				<Table columns={PAGES} rows={pages} label="搜索结果页面" ends={NUMBERS} />
 			</Panel>
-			<Panel title="页面">
-				<Table columns={PAGES} rows={pages} label="搜索结果里的页面" />
-			</Panel>
-			<Panel title="站点地图" isWide>
-				<Table columns={SITEMAPS} rows={sitemaps} label="站点地图" />
+			<Panel title="站点地图" isWide isFlush>
+				<Table columns={SITEMAPS} rows={sitemaps} label="站点地图" ends={COUNTS} />
 			</Panel>
 		</Grid>
 	);
@@ -132,43 +113,35 @@ const Out = ({ to, children }: { readonly to: string; readonly children: string 
 );
 
 const Setup = () => (
-	<Panel title="接上 Google Search Console" isWide>
+	<Panel title="连接 Google Search Console" isWide>
 		<ol {...stylex.props(styles.steps)}>
 			<li>
-				打开 <Out to="https://console.cloud.google.com/projectcreate">Google Cloud</Out>
-				，新建一个项目，用现成的也行
-			</li>
-			<li>
-				在这个项目里启用{" "}
+				启用{" "}
 				<Out to="https://console.cloud.google.com/apis/library/searchconsole.googleapis.com">
-					Google Search Console API
+					Search Console API
 				</Out>
 			</li>
 			<li>
-				新建一个
+				创建
 				<Out to="https://console.cloud.google.com/iam-admin/serviceaccounts">服务账号</Out>
-				，不用给它任何角色，记下它的邮箱
-			</li>
-			<li>点进这个服务账号，在“密钥”里新建一个 JSON 密钥，会下载一个文件</li>
-			<li>
-				打开 <Out to="https://search.google.com/search-console/users">Search Console</Out>
-				，选 markos.cat 这个网域，在“设置 → 用户和权限”里添加那个邮箱，权限选“受限”就够
+				，下载 JSON 密钥
 			</li>
 			<li>
-				在{" "}
+				在 <Out to="https://search.google.com/search-console/users">Search Console</Out>{" "}
+				添加服务账号邮箱为用户
+			</li>
+			<li>
+				将 JSON 存入{" "}
 				<Out to="https://dash.cloudflare.com/?to=/:account/workers/services/view/mysite/production/settings">
 					Cloudflare
-				</Out>{" "}
-				里打开 mysite 的“设置 → 变量和机密”，添加一个密钥，名字是{" "}
-				<code>GOOGLE_SERVICE_ACCOUNT</code>，值是那个 JSON 文件的全部内容
+				</Out>
+				，名称 <code>GOOGLE_SERVICE_ACCOUNT</code>
 			</li>
-			<li>回来刷新这一页，再把下载的文件删掉。密钥只放在 Cloudflare，别发给任何人</li>
 		</ol>
 	</Panel>
 );
 
-const FAILED =
-	"Google 没有给数据。刚接上的话，看看 API 有没有启用，服务账号的邮箱有没有加进 Search Console。具体原因在 Worker 的日志里";
+const FAILED = "Google API 请求失败，请检查 API 启用状态与服务账号权限";
 
 const Rankings = ({ view }: { readonly view: View }) => {
 	const { data, error, isPlaceholderData } = useQuery(google(view));
@@ -176,13 +149,13 @@ const Rankings = ({ view }: { readonly view: View }) => {
 	if (status === 503) {
 		return <Setup />;
 	}
-	const reason = status === 502 ? FAILED : "没有取到数据，刷新再试";
+	const reason = status === 502 ? FAILED : "数据加载失败，请刷新重试";
 	if (data === undefined) {
-		return (
+		return error === null ? (
+			<Bones />
+		) : (
 			<Panel title="Google" isWide>
-				<p role="status" {...stylex.props(styles.note)}>
-					{error === null ? "正在取数据" : reason}
-				</p>
+				<Nothing>{reason}</Nothing>
 			</Panel>
 		);
 	}
@@ -193,7 +166,7 @@ const Rankings = ({ view }: { readonly view: View }) => {
 		>
 			{error !== null && (
 				<p role="alert" {...stylex.props(tones.fair)}>
-					下面是之前的数据：{reason}
+					数据未更新：{reason}
 				</p>
 			)}
 			<Results data={data} />
@@ -201,114 +174,174 @@ const Rankings = ({ view }: { readonly view: View }) => {
 	);
 };
 
-const CHECKS: Readonly<Record<CheckName, readonly [name: string, advice: string]>> = {
-	status: ["能打开", "要返回 200"],
-	index: ["允许收录", "页面写了 noindex，搜索引擎不会收录"],
-	robots: ["robots.txt 放行", "robots.txt 挡住了 Google，或者读不出来"],
-	sitemap: ["在站点地图里", "sitemap.xml 里没有这一页，或者读不出来"],
-	title: ["标题", "要有标题，宽度在 10 到 60 之间，一个汉字算 2"],
-	description: ["描述", "要有描述，宽度在 50 到 160 之间，一个汉字算 2"],
-	heading: ["h1", "一页要有一个 h1，也只要一个"],
-	canonical: ["规范网址", "canonical 要指向这一页自己"],
-	alternates: ["中英文互相指向", "两个页面的 hreflang 都要写上自己和对方，再加一个 x-default"],
-	image: ["分享图片", "要有 og:image，写完整的 https 地址"],
-	data: ["结构化数据", "要有 JSON-LD，每一段都能解析，也写了 @type"],
+const CHECKS: Readonly<Record<CheckName, readonly [name: string, rule: string]>> = {
+	status: ["HTTP 状态", "应返回 200"],
+	index: ["可索引", "页面设置了 noindex"],
+	robots: ["robots.txt", "Googlebot 被禁止抓取，或文件不可读"],
+	sitemap: ["站点地图", "sitemap.xml 未收录该页面，或文件不可读"],
+	title: ["标题", "宽度应为 10–60，汉字计 2"],
+	description: ["描述", "宽度应为 50–160，汉字计 2"],
+	heading: ["H1", "应有且仅有一个"],
+	canonical: ["Canonical", "应指向当前页面"],
+	alternates: ["Hreflang", "各语言版本应互相指向，并包含 x-default"],
+	image: ["OG 图片", "应为完整的 https 地址"],
+	data: ["结构化数据", "应为有效的 JSON-LD，并包含 @type"],
 };
-const Checked = ({ check: { name, tone, found } }: { readonly check: Check }) => {
-	const [title, advice] = CHECKS[name];
+const CHECK_ICONS = { good: Check, fair: TriangleAlert, poor: X } as const;
+const CHECK_STATES = { good: "通过", fair: "警告", poor: "未通过" } as const;
+
+const Audit = ({ report: { url, checks } }: { readonly report: Report }) => {
+	const passed = checks.filter(({ tone }) => tone === "good").length;
+	const bad = checks.filter(({ tone }) => tone !== "good");
+	const hue = bad.length === 0 ? "#27b04a" : bad[0]?.tone === "poor" ? "#eb5757" : "#fbb315";
 	return (
-		<li {...stylex.props(styles.check)}>
-			<span {...stylex.props(tones[tone])}>{title}</span>
-			<p {...stylex.props(styles.note, styles.full)}>{advice}</p>
-			{found !== "" && <p {...stylex.props(styles.note, styles.full)}>{found}</p>}
-		</li>
+		<Panel>
+			<div {...stylex.props(styles.audit)}>
+				<Ring part={passed} whole={checks.length} hue={hue} />
+				<div {...stylex.props(styles.found)}>
+					<h2 {...stylex.props(styles.url)}>{url}</h2>
+					<ul {...stylex.props(styles.checks)}>
+						{checks.map(({ name, tone }) => {
+							const Sign = CHECK_ICONS[tone];
+							return (
+								<li key={name} {...stylex.props(styles.check)}>
+									<Sign
+										aria-label={CHECK_STATES[tone]}
+										size={13}
+										strokeWidth={2.5}
+										{...stylex.props(tones[tone])}
+									/>
+									{CHECKS[name][0]}
+								</li>
+							);
+						})}
+					</ul>
+				</div>
+			</div>
+			{bad.length > 0 && (
+				<ul {...stylex.props(styles.faults)}>
+					{bad.map(({ name, tone, found }) => (
+						<li key={name} {...stylex.props(styles.fault)}>
+							<span {...stylex.props(tones[tone])}>{CHECKS[name][0]}</span>
+							<span>{CHECKS[name][1]}</span>
+							{found !== "" && <code {...stylex.props(styles.code)}>{found}</code>}
+						</li>
+					))}
+				</ul>
+			)}
+		</Panel>
 	);
 };
 
-/** Only what is wrong takes up space. */
-const Checks = ({ reports }: { readonly reports: readonly Report[] }) =>
-	reports.map(({ url, checks }) => {
-		const bad = checks.filter(({ tone }) => tone !== "good");
-		return (
-			<Panel key={url} title={url}>
-				{bad.length === 0 ? (
-					<p {...stylex.props(tones.good)}>没问题</p>
-				) : (
-					<ul {...stylex.props(styles.checks)}>
-						{bad.map((check) => (
-							<Checked key={check.name} check={check} />
-						))}
-					</ul>
-				)}
+const Audits = () => {
+	const { data, isError } = useQuery(pageCheck);
+	return data === undefined ? (
+		isError && (
+			<Panel title="页面检查">
+				<Nothing>页面加载失败，请刷新重试</Nothing>
 			</Panel>
-		);
-	});
-
-const SelfCheck = () => {
-	const { data, isError, isFetching, refetch } = useQuery(pageCheck);
-	return (
+		)
+	) : (
 		<Grid>
-			{isError && (
-				<Panel title="首页" isWide>
-					<Nothing>没有取到页面</Nothing>
-				</Panel>
-			)}
-			{data !== undefined && <Checks reports={data} />}
-			<button
-				type="button"
-				disabled={isFetching}
-				onClick={() => void refetch()}
-				{...stylex.props(styles.button)}
-			>
-				{isFetching ? "正在检查" : "再查一次"}
-			</button>
+			{data.map((report) => (
+				<Audit key={report.url} report={report} />
+			))}
 		</Grid>
 	);
 };
 
 const CRAWLERS: Columns<Crawler> = [
-	{ accessorKey: "name", header: "爬虫" },
-	{ accessorKey: "kind", header: "类型", cell: ({ row }) => formatRobot(row.original.kind) },
-	{ accessorKey: "count", header: "次数", cell: ({ row }) => formatCount(row.original.count) },
-	{ accessorKey: "last", header: "最近", cell: ({ row }) => formatTime(row.original.last) },
+	{
+		accessorKey: "name",
+		header: "名称",
+		cell: ({ row }) => (
+			<Tagged icon={<NamedIcon name={row.original.name} />}>{row.original.name}</Tagged>
+		),
+	},
+	{
+		accessorKey: "kind",
+		header: "类型",
+		cell: ({ row }) => <Badge>{formatRobot(row.original.kind)}</Badge>,
+	},
 	{
 		id: "pages",
 		accessorFn: ({ pages }) => pages.length,
-		header: "读过的地址",
-		cell: ({ row }) => `${formatCount(row.original.pages.length)} 个`,
+		header: "抓取 URL",
+		cell: ({ row }) => formatCount(row.original.pages.length),
 	},
+	{ accessorKey: "count", header: "请求数", cell: ({ row }) => formatCount(row.original.count) },
+	{ accessorKey: "last", header: "最近抓取", cell: ({ row }) => formatTime(row.original.last) },
 ];
+
+/** A kind keeps its colour, however many others there are. */
+const KIND_HUES: readonly (readonly [kind: string, hue: string])[] = [
+	["Search Engine Crawler", HUES.indigo],
+	["AI Crawler", HUES.orange],
+	["AI Search", HUES.aqua],
+	["AI Assistant", HUES.yellow],
+	["Search Engine Optimization", HUES.magenta],
+];
+const OTHER = "其他";
+
+const Crawls = ({ crawls }: { readonly crawls: readonly Layer[] }) => {
+	const [layers, parts] = useMemo(() => {
+		const known = new Set(KIND_HUES.map(([kind]) => kind));
+		const rows = crawls.map((row) => (known.has(row.name) ? row : { ...row, name: OTHER }));
+		const moments = [...new Set(rows.map(({ at }) => at))];
+		const names = [...known, OTHER].filter((name) =>
+			rows.some((row) => row.name === name && row.count > 0),
+		);
+		const hues = new Map(KIND_HUES);
+		return [
+			layersOf(moments, names, rows),
+			names.map((name) => ({ name, label: formatRobot(name), hue: hues.get(name) ?? HUES.gray })),
+		];
+	}, [crawls]);
+	return parts.length === 0 ? (
+		<Nothing />
+	) : (
+		<Stacked layers={layers} parts={parts} name="爬虫请求" />
+	);
+};
 
 const Crawlers = ({ crawlers }: { readonly crawlers: readonly Crawler[] }) => {
 	const [name, setName] = useState<string>();
 	const one = crawlers.find((crawler) => crawler.name === name);
-	return one === undefined ? (
-		<Panel title={`爬虫（${crawlers.length}）`} isWide>
+	return (
+		<Panel title="爬虫明细" count={String(crawlers.length)} isWide isFlush>
 			<Table
 				columns={CRAWLERS}
 				rows={crawlers}
-				label="爬虫"
+				label="爬虫明细"
+				ends={["pages", "count", "last"]}
 				onPick={(crawler) => {
 					setName(crawler.name);
 				}}
 			/>
-		</Panel>
-	) : (
-		<Panel title={one.name} isWide>
-			<button
-				type="button"
-				onClick={() => {
-					setName(undefined);
-				}}
-				{...stylex.props(styles.back)}
-			>
-				回到全部爬虫
-			</button>
-			<ul {...stylex.props(styles.pages)}>
-				{one.pages.map((page) => (
-					<li key={page}>{page}</li>
-				))}
-			</ul>
+			{one !== undefined && (
+				<Drawer
+					title={<Tagged icon={<NamedIcon name={one.name} />}>{one.name}</Tagged>}
+					label={`爬虫 ${one.name}`}
+					onClose={() => {
+						setName(undefined);
+					}}
+				>
+					<Facts
+						facts={[
+							["类型", <Badge key="kind">{formatRobot(one.kind)}</Badge>],
+							["请求数", formatCount(one.count)],
+							["最近抓取", formatTime(one.last)],
+						]}
+					/>
+					<ul {...stylex.props(styles.pages)}>
+						{one.pages.map((page) => (
+							<li key={page} {...stylex.props(styles.path)}>
+								{page}
+							</li>
+						))}
+					</ul>
+				</Drawer>
+			)}
 		</Panel>
 	);
 };
@@ -317,18 +350,15 @@ export const SearchPage = ({ view }: { readonly view: View }) => {
 	const query = useQuery(search(view));
 	return (
 		<div {...stylex.props(styles.page)}>
-			<SelfCheck />
+			<Audits />
 			<Loaded query={query}>
-				{({ crawlers, engines }) => (
+				{({ crawlers, crawls, engines }) => (
 					<Grid>
-						<Panel title="搜索引擎">
-							<Shares shares={engines} />
+						<Panel title="爬虫请求">
+							<Crawls crawls={crawls} />
 						</Panel>
-						<Panel title="爬虫类型">
-							<Shares
-								shares={sharesOf(crawlers.map(({ kind, count }) => ({ name: kind, count })))}
-								nameOf={formatRobot}
-							/>
+						<Panel title="搜索引擎来源">
+							<Shares shares={engines} Sign={NamedIcon} />
 						</Panel>
 						<Crawlers crawlers={crawlers} />
 					</Grid>
@@ -339,65 +369,41 @@ export const SearchPage = ({ view }: { readonly view: View }) => {
 	);
 };
 
-const NARROW = "@media (max-width: 760px)";
-
 const tones = stylex.create({
-	good: { color: "#8fd694" },
-	fair: { color: "#ffc37a" },
-	poor: { color: "#ff8a80" },
+	good: { color: look.good },
+	fair: { color: look.fair },
+	poor: { color: look.poor },
 });
 
 const styles = stylex.create({
-	page: { display: "grid", gap: "1rem", minWidth: 0 },
+	page: { display: "grid", gap: 12, minWidth: 0 },
 	// These numbers belong to what was chosen before.
 	old: { opacity: 0.35 },
-	charts: {
+	steps: { display: "grid", gap: 8, paddingInlineStart: 20, listStyleType: "decimal" },
+	link: { color: look.text, textDecorationLine: "underline", textUnderlineOffset: 3 },
+	audit: { display: "flex", alignItems: "center", gap: 20 },
+	found: { display: "grid", gap: 10, minWidth: 0 },
+	url: { fontSize: 13, fontWeight: 560, color: look.text },
+	checks: { display: "flex", flexWrap: "wrap", gap: "6px 14px" },
+	check: { display: "flex", alignItems: "center", gap: 5, fontSize: 12 },
+	faults: { display: "grid", marginTop: 16 },
+	fault: {
 		display: "grid",
-		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [NARROW]: "minmax(0, 1fr)" },
-		gap: "1rem 1.5rem",
-	},
-	figure: { display: "grid", gap: "0.5rem", minWidth: 0 },
-	note: { fontSize: "0.8125rem", lineHeight: 1.5, color: color.quiet, overflowWrap: "anywhere" },
-	steps: {
-		display: "grid",
-		gap: "0.625rem",
-		maxWidth: "44rem",
-		paddingInlineStart: "1.5rem",
-		listStyleType: "decimal",
-		lineHeight: 1.6,
-	},
-	link: { textDecorationLine: "underline", textUnderlineOffset: 3 },
-	checks: { display: "grid" },
-	check: {
-		display: "grid",
-		gridTemplateColumns: "minmax(0, 1fr) auto",
-		gap: "0.125rem 1rem",
-		paddingBlock: "0.625rem",
+		gridTemplateColumns: "88px minmax(0, 1fr)",
+		gap: "2px 12px",
+		paddingBlock: 8,
 		borderTopWidth: 1,
 		borderTopStyle: "solid",
-		borderTopColor: color.faint,
-		fontSize: "0.875rem",
+		borderTopColor: look.line,
 	},
-	full: { gridColumn: "1 / -1" },
-	button: {
-		justifySelf: "start",
-		minHeight: "2.25rem",
-		paddingInline: "0.875rem",
-		borderRadius: 9,
-		fontSize: "0.875rem",
-		backgroundColor: color.line,
-	},
-	back: {
-		justifySelf: "start",
-		color: { default: color.quiet, ":hover": color.text },
-		minHeight: "2rem",
-	},
-	pages: {
-		display: "grid",
-		gap: "0.375rem",
-		maxHeight: "36rem",
-		overflowY: "auto",
-		fontSize: "0.875rem",
+	code: { gridColumn: 2, fontSize: 12, color: look.quiet, overflowWrap: "anywhere" },
+	pages: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: look.line },
+	path: {
+		paddingBlock: 8,
+		paddingInline: 16,
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: look.line,
 		overflowWrap: "anywhere",
 	},
 });

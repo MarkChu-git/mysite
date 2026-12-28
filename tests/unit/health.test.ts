@@ -3,6 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
 	alertsOf,
+	ANSWERS,
+	answerOf,
 	causeOf,
 	failuresOf,
 	toneOf,
@@ -10,10 +12,33 @@ import {
 	type Health,
 	type Metric,
 	type Speed,
+	type Worker,
 } from "#/domain/admin.ts";
 
-const HEALTH: Health = { speeds: [], workers: [], statuses: [], broken: [] };
-const FAST: Speed = { host: "markos.cat", samples: 50, lcp: 1, inp: 1, fcp: 1, ttfb: 1, cls: 0 };
+const HEALTH: Health = { speeds: [], workers: [], flow: [], broken: [] };
+const FAST: Speed = {
+	host: "markos.cat",
+	samples: 50,
+	lcp: 1,
+	inp: 1,
+	fcp: 1,
+	ttfb: 1,
+	cls: 0,
+	grades: {
+		lcp: [50, 0, 0],
+		inp: [50, 0, 0],
+		fcp: [50, 0, 0],
+		ttfb: [50, 0, 0],
+		cls: [50, 0, 0],
+	},
+};
+const worker = (name: string, requests: number, errors: number): Worker => ({
+	name,
+	requests,
+	errors,
+	cpu: 2,
+	runs: [],
+});
 const failed = (path: string, count = 1, status = 404, host = "markos.cat"): Broken => ({
 	host,
 	path,
@@ -38,6 +63,25 @@ describe("ADMIN-10 how fast the pages are", () => {
 	it("does not praise what nobody measured", () => {
 		expect(toneOf("inp", 0)).toBeUndefined();
 		expect(toneOf("cls", 0)).toBe("good");
+	});
+});
+
+describe("ADMIN-13 what the server answered", () => {
+	it.each([
+		// Such as a connection that stays open. Nothing about it went wrong.
+		[101, "2xx"],
+		[200, "2xx"],
+		[299, "2xx"],
+		[300, "3xx"],
+		[304, "3xx"],
+		[400, "4xx"],
+		// Cloudflare's own: the visitor left, or it did not reach the server.
+		[499, "4xx"],
+		[500, "5xx"],
+		[530, "5xx"],
+	])("counts %i as %s, which has its place on the page", (status, name) => {
+		expect(answerOf(status)).toBe(name);
+		expect(ANSWERS).toContain(name);
 	});
 });
 
@@ -110,7 +154,7 @@ describe("ADMIN-12 what needs attention", () => {
 			alertsOf({
 				...HEALTH,
 				speeds: [FAST],
-				workers: [{ name: "mysite", requests: 100_000, errors: 9, cpu: 2 }],
+				workers: [worker("mysite", 100_000, 9)],
 				broken: [failed("/.env", 5000), failed("/favicon.ico", 400), failed("/zh/a", 9)],
 			}),
 		).toStrictEqual([]);
@@ -120,10 +164,7 @@ describe("ADMIN-12 what needs attention", () => {
 		expect(
 			alertsOf({
 				...HEALTH,
-				workers: [
-					{ name: "mysite", requests: 100_000, errors: 10, cpu: 2 },
-					{ name: "blog", requests: 2800, errors: 1400, cpu: 9 },
-				],
+				workers: [worker("mysite", 100_000, 10), worker("blog", 2800, 1400)],
 			}),
 		).toStrictEqual([
 			{ kind: "worker", tone: "poor", name: "blog", count: 1400, rate: 0.5 },
@@ -132,9 +173,9 @@ describe("ADMIN-12 what needs attention", () => {
 	});
 
 	it("is alarmed by few errors when there are few runs", () => {
-		expect(
-			alertsOf({ ...HEALTH, workers: [{ name: "blog", requests: 0, errors: 12, cpu: 1 }] }),
-		).toMatchObject([{ tone: "poor", rate: 12 }]);
+		expect(alertsOf({ ...HEALTH, workers: [worker("blog", 0, 12)] })).toMatchObject([
+			{ tone: "poor", rate: 12 },
+		]);
 	});
 
 	it("names the dead links that people run into, and no scans or refusals", () => {

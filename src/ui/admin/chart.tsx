@@ -1,0 +1,297 @@
+/** The charts of the admin pages. */
+import * as stylex from "@stylexjs/stylex";
+import { areaY, barY, defineChart, lineY, stack } from "@tanstack/charts";
+import { crosshair } from "@tanstack/charts/crosshair";
+import { d3Curve } from "@tanstack/charts/d3/shape";
+import { decorative } from "@tanstack/charts/mark/decorative";
+import { Chart } from "@tanstack/charts/react";
+import { scaleBand } from "@tanstack/charts/scales/band";
+import { scaleLinear } from "@tanstack/charts/scales/linear";
+import { scalePoint } from "@tanstack/charts/scales/point";
+import { tooltip } from "@tanstack/charts/tooltip";
+import { curveMonotoneX } from "d3-shape";
+import { useMemo } from "react";
+
+import type { Layer } from "#/domain/admin.ts";
+
+import { HUES } from "./hues.ts";
+import { look } from "./look.stylex.ts";
+import { formatCompact, formatCount, formatTick, formatTime } from "./words.ts";
+
+/** It never goes above or below what was counted. */
+const SMOOTH = d3Curve(curveMonotoneX);
+
+const GRID = { stroke: "currentColor", strokeOpacity: 0.09 } as const;
+
+/** A few evenly spread moments, so that their names have room. */
+const ticksOf = (moments: readonly string[]): readonly string[] => {
+	const every = Math.max(1, Math.ceil(moments.length / 7));
+	return moments.filter((_, index) => index % every === 0);
+};
+const timeAxis = (moments: readonly string[]) => ({
+	line: false,
+	ticks: { values: ticksOf(moments), format: formatTick, line: false as const },
+});
+
+export interface Moment {
+	readonly at: string;
+	readonly value: number;
+}
+
+interface TrendProps {
+	readonly moments: readonly Moment[];
+	readonly name: string;
+	readonly format?: (value: number) => string;
+	readonly hue?: string;
+	readonly height?: number;
+}
+
+/** One number over time. */
+export const Trend = ({
+	moments,
+	name,
+	format = formatCount,
+	hue = HUES.indigo,
+	height = 280,
+}: TrendProps) => {
+	const definition = useMemo(
+		() =>
+			defineChart({
+				marks: [
+					decorative(
+						areaY(moments, {
+							x: "at",
+							y: "value",
+							fill: "url(#fade)",
+							fillOpacity: 1,
+							curve: SMOOTH,
+						}),
+					),
+					lineY(moments, { x: "at", y: "value", stroke: hue, strokeWidth: 2, curve: SMOOTH }),
+					crosshair({ x: true, y: false }),
+				],
+				scales: {
+					x: { scale: scalePoint, axis: timeAxis(moments.map(({ at }) => at)) },
+					y: {
+						scale: scaleLinear,
+						nice: true,
+						grid: GRID,
+						axis: {
+							line: false,
+							ticks: {
+								count: 4,
+								format: format === formatCount ? formatCompact : format,
+								line: false,
+							},
+						},
+					},
+				},
+				gradients: [
+					{
+						id: "fade",
+						x1: 0,
+						y1: 0,
+						x2: 0,
+						y2: 1,
+						stops: [
+							{ offset: 0, color: hue, opacity: 0.34 },
+							{ offset: 1, color: hue, opacity: 0 },
+						],
+					},
+				],
+				focus: "nearest-x",
+				maxFocusDistance: Number.POSITIVE_INFINITY,
+				tooltip: {
+					use: tooltip,
+					format: (point) => `${formatTime(point.datum.at)}\n${name}  ${format(point.datum.value)}`,
+				},
+			}),
+		[format, hue, moments, name],
+	);
+	return (
+		<div {...stylex.props(styles.chart)}>
+			<Chart definition={definition} height={height} ariaLabel={`${name}趋势`} />
+		</div>
+	);
+};
+
+export interface Part {
+	/** What the rows call it. */
+	readonly name: string;
+	readonly label: string;
+	readonly hue: string;
+}
+
+interface StackedProps {
+	readonly layers: readonly Layer[];
+	readonly parts: readonly Part[];
+	readonly name: string;
+	readonly height?: number;
+}
+
+const stackOf = (layers: readonly Layer[], parts: readonly Part[]) => {
+	const labels = new Map(parts.map((part) => [part.name, part.label]));
+	const rows = layers.map(({ at, name: part, count }) => ({
+		at,
+		count,
+		part: labels.get(part) ?? part,
+	}));
+	const order = parts.map(({ label }) => label);
+	return defineChart({
+		marks: [
+			barY(rows, {
+				x: "at",
+				y: "count",
+				color: "part",
+				layout: stack({ order }),
+				inset: 1,
+				maxThickness: 36,
+				radius: { end: 4 },
+			}),
+		],
+		scales: {
+			x: { scale: scaleBand, axis: timeAxis([...new Set(rows.map(({ at }) => at))]) },
+			y: {
+				scale: scaleLinear,
+				nice: true,
+				grid: GRID,
+				axis: { line: false, ticks: { count: 4, format: formatCompact, line: false } },
+			},
+		},
+		color: { domain: order, range: parts.map(({ hue }) => hue) },
+		focus: "group-x",
+		maxFocusDistance: Number.POSITIVE_INFINITY,
+		tooltip: {
+			use: tooltip,
+			formatGroup: (points) =>
+				[
+					formatTime(points[0]?.datum.at ?? ""),
+					...points
+						.filter(({ datum }) => datum.count > 0)
+						.map(({ datum }) => `${datum.part}  ${formatCount(datum.count)}`),
+				].join("\n"),
+		},
+	});
+};
+
+/** What a number over time is made of. */
+export const Stacked = ({ layers, parts, name, height = 220 }: StackedProps) => {
+	const totals = parts.map((part) => ({
+		...part,
+		total: layers.reduce((sum, layer) => sum + (layer.name === part.name ? layer.count : 0), 0),
+	}));
+	const definition = useMemo(() => stackOf(layers, parts), [layers, parts]);
+	return (
+		<div {...stylex.props(styles.stacked)}>
+			<ul {...stylex.props(styles.legend)}>
+				{totals.map(({ label, hue, total }) => (
+					<li key={label} {...stylex.props(styles.key)}>
+						<span {...stylex.props(styles.swatch)} style={{ backgroundColor: hue }} />
+						{label}
+						<strong {...stylex.props(styles.total)}>{formatCount(total)}</strong>
+					</li>
+				))}
+			</ul>
+			<div {...stylex.props(styles.chart)}>
+				<Chart definition={definition} height={height} ariaLabel={`${name}趋势`} />
+			</div>
+		</div>
+	);
+};
+
+interface SparkProps {
+	readonly values: readonly number[];
+	readonly hue?: string;
+	readonly isTall?: boolean;
+}
+
+/** The shape of a number over time, small enough for a line of a table. */
+export const Spark = ({ values, hue = HUES.indigo, isTall = false }: SparkProps) => {
+	const most = Math.max(...values, Number.MIN_VALUE);
+	return (
+		<span aria-hidden="true" {...stylex.props(styles.spark, isTall && styles.tall)}>
+			{values.map((value, index) => (
+				<span
+					// oxlint-disable-next-line react/no-array-index-key -- Its place is all that a part is.
+					key={index}
+					{...stylex.props(styles.tick)}
+					style={{
+						height: value === 0 ? 1 : `${Math.max(12, (value / most) * 100)}%`,
+						backgroundColor: value === 0 ? "rgb(255 255 255 / 0.14)" : hue,
+					}}
+				/>
+			))}
+		</span>
+	);
+};
+
+const RADIUS = 15.5;
+const ROUND = 2 * Math.PI * RADIUS;
+
+/** How much of a whole is done. */
+export const Ring = ({
+	part,
+	whole,
+	hue,
+}: {
+	readonly part: number;
+	readonly whole: number;
+	readonly hue: string;
+}) => (
+	<span {...stylex.props(styles.ring)}>
+		<svg viewBox="0 0 36 36" width="64" height="64" aria-hidden="true">
+			<circle
+				cx="18"
+				cy="18"
+				r={RADIUS}
+				fill="none"
+				stroke="currentColor"
+				strokeOpacity="0.1"
+				strokeWidth="3"
+			/>
+			<circle
+				cx="18"
+				cy="18"
+				r={RADIUS}
+				fill="none"
+				stroke={hue}
+				strokeWidth="3"
+				strokeLinecap="round"
+				strokeDasharray={`${(part / whole) * ROUND} ${ROUND}`}
+				transform="rotate(-90 18 18)"
+			/>
+		</svg>
+		<strong {...stylex.props(styles.score)}>
+			{part}/{whole}
+		</strong>
+	</span>
+);
+
+const styles = stylex.create({
+	chart: {
+		minWidth: 0,
+		color: look.quiet,
+		"--ts-chart-tooltip-background": look.raised,
+		"--ts-chart-tooltip-color": look.text,
+		"--ts-chart-tooltip-border": "1px solid rgb(255 255 255 / 0.1)",
+		"--ts-chart-tooltip-border-radius": "8px",
+		"--ts-chart-tooltip-padding": "8px 10px",
+		"--ts-chart-tooltip-shadow": "0 8px 32px rgb(0 0 0 / 0.5)",
+		"--ts-chart-tooltip-font": "500 12px/1.6 inherit",
+	},
+	stacked: { display: "grid", gap: 12, minWidth: 0 },
+	legend: { display: "flex", flexWrap: "wrap", gap: "4px 20px", fontSize: 12, color: look.quiet },
+	key: { display: "flex", alignItems: "center", gap: 6 },
+	swatch: { width: 8, height: 8, borderRadius: 2 },
+	total: { fontWeight: 560, color: look.text, fontVariantNumeric: "tabular-nums" },
+	spark: { display: "inline-flex", alignItems: "flex-end", gap: 1, width: 96, height: 18 },
+	tall: { width: "100%", height: 32, gap: 2 },
+	tick: { flex: "1 1 0", minWidth: 1, borderRadius: 1 },
+	ring: { position: "relative", display: "grid", placeItems: "center", width: 64, height: 64 },
+	score: {
+		position: "absolute",
+		fontSize: 13,
+		fontWeight: 600,
+		fontVariantNumeric: "tabular-nums",
+	},
+});

@@ -10,7 +10,7 @@ export interface View {
 }
 
 /** The parts of the admin pages, in the order in which they are shown. */
-export const TABS = { visitors: "访客", health: "运行状况", seo: "SEO", content: "内容" } as const;
+export const TABS = { visitors: "流量", health: "监控", seo: "SEO", content: "内容" } as const;
 export type Tab = keyof typeof TABS;
 
 /** All that the address of an admin page says. */

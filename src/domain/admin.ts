@@ -20,8 +20,19 @@ export interface Point {
 	/** The start of an hour or of a day. */
 	readonly at: string;
 	readonly requests: number;
+	readonly bytes: number;
+	/** Different addresses. */
+	readonly visitors: number;
+	readonly visits: number;
 	/** Pages opened in a browser that ran them, which most robots do not. */
 	readonly views: number;
+}
+
+/** A part of what happened in an hour or on a day. */
+export interface Layer {
+	readonly at: string;
+	readonly name: string;
+	readonly count: number;
 }
 
 export interface Visitor {
@@ -36,6 +47,8 @@ export interface Visitor {
 	readonly visits: number;
 	readonly first: string;
 	readonly last: string;
+	/** The requests in each of 24 equal parts of the time that is looked at. */
+	readonly activity: readonly number[];
 }
 
 export interface Broken {
@@ -52,7 +65,7 @@ export interface Traffic {
 	readonly bytes: number;
 	readonly points: readonly Point[];
 	readonly visitors: readonly Visitor[];
-	/** There were more visitors than fit into one answer. */
+	/** Not all visitors are known: there were too many, or Cloudflare only kept a sample. */
 	readonly isPartial: boolean;
 	readonly pages: readonly Share[];
 	readonly referrers: readonly Share[];
@@ -72,6 +85,9 @@ export interface Step {
 	readonly count: number;
 }
 
+/** Visits that Google counts as good, as fair and as poor. */
+export type Grades = readonly [good: number, fair: number, poor: number];
+
 export interface Speed {
 	readonly host: string;
 	readonly samples: number;
@@ -82,6 +98,7 @@ export interface Speed {
 	readonly ttfb: number;
 	/** How much the page jumps. It has no unit. */
 	readonly cls: number;
+	readonly grades: Readonly<Record<"lcp" | "inp" | "fcp" | "ttfb" | "cls", Grades>>;
 }
 
 export interface Worker {
@@ -90,12 +107,15 @@ export interface Worker {
 	readonly errors: number;
 	/** Milliseconds of computing. */
 	readonly cpu: number;
+	/** `ok` and `failed` runs over time. */
+	readonly runs: readonly Layer[];
 }
 
 export interface Health {
 	readonly speeds: readonly Speed[];
 	readonly workers: readonly Worker[];
-	readonly statuses: readonly Share[];
+	/** Answers over time, by the first digit of their status. */
+	readonly flow: readonly Layer[];
 	readonly broken: readonly Broken[];
 }
 
@@ -108,6 +128,8 @@ export interface Crawler {
 }
 
 export interface Search {
+	/** What the robots asked for, by their kind. */
+	readonly crawls: readonly Layer[];
 	readonly crawlers: readonly Crawler[];
 	readonly engines: readonly Share[];
 }
@@ -126,22 +148,36 @@ export interface VisitorRow {
 }
 
 export interface HourRow {
+	readonly count: number;
 	readonly dimensions: { readonly clientIP: string; readonly datetimeHour: string };
 }
+
+const PARTS = 24;
+const nothingYet = (): number[] => Array.from({ length: PARTS }, () => 0);
 
 /** One line for each address. What it used most says what it is. */
 export const visitorsOf = (
 	rows: readonly VisitorRow[],
 	hours: readonly HourRow[],
+	from: Date,
+	to: Date,
 ): readonly Visitor[] => {
-	const seen = new Map<string, { first: string; last: string }>();
-	for (const { dimensions } of hours) {
+	const part = (to.getTime() - from.getTime()) / PARTS;
+	const seen = new Map<string, { first: string; last: string; activity: number[] }>();
+	for (const { count, dimensions } of hours) {
 		const { clientIP: ip, datetimeHour: at } = dimensions;
-		const known = seen.get(ip);
-		seen.set(ip, {
-			first: known === undefined || at < known.first ? at : known.first,
-			last: known === undefined || at > known.last ? at : known.last,
-		});
+		const known = seen.get(ip) ?? {
+			first: at,
+			last: at,
+			activity: nothingYet(),
+		};
+		known.first = at < known.first ? at : known.first;
+		known.last = at > known.last ? at : known.last;
+		// The first hour begins before the time that is looked at, and belongs to its first part.
+		const index = Math.floor((Date.parse(at) - from.getTime()) / part);
+		const place = Math.min(PARTS - 1, Math.max(0, index));
+		known.activity[place] = (known.activity[place] ?? 0) + count;
+		seen.set(ip, known);
 	}
 	const visitors = new Map<string, Visitor>();
 	for (const { count, sum, dimensions } of rows.toSorted((one, other) => other.count - one.count)) {
@@ -160,8 +196,7 @@ export const visitorsOf = (
 						robot: dimensions.verifiedBotCategory,
 						requests: count,
 						visits: sum.visits,
-						first: seen.get(ip)?.first ?? "",
-						last: seen.get(ip)?.last ?? "",
+						...(seen.get(ip) ?? { first: "", last: "", activity: nothingYet() }),
 					},
 		);
 	}
@@ -183,21 +218,46 @@ export const sharesOf = (rows: readonly Share[], most = 12): readonly Share[] =>
 };
 
 /** Every hour or day between two moments, also those in which nothing happened. */
-export const pointsOf = (
-	from: Date,
-	to: Date,
-	isHourly: boolean,
-	requests: ReadonlyMap<string, number>,
-	views: ReadonlyMap<string, number>,
-): readonly Point[] => {
+export const momentsOf = (from: Date, to: Date, isHourly: boolean): readonly string[] => {
 	const step = isHourly ? 3_600_000 : 86_400_000;
 	const start = Math.floor(from.getTime() / step) * step;
 	return Array.from({ length: Math.floor((to.getTime() - start) / step) + 1 }, (_, index) => {
 		const iso = new Date(start + index * step).toISOString();
-		const at = isHourly ? `${iso.slice(0, 19)}Z` : iso.slice(0, 10);
-		return { at, requests: requests.get(at) ?? 0, views: views.get(at) ?? 0 };
+		return isHourly ? `${iso.slice(0, 19)}Z` : iso.slice(0, 10);
 	});
 };
+
+/** How many different addresses there were in each hour or on each day. */
+export const crowdOf = (hours: readonly HourRow[], isHourly: boolean): Map<string, number> => {
+	const crowds = new Map<string, Set<string>>();
+	for (const { dimensions } of hours) {
+		const at = isHourly ? dimensions.datetimeHour : dimensions.datetimeHour.slice(0, 10);
+		crowds.set(at, (crowds.get(at) ?? new Set()).add(dimensions.clientIP));
+	}
+	return new Map([...crowds].map(([at, { size }]) => [at, size]));
+};
+
+/** Adds up what has the same name and moment, and fills in the moments without any. */
+export const layersOf = (
+	moments: readonly string[],
+	names: readonly string[],
+	rows: readonly Layer[],
+): readonly Layer[] => {
+	const counts = new Map<string, number>();
+	for (const { at, name, count } of rows) {
+		const key = `${at} ${name}`;
+		counts.set(key, (counts.get(key) ?? 0) + count);
+	}
+	return names.flatMap((name) =>
+		moments.map((at) => ({ at, name, count: counts.get(`${at} ${name}`) ?? 0 })),
+	);
+};
+
+/** The kinds of answers, by the first digit of their status. */
+export const ANSWERS = ["2xx", "3xx", "4xx", "5xx"] as const;
+
+export const answerOf = (status: number): string =>
+	status < 300 ? "2xx" : `${Math.floor(status / 100)}xx`;
 
 export type Tone = "good" | "fair" | "poor";
 export type Metric = "lcp" | "inp" | "fcp" | "ttfb" | "cls";

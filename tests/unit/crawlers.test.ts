@@ -1,7 +1,14 @@
 /** ADMIN-20: who reads the site for a search engine, and who comes from one. */
 import { describe, expect, it } from "vite-plus/test";
 
-import { crawlersOf, isEngine, robotOf, sharesOf, type CrawlRow } from "#/domain/admin.ts";
+import {
+	crawlersOf,
+	isEngine,
+	layersOf,
+	robotOf,
+	sharesOf,
+	type CrawlRow,
+} from "#/domain/admin.ts";
 
 const GOOGLE = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 const crawl = (userAgent: string, path: string, date: string, count: number): CrawlRow => ({
@@ -44,6 +51,25 @@ describe("ADMIN-20 crawlers and search engines", () => {
 				pages: ["markos.cat/"],
 				last: "2026-12-20",
 			},
+		]);
+	});
+
+	it("shows each kind of robot on every day, also on those without any", () => {
+		const rows = [
+			{ at: "2026-12-26", name: "AI Crawler", count: 2 },
+			{ at: "2026-12-28", name: "AI Crawler", count: 1 },
+			{ at: "2026-12-26", name: "AI Crawler", count: 3 },
+			{ at: "2026-12-27", name: "Search Engine Crawler", count: 9 },
+		];
+		const kinds = sharesOf(rows).map(({ name }) => name);
+		const layers = layersOf(["2026-12-26", "2026-12-27", "2026-12-28"], kinds, rows);
+		expect(layers.map(({ name, count }) => [name, count])).toStrictEqual([
+			["Search Engine Crawler", 0],
+			["Search Engine Crawler", 9],
+			["Search Engine Crawler", 0],
+			["AI Crawler", 5],
+			["AI Crawler", 0],
+			["AI Crawler", 1],
 		]);
 	});
 

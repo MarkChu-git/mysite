@@ -6,60 +6,53 @@ import {
 	useMutation,
 	useQuery,
 } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import {
+	Activity,
+	ArrowUpRight,
+	ChartNoAxesColumn,
+	LogOut,
+	NotebookPen,
+	ScanSearch,
+	type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
+import { siGithub } from "simple-icons";
 
-import { me, RefusedError, signIn, signOut, TABS, type State } from "#/client/admin.ts";
+import { me, RefusedError, signIn, signOut, TABS, type State, type Tab } from "#/client/admin.ts";
 import type { Host, Range } from "#/domain/admin.ts";
 
-import { color } from "../tokens.stylex.ts";
-import { page } from "../type.ts";
 import { Content } from "./content.tsx";
 import { Health } from "./health.tsx";
+import { Icon } from "./icons.tsx";
+import { Choice } from "./kit.tsx";
+import { look } from "./look.stylex.ts";
 import { SearchPage } from "./search.tsx";
 import { Visitors } from "./visitors.tsx";
 
 const PAGES = { visitors: Visitors, health: Health, seo: SearchPage, content: Content } as const;
+const ICONS: Readonly<Record<Tab, LucideIcon>> = {
+	visitors: ChartNoAxesColumn,
+	health: Activity,
+	seo: ScanSearch,
+	content: NotebookPen,
+};
 
 const RANGE_NAMES: Readonly<Record<Range, string>> = {
 	day: "24 小时",
 	week: "7 天",
 	month: "30 天",
 };
-const HOST_NAMES: Readonly<Record<Host, string>> = { all: "全部", site: "主站", blog: "博客" };
+const HOST_NAMES: Readonly<Record<Host, string>> = { all: "全部站点", site: "主站", blog: "博客" };
 
 interface ShellProps {
 	readonly state: State;
 	readonly onChange: (change: Partial<State>) => void;
 }
 
-interface ChoiceProps<T extends string> {
-	readonly label: string;
-	readonly names: Readonly<Record<T, string>>;
-	readonly value: T;
-	readonly onChange: (value: T) => void;
-}
-
-const Choice = <T extends string>({ label, names, value, onChange }: ChoiceProps<T>) => (
-	<div role="group" aria-label={label} {...stylex.props(styles.group)}>
-		{(Object.keys(names) as T[]).map((one) => (
-			<button
-				key={one}
-				type="button"
-				aria-pressed={one === value}
-				onClick={() => {
-					onChange(one);
-				}}
-				{...stylex.props(styles.button, one === value && styles.chosen)}
-			>
-				{names[one]}
-			</button>
-		))}
-	</div>
-);
-
 const Door = ({ children }: { readonly children: ReactNode }) => (
-	<div {...stylex.props(page.column, styles.plain, styles.door)}>
-		<h1 {...stylex.props(styles.big)}>后台</h1>
+	<div {...stylex.props(styles.plain, styles.door)}>
+		<h1 {...stylex.props(styles.big)}>markOS</h1>
 		{children}
 	</div>
 );
@@ -69,16 +62,6 @@ const SignIn = () => {
 	const isRefused = new URLSearchParams(location.search).has("error");
 	return (
 		<Door>
-			{isRefused && (
-				<p role="alert" {...stylex.props(styles.quiet)}>
-					没有登录成功，只有站长的 GitHub 账号能进来
-				</p>
-			)}
-			{go.isError && (
-				<p role="alert" {...stylex.props(styles.quiet)}>
-					连不上登录服务，再试一次
-				</p>
-			)}
 			<button
 				type="button"
 				disabled={go.isPending}
@@ -87,8 +70,16 @@ const SignIn = () => {
 				}}
 				{...stylex.props(styles.enter)}
 			>
-				用 GitHub 登录
+				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+					<path d={siGithub.path} fill="currentColor" />
+				</svg>
+				使用 GitHub 登录
 			</button>
+			{(go.isError || isRefused) && (
+				<p role="alert" {...stylex.props(styles.poor)}>
+					{go.isError ? "登录服务不可用，请重试" : "该账号无访问权限"}
+				</p>
+			)}
 		</Door>
 	);
 };
@@ -97,51 +88,72 @@ const Inside = ({ state, onChange }: ShellProps) => {
 	const Page = PAGES[state.tab];
 	const leave = useMutation({ mutationFn: signOut });
 	return (
-		<div {...stylex.props(page.column, styles.plain, styles.inside)}>
-			<header {...stylex.props(styles.bar)}>
-				<h1 {...stylex.props(styles.name)}>
-					<a href="/">markOS</a>
-				</h1>
-				<Choice
-					label="页面"
-					names={TABS}
-					value={state.tab}
-					onChange={(tab) => {
-						onChange({ tab });
-					}}
-				/>
+		<div {...stylex.props(styles.plain, styles.frame)}>
+			<aside {...stylex.props(styles.side)}>
+				<a href="/" {...stylex.props(styles.item, styles.home)}>
+					markOS
+					<span {...stylex.props(styles.last)}>
+						<Icon of={ArrowUpRight} />
+					</span>
+				</a>
+				<nav aria-label="后台" {...stylex.props(styles.nav)}>
+					{(Object.keys(TABS) as Tab[]).map((tab) => (
+						<Link
+							key={tab}
+							to="/admin"
+							search={{ ...state, tab }}
+							aria-current={tab === state.tab ? "page" : undefined}
+							{...stylex.props(styles.item, tab === state.tab && styles.here)}
+						>
+							<Icon of={ICONS[tab]} />
+							{TABS[tab]}
+						</Link>
+					))}
+				</nav>
 				<button
 					type="button"
 					onClick={() => {
 						leave.mutate();
 					}}
-					{...stylex.props(styles.button, styles.leave)}
+					{...stylex.props(styles.item, styles.leave)}
 				>
-					退出
+					<Icon of={LogOut} />
+					退出登录
 				</button>
-			</header>
-			{leave.isError && <p role="alert">没有退出成功，你还是登录状态，再试一次</p>}
-			{state.tab !== "content" && (
-				<div {...stylex.props(styles.bar)}>
-					<Choice
-						label="时间"
-						names={RANGE_NAMES}
-						value={state.range}
-						onChange={(range) => {
-							onChange({ range });
-						}}
-					/>
-					<Choice
-						label="网站"
-						names={HOST_NAMES}
-						value={state.host}
-						onChange={(host) => {
-							onChange({ host });
-						}}
-					/>
+			</aside>
+			<div {...stylex.props(styles.main)}>
+				<header {...stylex.props(styles.top)}>
+					<h1 {...stylex.props(styles.title)}>{TABS[state.tab]}</h1>
+					{state.tab !== "content" && (
+						<div {...stylex.props(styles.tools)}>
+							<Choice
+								label="站点"
+								names={HOST_NAMES}
+								value={state.host}
+								onChange={(host) => {
+									onChange({ host });
+								}}
+							/>
+							<Choice
+								label="时间范围"
+								names={RANGE_NAMES}
+								value={state.range}
+								onChange={(range) => {
+									onChange({ range });
+								}}
+							/>
+						</div>
+					)}
+				</header>
+				{leave.isError && (
+					<p role="alert" {...stylex.props(styles.poor, styles.failed)}>
+						退出失败，会话仍有效，请重试
+					</p>
+				)}
+				<div {...stylex.props(styles.page)}>
+					<Page view={{ range: state.range, host: state.host }} />
 				</div>
-			)}
-			<Page view={{ range: state.range, host: state.host }} />
+			</div>
 		</div>
 	);
 };
@@ -161,7 +173,7 @@ const Gate = (props: ShellProps) => {
 	return (
 		<Door>
 			<p role="alert" {...stylex.props(styles.quiet)}>
-				{status === 503 ? "登录还没配置好" : "连不上服务器，刷新再试"}
+				{status === 503 ? "登录服务未配置" : "无法连接服务器，请刷新重试"}
 			</p>
 		</Door>
 	);
@@ -191,48 +203,121 @@ export const Shell = (props: ShellProps) => (
 	</QueryClientProvider>
 );
 
+const NARROW = "@media (max-width: 860px)";
+
 const styles = stylex.create({
 	// The site's own Chinese font holds only the characters of its texts. Here there can be any.
 	plain: {
 		fontFamily:
 			'"Geist Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif',
+		fontSize: 13,
+		lineHeight: 1.5,
 		userSelect: "text",
+		color: look.soft,
+		backgroundColor: look.page,
 	},
 	door: {
 		display: "grid",
 		alignContent: "center",
-		justifyItems: "start",
-		gap: "1.25rem",
+		justifyItems: "center",
+		gap: 24,
 		minHeight: "100svh",
 	},
-	big: { fontSize: "2.5rem", fontWeight: 660, lineHeight: 1.2 },
-	quiet: { color: color.quiet },
+	big: { fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", color: look.text },
+	quiet: { color: look.quiet },
+	poor: { color: look.poor },
 	enter: {
-		minHeight: "2.75rem",
-		paddingInline: "1.5rem",
-		borderRadius: 999,
-		fontWeight: 620,
-		color: color.page,
-		backgroundColor: color.text,
+		display: "flex",
+		alignItems: "center",
+		justifyContent: "center",
+		gap: 10,
+		width: 260,
+		height: 44,
+		borderRadius: 8,
+		fontSize: 14,
+		fontWeight: 560,
+		color: look.page,
+		backgroundColor: { default: look.text, ":hover": "#fff" },
 	},
-	inside: { display: "grid", alignContent: "start", gap: "1rem", paddingBlock: "1.25rem 4rem" },
-	bar: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem 1.5rem" },
-	name: { fontSize: "1.125rem", fontWeight: 660 },
-	leave: { marginInlineStart: "auto" },
-	group: {
+	frame: {
+		display: "grid",
+		gridTemplateColumns: { default: "216px minmax(0, 1fr)", [NARROW]: "minmax(0, 1fr)" },
+		minHeight: "100svh",
+	},
+	side: {
+		position: { default: "sticky", [NARROW]: "fixed" },
+		zIndex: 3,
+		top: { default: 0, [NARROW]: "auto" },
+		bottom: { default: null, [NARROW]: 0 },
+		insetInline: { default: null, [NARROW]: 0 },
+		display: "flex",
+		flexDirection: { default: "column", [NARROW]: "row" },
+		gap: 2,
+		height: { default: "100svh", [NARROW]: "auto" },
+		padding: { default: 10, [NARROW]: "6px 10px calc(6px + env(safe-area-inset-bottom))" },
+		backgroundColor: look.page,
+		borderStyle: "solid",
+		borderColor: look.line,
+		borderWidth: 0,
+		borderInlineEndWidth: { default: 1, [NARROW]: 0 },
+		borderTopWidth: { default: 0, [NARROW]: 1 },
+	},
+	nav: {
+		display: "flex",
+		flexDirection: { default: "column", [NARROW]: "row" },
+		flexGrow: 1,
+		gap: 2,
+	},
+	item: {
+		display: "flex",
+		flexDirection: { default: "row", [NARROW]: "column" },
+		flexGrow: { default: 0, [NARROW]: 1 },
+		alignItems: "center",
+		gap: { default: 9, [NARROW]: 2 },
+		minHeight: { default: 30, [NARROW]: 44 },
+		paddingInline: 8,
+		borderRadius: 6,
+		fontSize: { default: 13, [NARROW]: 11 },
+		fontWeight: 500,
+		justifyContent: { default: "start", [NARROW]: "center" },
+		color: { default: look.quiet, ":hover": look.text },
+		backgroundColor: { default: null, ":hover": look.hover },
+	},
+	here: { color: look.text, backgroundColor: look.chosen },
+	home: {
+		display: { default: "flex", [NARROW]: "none" },
+		marginBottom: 12,
+		fontSize: 14,
+		fontWeight: 600,
+		color: look.text,
+	},
+	last: { display: "flex", marginInlineStart: "auto" },
+	leave: { flexGrow: 0 },
+	main: { minWidth: 0, paddingBottom: { default: 0, [NARROW]: 72 } },
+	top: {
+		position: { default: "sticky", [NARROW]: "static" },
+		zIndex: 2,
+		top: 0,
 		display: "flex",
 		flexWrap: "wrap",
-		gap: 2,
-		padding: 3,
-		borderRadius: 12,
-		backgroundColor: color.raised,
+		alignItems: "center",
+		gap: "8px 16px",
+		minHeight: 50,
+		paddingBlock: 8,
+		paddingInline: { default: 20, [NARROW]: 12 },
+		backgroundColor: "rgb(8 9 10 / 0.86)",
+		backdropFilter: "blur(12px)",
+		borderBottomWidth: 1,
+		borderBottomStyle: "solid",
+		borderBottomColor: look.line,
 	},
-	button: {
-		minHeight: "2.25rem",
-		paddingInline: "0.875rem",
-		borderRadius: 9,
-		fontSize: "0.875rem",
-		color: { default: color.quiet, ":hover": color.text },
+	title: { fontSize: 14, fontWeight: 560, color: look.text },
+	tools: {
+		display: "flex",
+		flexWrap: "wrap",
+		gap: 8,
+		marginInlineStart: { default: "auto", [NARROW]: 0 },
 	},
-	chosen: { color: color.text, backgroundColor: color.line },
+	failed: { paddingTop: 12, paddingInline: 20 },
+	page: { maxWidth: 1480, marginInline: "auto", padding: { default: 20, [NARROW]: 12 } },
 });

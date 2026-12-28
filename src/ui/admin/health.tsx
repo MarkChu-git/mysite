@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useQuery } from "@tanstack/react-query";
+import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { health, type View } from "#/client/admin.ts";
@@ -16,18 +17,20 @@ import {
 	type Worker,
 } from "#/domain/admin.ts";
 
-import { color } from "../tokens.stylex.ts";
+import { Stacked, type Part } from "./chart.tsx";
+import { HUES } from "./hues.ts";
 import {
-	Facts,
+	Badge,
+	Choice,
 	Grid,
 	Loaded,
 	Nothing,
 	Panel,
-	Shares,
+	StatusBadge,
 	Table,
 	type Columns,
-	type FactProps,
 } from "./kit.tsx";
+import { look } from "./look.stylex.ts";
 import { formatCount, formatMs, formatPercent } from "./words.ts";
 
 const METRICS: Readonly<Record<Metric, string>> = {
@@ -42,168 +45,202 @@ const METRIC_ORDER = ["lcp", "inp", "cls", "fcp", "ttfb"] as const;
 const formatMetric = (metric: Metric, value: number): string =>
 	toneOf(metric, value) === undefined ? "—" : metric === "cls" ? value.toFixed(2) : formatMs(value);
 
-const WORKERS: Readonly<Record<string, string>> = { mysite: "主站", blog: "博客" };
-const formatWorker = (name: string): string => WORKERS[name] ?? name;
-
-/** What is known, and nothing about whom it hurt: a worker also runs when nobody visits. */
-const wordsOf = (alert: Alert): readonly [size: string, what: string] => {
+const wordsOf = (alert: Alert): readonly [what: string, size: string] => {
 	switch (alert.kind) {
 		case "worker": {
 			return [
+				`Worker ${alert.name} 错误率 ${formatPercent(alert.rate)}`,
 				`${formatCount(alert.count)} 次`,
-				`${formatWorker(alert.name)} Worker 报错，占 ${formatPercent(alert.rate)}`,
 			];
 		}
 		case "server": {
-			return [`${formatCount(alert.count)} 次`, `${alert.name}${alert.path} 服务器出错`];
+			return [`${alert.name}${alert.path} 返回 5xx`, `${formatCount(alert.count)} 次`];
 		}
 		case "link": {
-			return [`${formatCount(alert.count)} 次`, `${alert.name} 返回 ${alert.status}`];
+			return [`${alert.name} 返回 ${alert.status}`, `${formatCount(alert.count)} 次`];
 		}
 		case "speed": {
 			return [
+				`${alert.name} ${METRICS[alert.metric]} 未达标`,
 				formatMetric(alert.metric, alert.value),
-				`${alert.name} 的 ${METRICS[alert.metric]} 太慢`,
 			];
 		}
 	}
 };
 
-const Attention = ({ alerts }: { readonly alerts: readonly Alert[] }) => (
-	<Panel title={alerts.length === 0 ? "没有要处理的问题" : `要处理（${alerts.length}）`} isWide>
-		{alerts.length > 0 && (
-			<ol {...stylex.props(styles.alerts)}>
+const Alerts = ({ alerts }: { readonly alerts: readonly Alert[] }) =>
+	alerts.length === 0 ? (
+		<Panel isWide>
+			<p {...stylex.props(styles.fine)}>
+				<CircleCheck aria-hidden="true" size={16} {...stylex.props(tones.good)} />
+				无告警
+			</p>
+		</Panel>
+	) : (
+		<Panel title="告警" count={String(alerts.length)} isWide isFlush>
+			<ol>
 				{alerts.map((alert) => {
-					const [size, what] = wordsOf(alert);
+					const [what, size] = wordsOf(alert);
+					const Sign = alert.tone === "poor" ? CircleAlert : TriangleAlert;
 					return (
-						<li key={what} {...stylex.props(styles.alert, backs[alert.tone])}>
-							<strong {...stylex.props(styles.size, tones[alert.tone])}>{size}</strong>
-							<p {...stylex.props(styles.what)}>{what}</p>
+						<li key={what} {...stylex.props(styles.alert)}>
+							<Sign
+								aria-label={alert.tone === "poor" ? "严重" : "警告"}
+								size={15}
+								{...stylex.props(styles.sign, tones[alert.tone])}
+							/>
+							<span {...stylex.props(styles.what)}>{what}</span>
+							<span {...stylex.props(styles.size)}>{size}</span>
 						</li>
 					);
 				})}
 			</ol>
-		)}
-	</Panel>
-);
+		</Panel>
+	);
 
-const factOf = (metric: Metric, value: number): FactProps => {
-	const fact = {
-		name: METRICS[metric],
-		value: formatMetric(metric, value),
-	};
-	const tone = toneOf(metric, value);
-	return tone === undefined ? fact : { ...fact, tone };
+const GRADE_NAMES = ["良好", "待改进", "较差"] as const;
+const GRADE_HUES = ["#27b04a", "#fbb315", "#eb5757"] as const;
+
+/** One speed: what three of four visits stay under, and how many visits were how good. */
+const Vital = ({ metric, speed }: { readonly metric: Metric; readonly speed: Speed }) => {
+	const grades = speed.grades[metric];
+	const sum = grades.reduce((all, count) => all + count, 0);
+	const tone = toneOf(metric, speed[metric]);
+	return (
+		<div {...stylex.props(styles.vital)}>
+			<dt {...stylex.props(styles.metric)}>{METRICS[metric]}</dt>
+			<dd {...stylex.props(styles.reading)}>
+				<strong
+					{...stylex.props(styles.value, tone !== undefined && tone !== "good" && tones[tone])}
+				>
+					{formatMetric(metric, speed[metric])}
+				</strong>
+				<span
+					role="img"
+					aria-label={GRADE_NAMES.map(
+						(name, index) => `${name} ${formatPercent((grades[index] ?? 0) / Math.max(1, sum))}`,
+					).join("，")}
+					{...stylex.props(styles.grades)}
+				>
+					{sum > 0 &&
+						GRADE_HUES.map((hue, index) => {
+							const count = grades[index] ?? 0;
+							return (
+								count > 0 && (
+									<span
+										key={hue}
+										title={`${GRADE_NAMES[index] ?? ""} ${formatPercent(count / sum)}`}
+										{...stylex.props(styles.grade)}
+										style={{ flexGrow: count, backgroundColor: hue }}
+									/>
+								)
+							);
+						})}
+				</span>
+			</dd>
+		</div>
+	);
 };
 
 const Speeds = ({ speeds }: { readonly speeds: readonly Speed[] }) =>
 	speeds.length === 0 ? (
-		<Panel title="打开速度" isWide>
+		<Panel title="Core Web Vitals" isWide>
 			<Nothing />
 		</Panel>
 	) : (
 		speeds.map((speed) => (
-			<Panel key={speed.host} title={speed.host} isWide={speeds.length === 1}>
-				<Facts facts={METRIC_ORDER.map((metric) => factOf(metric, speed[metric]))} />
+			<Panel
+				key={speed.host}
+				title={`Core Web Vitals · ${speed.host}`}
+				tools={<Badge>P75</Badge>}
+				isWide={speeds.length === 1}
+			>
+				<dl {...stylex.props(styles.vitals)}>
+					{METRIC_ORDER.map((metric) => (
+						<Vital key={metric} metric={metric} speed={speed} />
+					))}
+				</dl>
 			</Panel>
 		))
 	);
 
-const rateOf = ({ requests, errors }: Worker): number => errors / Math.max(1, requests);
-
-const WORKER_COLUMNS: Columns<Worker> = [
-	{ accessorKey: "name", header: "Worker", cell: ({ row }) => formatWorker(row.original.name) },
-	{
-		accessorKey: "requests",
-		header: "运行次数",
-		cell: ({ row }) => formatCount(row.original.requests),
-	},
-	{ accessorKey: "errors", header: "报错", cell: ({ row }) => formatCount(row.original.errors) },
-	{
-		id: "rate",
-		accessorFn: rateOf,
-		header: "出错率",
-		cell: ({ row }) => {
-			const rate = rateOf(row.original);
-			return <span {...stylex.props(rate >= 0.01 && tones.poor)}>{formatPercent(rate)}</span>;
-		},
-	},
-	{
-		accessorKey: "cpu",
-		header: "CPU",
-		cell: ({ row }) => `${row.original.cpu.toFixed(1)} 毫秒`,
-	},
+const ANSWER_PARTS: readonly Part[] = [
+	{ name: "2xx", label: "2xx", hue: HUES.indigo },
+	{ name: "3xx", label: "3xx", hue: HUES.gray },
+	{ name: "4xx", label: "4xx", hue: HUES.yellow },
+	{ name: "5xx", label: "5xx", hue: HUES.red },
+];
+const RUN_PARTS: readonly Part[] = [
+	{ name: "ok", label: "成功", hue: HUES.indigo },
+	{ name: "failed", label: "错误", hue: HUES.red },
 ];
 
-const STATUSES: Readonly<Record<string, string>> = {
-	200: "正常",
-	204: "正常，没有内容",
-	206: "正常，只取一部分",
-	301: "永久跳转",
-	302: "临时跳转",
-	304: "没有变化",
-	307: "临时跳转",
-	308: "永久跳转",
-	400: "请求有误",
-	401: "没有登录",
-	403: "拒绝访问",
-	404: "找不到",
-	405: "方法不对",
-	410: "已删除",
-	429: "请求太频繁",
-	499: "对方先断开",
-	500: "服务器出错",
-	502: "上游出错",
-	503: "暂时不可用",
-	522: "连接超时",
+const rateOf = ({ requests, errors }: Worker): number => errors / Math.max(1, requests);
+
+const Runs = ({ worker }: { readonly worker: Worker }) => {
+	const rate = rateOf(worker);
+	return (
+		<Panel
+			title={`Worker · ${worker.name}`}
+			tools={
+				<>
+					<Badge tone={rate >= 0.01 ? "poor" : "plain"}>错误率 {formatPercent(rate)}</Badge>
+					<Badge>CPU P50 {worker.cpu.toFixed(1)} ms</Badge>
+				</>
+			}
+		>
+			<Stacked
+				layers={worker.runs}
+				parts={RUN_PARTS}
+				name={`Worker ${worker.name} 调用`}
+				height={180}
+			/>
+		</Panel>
+	);
 };
-const formatStatus = (status: string): string => `${status} ${STATUSES[status] ?? ""}`.trim();
 
 const CAUSES: Readonly<Record<Cause, string>> = {
-	fault: "该修",
-	refusal: "拒绝了请求",
-	habit: "浏览器自己找的",
-	probe: "扫描",
+	fault: "站点异常",
+	refusal: "已拦截",
+	habit: "浏览器自动请求",
+	probe: "漏洞扫描",
 };
 
 const FAILURES: Columns<Failure> = [
-	{ accessorKey: "path", header: "地址" },
-	{ accessorKey: "host", header: "网站" },
 	{
 		accessorKey: "status",
-		header: "状态",
-		cell: ({ row }) => formatStatus(String(row.original.status)),
+		header: "状态码",
+		cell: ({ row }) => <StatusBadge status={row.original.status} />,
 	},
-	{ accessorKey: "count", header: "次数", cell: ({ row }) => formatCount(row.original.count) },
+	{ id: "path", accessorFn: ({ host, path }) => `${host}${path}`, header: "URL" },
 	{
 		accessorKey: "cause",
-		header: "怎么回事",
+		header: "类型",
 		cell: ({ row }) => {
 			const { cause } = row.original;
-			return <span {...stylex.props(cause === "fault" && tones.poor)}>{CAUSES[cause]}</span>;
+			return <Badge tone={cause === "fault" ? "poor" : "plain"}>{CAUSES[cause]}</Badge>;
 		},
 	},
+	{ accessorKey: "count", header: "请求数", cell: ({ row }) => formatCount(row.original.count) },
 ];
 
+const SCOPES = { all: "全部", faults: "仅站点异常" } as const;
+
 const Failures = ({ broken }: { readonly broken: readonly Broken[] }) => {
-	const [isAll, setIsAll] = useState(true);
+	const [scope, setScope] = useState<keyof typeof SCOPES>("all");
 	const rows = useMemo(
-		() => failuresOf(broken).filter(({ cause }) => isAll || cause === "fault"),
-		[broken, isAll],
+		() => failuresOf(broken).filter(({ cause }) => scope === "all" || cause === "fault"),
+		[broken, scope],
 	);
 	return (
-		<Panel title="打不开的地址" isWide>
-			<label {...stylex.props(styles.choice)}>
-				<input
-					type="checkbox"
-					checked={isAll}
-					onChange={({ target }) => {
-						setIsAll(target.checked);
-					}}
-				/>
-				也显示不用管的
-			</label>
-			<Table columns={FAILURES} rows={rows} label="打不开的地址" />
+		<Panel
+			title="错误请求"
+			count={formatCount(rows.length)}
+			isWide
+			isFlush
+			tools={<Choice label="错误类型" names={SCOPES} value={scope} onChange={setScope} />}
+		>
+			<Table columns={FAILURES} rows={rows} label="错误请求" ends={["count"]} />
 		</Panel>
 	);
 };
@@ -214,14 +251,14 @@ export const Health = ({ view }: { readonly view: View }) => {
 		<Loaded query={query}>
 			{(data) => (
 				<Grid>
-					<Attention alerts={alertsOf(data)} />
+					<Alerts alerts={alertsOf(data)} />
+					<Panel title="响应状态码" isWide>
+						<Stacked layers={data.flow} parts={ANSWER_PARTS} name="响应状态码" />
+					</Panel>
 					<Speeds speeds={data.speeds} />
-					<Panel title="Worker">
-						<Table columns={WORKER_COLUMNS} rows={data.workers} label="Worker" />
-					</Panel>
-					<Panel title="状态码">
-						<Shares shares={data.statuses} nameOf={formatStatus} />
-					</Panel>
+					{data.workers.map((worker) => (
+						<Runs key={worker.name} worker={worker} />
+					))}
 					<Failures broken={data.broken} />
 				</Grid>
 			)}
@@ -229,35 +266,62 @@ export const Health = ({ view }: { readonly view: View }) => {
 	);
 };
 
-const NARROW = "@media (max-width: 760px)";
+const NARROW = "@media (max-width: 860px)";
 
 const tones = stylex.create({
-	fair: { color: "#ffc37a" },
-	poor: { color: "#ff8a80" },
-});
-
-const backs = stylex.create({
-	fair: { backgroundColor: "rgb(255 195 122 / 0.08)" },
-	poor: { backgroundColor: "rgb(255 138 128 / 0.12)" },
+	good: { color: look.good },
+	fair: { color: look.fair },
+	poor: { color: look.poor },
 });
 
 const styles = stylex.create({
-	alerts: { display: "grid", gap: "0.5rem" },
+	fine: { display: "flex", alignItems: "center", gap: 8, color: look.text },
 	alert: {
-		display: "grid",
-		gridTemplateColumns: { default: "9rem minmax(0, 1fr)", [NARROW]: "minmax(0, 1fr)" },
+		display: "flex",
 		alignItems: "center",
-		gap: "0.25rem 1.25rem",
-		padding: "0.875rem 1rem",
-		borderRadius: 10,
+		gap: 10,
+		minHeight: 38,
+		paddingBlock: 6,
+		paddingInline: 16,
+		borderTopWidth: 1,
+		borderTopStyle: "solid",
+		borderTopColor: look.line,
 	},
+	sign: { flexShrink: 0 },
+	what: { minWidth: 0, color: look.text, overflowWrap: "anywhere" },
 	size: {
-		fontSize: "1.5rem",
-		fontWeight: 660,
-		lineHeight: 1.2,
+		marginInlineStart: "auto",
+		whiteSpace: "nowrap",
+		color: look.quiet,
 		fontVariantNumeric: "tabular-nums",
 	},
-	what: { fontWeight: 620, overflowWrap: "anywhere" },
-	note: { fontSize: "0.8125rem", lineHeight: 1.5, color: color.quiet, overflowWrap: "anywhere" },
-	choice: { display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem" },
+	vitals: {
+		display: "grid",
+		gridTemplateColumns: {
+			default: "repeat(5, minmax(0, 1fr))",
+			[NARROW]: "repeat(2, minmax(0, 1fr))",
+		},
+		gap: "20px 20px",
+	},
+	vital: { display: "grid", gap: 2, minWidth: 0 },
+	metric: { fontSize: 12, color: look.quiet },
+	reading: { display: "grid", gap: 8 },
+	value: {
+		fontSize: 20,
+		fontWeight: 600,
+		lineHeight: 1.3,
+		letterSpacing: "-0.02em",
+		whiteSpace: "nowrap",
+		color: look.text,
+		fontVariantNumeric: "tabular-nums",
+	},
+	grades: {
+		display: "flex",
+		gap: 2,
+		height: 6,
+		overflow: "hidden",
+		borderRadius: 3,
+		backgroundColor: look.chosen,
+	},
+	grade: { flexBasis: 0, minWidth: 3 },
 });
