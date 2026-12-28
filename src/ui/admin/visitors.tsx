@@ -208,7 +208,7 @@ const People = ({ view, data }: { readonly view: View; readonly data: Traffic })
 						<input
 							type="search"
 							aria-label="筛选访客"
-							placeholder="IP、地区、系统、浏览器"
+							placeholder="筛选"
 							value={text}
 							onChange={({ target }) => {
 								setText(target.value);
@@ -325,7 +325,7 @@ const styles = stylex.create({
 		backgroundColor: look.raised,
 	},
 	input: {
-		width: 180,
+		width: 140,
 		// A phone zooms into anything smaller.
 		fontSize: { default: 12, "@media (pointer: coarse)": 16 },
 		color: look.text,

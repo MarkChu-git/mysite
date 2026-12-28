@@ -174,24 +174,28 @@ const stackOf = (layers: readonly Layer[], parts: readonly Part[]) => {
 	});
 };
 
+const Legend = ({ layers, parts }: Pick<StackedProps, "layers" | "parts">) => (
+	<ul {...stylex.props(styles.legend)}>
+		{parts.map(({ name, label, hue }) => (
+			<li key={name} {...stylex.props(styles.key)}>
+				<span {...stylex.props(styles.swatch)} style={{ backgroundColor: hue }} />
+				{label}
+				<strong {...stylex.props(styles.total)}>
+					{formatCount(
+						layers.reduce((sum, layer) => sum + (layer.name === name ? layer.count : 0), 0),
+					)}
+				</strong>
+			</li>
+		))}
+	</ul>
+);
+
 /** What a number over time is made of. */
 export const Stacked = ({ layers, parts, name, height = 220 }: StackedProps) => {
-	const totals = parts.map((part) => ({
-		...part,
-		total: layers.reduce((sum, layer) => sum + (layer.name === part.name ? layer.count : 0), 0),
-	}));
 	const definition = useMemo(() => stackOf(layers, parts), [layers, parts]);
 	return (
 		<div {...stylex.props(styles.stacked)}>
-			<ul {...stylex.props(styles.legend)}>
-				{totals.map(({ label, hue, total }) => (
-					<li key={label} {...stylex.props(styles.key)}>
-						<span {...stylex.props(styles.swatch)} style={{ backgroundColor: hue }} />
-						{label}
-						<strong {...stylex.props(styles.total)}>{formatCount(total)}</strong>
-					</li>
-				))}
-			</ul>
+			<Legend layers={layers} parts={parts} />
 			<div {...stylex.props(styles.chart)}>
 				<Chart definition={definition} height={height} ariaLabel={`${name}趋势`} />
 			</div>

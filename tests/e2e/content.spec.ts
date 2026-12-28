@@ -115,28 +115,28 @@ test("ADMIN-30 says next to a field what is wrong, and publishes nothing until i
 
 	const title = field(page, HELLO);
 	await title.fill("Write to me.");
-	await expect(title).toHaveAccessibleDescription("标题结尾不加句号");
+	await expect(title).toHaveAccessibleDescription("标题末尾不应有句号");
 	await expect(title).toHaveAttribute("aria-invalid", "true");
 	await expect(submit(page)).toBeDisabled();
 	await title.fill("");
-	await expect(title).toHaveAccessibleDescription("这里不能空着");
+	await expect(title).toHaveAccessibleDescription("必填");
 	await title.fill("Write to me");
 	await expect(title).toHaveAccessibleDescription("");
 
 	const summary = field(page, "英文");
 	await summary.fill("Hi, I only have words");
-	await expect(summary).toHaveAccessibleDescription(/^少了 \{#\w+\}，原文里有$/u);
+	await expect(summary).toHaveAccessibleDescription(/^缺少标记 \{#\w+\}$/u);
 	await summary.fill(en.summary);
 
 	const blog = field(page, "博客");
 	await blog.fill("http://blog.site.test");
-	await expect(blog).toHaveAccessibleDescription("要填 https:// 开头的完整地址");
-	await expect(page.getByRole("status")).toHaveText("有 1 处要改");
+	await expect(blog).toHaveAccessibleDescription("应为 https:// 开头的完整 URL");
+	await expect(page.getByRole("status")).toHaveText("1 处错误");
 	await blog.fill("https://blog.site.test/new");
-	await expect(page.getByRole("status")).toHaveText("2 处改动没发布");
+	await expect(page.getByRole("status")).toHaveText("2 处更改未发布");
 
 	await submit(page).click();
-	await expect(page.getByRole("status")).toHaveText("已发布，一分钟内生效");
+	await expect(page.getByRole("status")).toHaveText("已发布，约 1 分钟后生效");
 	expect(server.sent).toStrictEqual([
 		{
 			from: 0,
@@ -166,7 +166,7 @@ test("ADMIN-31 shows both languages, a preview, and the characters that the font
 	const title = field(page, "联系标题（中文）");
 	await expect(title).toHaveAccessibleDescription("");
 	await title.fill(`${zh.contact_title}龘`);
-	await expect(title).toHaveAccessibleDescription("字体缺字：龘");
+	await expect(title).toHaveAccessibleDescription("字体缺少字形：龘");
 	// It is only good to know.
 	await expect(submit(page)).toBeEnabled();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -175,28 +175,28 @@ test("ADMIN-31 shows both languages, a preview, and the characters that the font
 test("ADMIN-32 adds, moves, hides and removes projects", async ({ page }) => {
 	const server = await serve(page);
 	await openEditor(page);
-	const projects = page.getByRole("list").filter({ has: page.getByLabel("名字") });
+	const projects = page.getByRole("list", { name: "项目" });
 	const items = projects.locator("> li");
 	await expect(items).toHaveCount(3);
-	await expect(page.getByRole("button", { name: /^删掉/u })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^删除/u })).toHaveCount(0);
 
-	await page.getByRole("button", { name: "加一个项目" }).click();
+	await page.getByRole("button", { name: "新建项目" }).click();
 	await expect(items).toHaveCount(4);
 	const added = page.getByRole("listitem", { name: "新项目" });
-	await expect(added.getByLabel("名字")).toHaveAccessibleDescription("这里不能空着");
+	await expect(added.getByLabel("名称")).toHaveAccessibleDescription("必填");
 	await expect(added.locator("svg").first()).toBeVisible();
-	await added.getByLabel("名字").fill("Kite");
+	await added.getByLabel("名称").fill("Kite");
 	const kite = page.getByRole("listitem", { name: "Kite" });
-	await kite.getByLabel("地址").fill("https://kite.test");
-	await kite.getByLabel("一句话介绍（英文）").fill("Flies");
-	await kite.getByLabel("一句话介绍（中文）").fill("会飞");
-	await page.getByRole("button", { name: "把 Kite 往后移" }).click();
+	await kite.getByLabel("URL").fill("https://kite.test");
+	await kite.getByLabel("简介（英文）").fill("Flies");
+	await kite.getByLabel("简介（中文）").fill("会飞");
+	await page.getByRole("button", { name: "下移 Kite" }).click();
 	await expect(items.nth(1)).toHaveAccessibleName("Kite");
-	await expect(items.nth(1).getByLabel("地址")).toHaveValue("https://kite.test");
+	await expect(items.nth(1).getByLabel("URL")).toHaveValue("https://kite.test");
 	await page.getByRole("listitem", { name: "Project two" }).getByLabel("显示").uncheck();
 
 	await submit(page).click();
-	await expect(page.getByRole("status")).toHaveText("已发布，一分钟内生效");
+	await expect(page.getByRole("status")).toHaveText("已发布，约 1 分钟后生效");
 	const { edits } = server.sent[0]!;
 	const id = edits!.added![0]!.id;
 	expect(edits).toStrictEqual({
@@ -222,10 +222,10 @@ test("ADMIN-32 adds, moves, hides and removes projects", async ({ page }) => {
 	for (const name of ["Project one", "Kite", "Project three"]) {
 		await page.getByRole("listitem", { name }).getByLabel("显示").uncheck();
 	}
-	await expect(page.getByText("至少要显示一个项目")).toBeVisible();
-	await page.getByRole("button", { name: "删掉 Kite" }).click();
+	await expect(page.getByText("至少显示一个项目")).toBeVisible();
+	await page.getByRole("button", { name: "删除 Kite" }).click();
 	await expect(items).toHaveCount(3);
-	await page.getByRole("button", { name: "放弃改动" }).click();
+	await page.getByRole("button", { name: "放弃更改" }).click();
 	await expect(items).toHaveCount(4);
 });
 
@@ -236,18 +236,18 @@ test("ADMIN-32 brings back what was published before", async ({ page }) => {
 	]);
 	await openEditor(page);
 	await expect(field(page, HELLO)).toHaveValue("Second");
-	await page.getByText("改动", { exact: true }).first().click();
+	await page.getByText("更改", { exact: true }).first().click();
 	await expect(page.getByRole("definition").filter({ hasText: "Second" })).toBeVisible();
 
 	// Not over something that is not published yet.
 	await field(page, HELLO).fill("Third");
-	await expect(page.getByRole("button", { name: "恢复第 1 版" })).toBeDisabled();
-	await page.getByRole("button", { name: "放弃改动" }).click();
+	await expect(page.getByRole("button", { name: "恢复 v1" })).toBeDisabled();
+	await page.getByRole("button", { name: "放弃更改" }).click();
 
-	await page.getByRole("button", { name: "恢复第 1 版" }).click();
+	await page.getByRole("button", { name: "恢复 v1" }).click();
 	await expect(field(page, HELLO)).toHaveValue("First");
-	await expect(page.getByText("恢复自第 1 版")).toBeVisible();
-	await page.getByRole("button", { name: "恢复原文" }).click();
+	await expect(page.getByText("恢复自 v1")).toBeVisible();
+	await page.getByRole("button", { name: "恢复 初始版本" }).click();
 	await expect(field(page, HELLO)).toHaveValue(en.contact_title);
 	expect(server.sent).toStrictEqual([
 		{ from: 2, revision: 1 },
@@ -261,19 +261,17 @@ test("ADMIN-33 shows what somebody else published, and asks which one stays", as
 	await field(page, HELLO).fill("Mine");
 	server.publish({ texts: { en: { contact_title: "Theirs" } } });
 	await submit(page).click();
-	const alert = page.getByRole("alert").filter({ hasText: "第 1 版" });
+	const alert = page.getByRole("alert").filter({ hasText: "v1" });
 	await expect(alert).toContainText("Theirs");
 	await expect(field(page, HELLO)).toHaveValue("Mine");
 	await expect(submit(page)).toBeDisabled();
 
-	await page.getByRole("button", { name: "用我的" }).click();
+	await page.getByRole("button", { name: "保留我的更改" }).click();
 	await expect(alert).toBeHidden();
 	server.publish({ texts: { en: { contact_title: "Theirs again" } } });
 	await submit(page).click();
-	await expect(page.getByRole("alert").filter({ hasText: "第 2 版" })).toContainText(
-		"Theirs again",
-	);
-	await page.getByRole("button", { name: "用那一版" }).click();
+	await expect(page.getByRole("alert").filter({ hasText: "v2" })).toContainText("Theirs again");
+	await page.getByRole("button", { name: "采用 v2" }).click();
 	await expect(field(page, HELLO)).toHaveValue("Theirs again");
 	await expect(submit(page)).toBeDisabled();
 	expect(server.sent.map(({ from }) => from)).toStrictEqual([0, 1]);
@@ -285,10 +283,10 @@ test("ADMIN-33 knows its own save when the answer was lost", async ({ page }) =>
 	await field(page, HELLO).fill("Mine");
 	server.losesAnswer = true;
 	await submit(page).click();
-	await expect(page.getByRole("status")).toContainText("发布失败，改动还在");
+	await expect(page.getByRole("status")).toContainText("发布失败，更改已保留");
 	await submit(page).click();
-	await expect(page.getByRole("status")).toHaveText("已发布，一分钟内生效");
-	await expect(page.getByRole("button", { name: "用我的" })).toHaveCount(0);
+	await expect(page.getByRole("status")).toHaveText("已发布，约 1 分钟后生效");
+	await expect(page.getByRole("button", { name: "保留我的更改" })).toHaveCount(0);
 	await expect(field(page, HELLO)).toHaveValue("Mine");
 });
 
@@ -298,27 +296,22 @@ test("ADMIN-36 keeps what was written when the session is over", async ({ page }
 	await field(page, HELLO).fill("Mine");
 	server.status = 401;
 	await submit(page).click();
-	await expect(page.getByRole("status")).toContainText("登录过期，改动还在");
-	await expect(page.getByRole("link", { name: "去新标签页登录" })).toHaveAttribute(
-		"target",
-		"_blank",
-	);
+	await expect(page.getByRole("status")).toContainText("会话已过期，更改已保留");
+	await expect(page.getByRole("link", { name: "重新登录" })).toHaveAttribute("target", "_blank");
 	await expect(field(page, HELLO)).toHaveValue("Mine");
 	server.status = 200;
 	await submit(page).click();
-	await expect(page.getByRole("status")).toHaveText("已发布，一分钟内生效");
+	await expect(page.getByRole("status")).toHaveText("已发布，约 1 分钟后生效");
 });
 
 test("ADMIN-36 asks before changes are left behind", async ({ page }) => {
 	await serve(page);
 	await openEditor(page);
 	await field(page, HELLO).fill("Mine");
-	const other = page
-		.getByRole("button", { name: "访客", exact: true })
-		.or(page.getByRole("link", { name: "访客", exact: true }));
+	const other = page.getByRole("link", { name: "流量", exact: true });
 	await other.click();
-	const dialog = page.getByRole("alertdialog", { name: "还有改动没发布" });
-	await dialog.getByRole("button", { name: "留下" }).click();
+	const dialog = page.getByRole("alertdialog", { name: "有未发布的更改" });
+	await dialog.getByRole("button", { name: "继续编辑" }).click();
 	await expect(dialog).toBeHidden();
 	await expect(field(page, HELLO)).toHaveValue("Mine");
 
@@ -336,6 +329,6 @@ test("ADMIN-36 asks before changes are left behind", async ({ page }) => {
 	await expect(field(page, HELLO)).toHaveValue("Mine");
 
 	await other.click();
-	await dialog.getByRole("button", { name: "离开" }).click();
+	await dialog.getByRole("button", { name: "放弃并离开" }).click();
 	await expect(page).not.toHaveURL(/content/u);
 });

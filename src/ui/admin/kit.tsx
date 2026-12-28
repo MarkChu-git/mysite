@@ -450,7 +450,13 @@ const styles = stylex.create({
 	alert: { color: look.fair },
 	// These numbers belong to what was chosen before.
 	old: { opacity: 0.35 },
-	shares: { display: "grid", gap: 2, maxHeight: 340, overflowY: "auto" },
+	shares: {
+		display: "grid",
+		gridTemplateColumns: "minmax(0, 1fr)",
+		gap: 2,
+		maxHeight: 340,
+		overflowY: "auto",
+	},
 	share: {
 		position: "relative",
 		display: "flex",

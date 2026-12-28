@@ -5,15 +5,19 @@ import type { Step, Traffic } from "../../src/domain/admin.ts";
 import { expect, test } from "./setup.ts";
 
 const ADDRESS = "2001:db8:85a3::8a2e:370:7334";
+const ROBOT = "203.0.113.7";
+/** Requests in some of the 24 parts of the time. */
+const busyIn = (...parts: readonly number[]) =>
+	Array.from({ length: 24 }, (_, part) => (parts.includes(part) ? part + 1 : 0));
 const TRAFFIC: Traffic = {
 	requests: 9120,
 	visits: 214,
 	views: 477,
 	bytes: 734_003_200,
 	points: [
-		{ at: "2026-12-26", requests: 900, views: 180 },
-		{ at: "2026-12-27", requests: 4100, views: 201 },
-		{ at: "2026-12-28", requests: 4120, views: 96 },
+		{ at: "2026-12-26", requests: 900, bytes: 90_000_000, visitors: 41, visits: 60, views: 180 },
+		{ at: "2026-12-27", requests: 4100, bytes: 310_000_000, visitors: 77, visits: 94, views: 201 },
+		{ at: "2026-12-28", requests: 4120, bytes: 334_003_200, visitors: 52, visits: 60, views: 96 },
 	],
 	visitors: [
 		{
@@ -27,9 +31,10 @@ const TRAFFIC: Traffic = {
 			visits: 2,
 			first: "2026-12-27T10:00:00Z",
 			last: "2026-12-28T10:00:00Z",
+			activity: busyIn(12, 23),
 		},
 		{
-			ip: "203.0.113.7",
+			ip: ROBOT,
 			country: "US",
 			device: "desktop",
 			browser: "GoogleBot",
@@ -39,16 +44,20 @@ const TRAFFIC: Traffic = {
 			visits: 9,
 			first: "2026-12-26T10:00:00Z",
 			last: "2026-12-28T09:00:00Z",
+			activity: busyIn(0, 5, 11, 17, 22),
 		},
 	],
 	isPartial: false,
-	pages: [{ name: "markos.cat/", count: 300 }],
+	pages: [{ name: "markos.cat/a/rather/long/address/that/no/phone/has/room/for", count: 300 }],
 	referrers: [
 		{ name: "", count: 140 },
 		{ name: "github.com", count: 22 },
 	],
-	countries: [{ name: "CN", count: 150 }],
-	systems: [{ name: "iOS", count: 120 }],
+	countries: [
+		{ name: "CN", count: 150 },
+		{ name: "US", count: 9 },
+	],
+	systems: [{ name: "MacOSX", count: 120 }],
 	browsers: [{ name: "MobileSafari", count: 120 }],
 };
 const STEPS: readonly Step[] = [
@@ -57,7 +66,8 @@ const STEPS: readonly Step[] = [
 		host: "markos.cat",
 		path: "/zh",
 		status: 200,
-		agent: "Safari",
+		agent:
+			"Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1",
 		count: 1,
 	},
 ];
@@ -72,11 +82,28 @@ const letIn = async (page: Page) => {
 			"/api/admin/me": { isOwner: true },
 			"/api/admin/traffic": TRAFFIC,
 			"/api/admin/visitor": STEPS,
+			"/api/admin/health": { speeds: [], workers: [], flow: [], broken: [] },
 		};
 		return route.fulfill({ json: answers[url.pathname] });
 	});
 	return asked;
 };
+
+/** What is wider than its place, also where the rest is cut off instead of scrolled to. */
+const tooWide = (page: Page) =>
+	page.evaluate(() =>
+		[...document.querySelectorAll("html, aside, header, section, section > *, dialog")]
+			.filter(
+				(element) =>
+					element.scrollWidth > element.clientWidth + 1 &&
+					!["auto", "scroll"].includes(getComputedStyle(element).overflowX),
+			)
+			.map((element) => `${element.tagName} ${element.textContent.slice(0, 40)}`),
+	);
+
+const visitors = (page: Page) => page.getByRole("table", { name: "访客明细" });
+const rowsOf = (page: Page) => visitors(page).getByRole("row");
+const chart = (page: Page, name: string) => page.getByRole("img", { name: `${name}趋势` });
 
 test("ADMIN-02 a stranger sees a button and nothing else", async ({ page }) => {
 	const asked: string[] = [];
@@ -88,51 +115,193 @@ test("ADMIN-02 a stranger sees a button and nothing else", async ({ page }) => {
 	});
 	await page.route("**/api/admin/me", (route) => route.fulfill({ status: 401, json: {} }));
 	await page.goto("/admin");
-	await expect(page.getByRole("button", { name: "用 GitHub 登录" })).toBeVisible();
-	await expect(page.locator("main")).toHaveText("后台用 GitHub 登录");
-	await expect(page.getByRole("banner")).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "使用 GitHub 登录" })).toBeVisible();
+	await expect(page.locator("main")).toHaveText("markOS使用 GitHub 登录");
+	await expect(page.getByRole("navigation")).toHaveCount(0);
 	expect(asked).toStrictEqual(["/api/admin/me"]);
 });
 
-test("ADMIN-02 says who may come in to someone who may not", async ({ page }) => {
+test("ADMIN-02 tells an account that it may not come in", async ({ page }) => {
 	await page.route("**/api/admin/me", (route) => route.fulfill({ status: 401, json: {} }));
 	await page.goto("/admin?error=not_owner");
-	await expect(page.getByRole("alert")).toContainText("只有站长的 GitHub 账号能进来");
+	await expect(page.getByRole("alert")).toHaveText("该账号无访问权限");
 });
 
-test("ADMIN-04 the visitors, and what one of them did", async ({ page }) => {
-	const asked = await letIn(page);
+test("ADMIN-04 the numbers, and the chart of the one that is pressed", async ({ page }) => {
+	await letIn(page);
 	await page.goto("/admin");
-	const rows = page.getByRole("table", { name: "访客" }).getByRole("row");
+	const tiles = page.getByRole("group", { name: "指标" }).getByRole("button");
+	await expect(tiles).toHaveText([
+		"独立访客2",
+		"访问次数214",
+		"页面浏览量477",
+		"请求数9,120",
+		"传输流量700.0 MB",
+	]);
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "true");
+	await expect(chart(page, "独立访客")).toBeVisible();
+
+	await tiles.nth(2).click();
+	await expect(tiles.nth(2)).toHaveAttribute("aria-pressed", "true");
+	await expect(tiles.nth(0)).toHaveAttribute("aria-pressed", "false");
+	await expect(chart(page, "页面浏览量")).toBeVisible();
+	await expect(chart(page, "独立访客")).toHaveCount(0);
+
+	await tiles.nth(4).press("Enter");
+	await expect(chart(page, "传输流量")).toContainText("MB");
+	await expect(chart(page, "页面浏览量")).toHaveCount(0);
+});
+
+test("ADMIN-04 where the visitors are, on a map", async ({ page }) => {
+	await letIn(page);
+	await page.goto("/admin");
+	const map = page.getByRole("img", { name: "访客地理分布" });
+	await expect(map).toBeVisible();
+	const lands = map.locator("path");
+	expect(await lands.count()).toBeGreaterThan(150);
+	// The two countries with visitors have their own, and all the others share one.
+	const hues = await lands.evaluateAll((all) => all.map((land) => land.getAttribute("fill")));
+	expect(new Set(hues).size).toBe(3);
+	const places = page
+		.locator("section")
+		.filter({ has: page.getByRole("heading", { name: "地理分布" }) });
+	await expect(places.getByRole("listitem")).toHaveText([/中国.*150$/u, /美国.*9$/u]);
+});
+
+test("ADMIN-04 the visitors, sorted and filtered", async ({ page }) => {
+	await letIn(page);
+	await page.goto("/admin");
+	const rows = rowsOf(page);
 	await expect(rows).toHaveCount(3);
 	await expect(rows.nth(1)).toContainText(ADDRESS);
-	await expect(page.getByText("700.0 MB")).toBeVisible();
-	await expect(page.getByRole("img", { name: "每段时间打开了多少次页面" })).toBeVisible();
+	await expect(rows.nth(1)).toContainText("中国");
+	await expect(rows.nth(1)).toContainText("Mobile Safari");
 
-	await page.getByRole("button", { name: "按请求排序" }).click();
-	await expect(page.getByRole("columnheader", { name: "请求" })).toHaveAttribute(
+	await visitors(page).getByRole("button", { name: "按请求数排序" }).click();
+	await expect(visitors(page).getByRole("columnheader", { name: "请求数" })).toHaveAttribute(
 		"aria-sort",
 		"descending",
 	);
-	await expect(rows.nth(1)).toContainText("203.0.113.7");
-	await page.getByRole("checkbox", { name: "包括已知爬虫" }).uncheck();
+	await expect(rows.nth(1)).toContainText(ROBOT);
+
+	const kinds = page.getByRole("group", { name: "访客类型" });
+	await kinds.getByRole("button", { name: "非爬虫" }).click();
 	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(1)).toContainText(ADDRESS);
+	await kinds.getByRole("button", { name: "爬虫", exact: true }).click();
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(1)).toContainText("搜索引擎");
 
-	await page.getByRole("button", { name: `打开 ${ADDRESS}` }).press("Enter");
-	const steps = page.getByRole("table", { name: `${ADDRESS} 的请求` });
-	await expect(steps.getByRole("row").nth(1)).toContainText("/zh");
+	const filter = page.getByRole("searchbox", { name: "筛选访客" });
+	await filter.fill("ios");
+	await expect(rows).toHaveCount(1);
+	await expect(page.getByText("暂无数据")).toBeVisible();
+	await kinds.getByRole("button", { name: "全部" }).click();
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(1)).toContainText(ADDRESS);
+	await filter.fill("美国");
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(1)).toContainText(ROBOT);
+	await filter.fill(" 2001:DB8 ");
+	await expect(rows).toHaveCount(2);
+	await expect(rows.nth(1)).toContainText(ADDRESS);
+	await filter.clear();
+	await expect(rows).toHaveCount(3);
+});
+
+test("ADMIN-04 what one visitor did, with the keyboard alone", async ({ page }) => {
+	const asked = await letIn(page);
+	await page.goto("/admin");
+	const opener = page.getByRole("button", { name: `查看 ${ADDRESS}` });
+	await opener.press("Enter");
+	const drawer = page.getByRole("dialog", { name: `访客 ${ADDRESS}` });
+	const steps = drawer.getByRole("table", { name: "请求记录" }).getByRole("row");
+	await expect(steps).toHaveCount(2);
+	await expect(steps.nth(1)).toContainText("markos.cat/zh");
+	await expect(steps.nth(1)).toContainText("200");
+	await expect(drawer).toContainText("移动端");
 	expect(asked.at(-1)!.searchParams.get("ip")).toBe(ADDRESS);
-	await page.getByRole("button", { name: "回到全部访客" }).click();
-	await expect(page.getByRole("table", { name: "访客" })).toBeVisible();
+	expect(await tooWide(page)).toStrictEqual([]);
 
+	await page.keyboard.press("Escape");
+	await expect(drawer).toHaveCount(0);
+	await expect(opener).toBeFocused();
+
+	await page.keyboard.press("Enter");
+	await expect(drawer).toBeVisible();
+	await page.keyboard.press("Tab");
+	await expect(drawer.getByRole("button", { name: "关闭" })).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(drawer).toHaveCount(0);
+	await expect(opener).toBeFocused();
+});
+
+test("ADMIN-04 a press anywhere on a line opens it, and the button closes it", async ({ page }) => {
+	await letIn(page);
+	await page.goto("/admin");
+	await rowsOf(page).filter({ hasText: ROBOT }).getByText("美国").click();
+	const drawer = page.getByRole("dialog", { name: `访客 ${ROBOT}` });
+	// Reading in it does not close it.
+	await drawer.getByText("首次访问").click();
+	await expect(drawer).toBeVisible();
+	await drawer.getByRole("button", { name: "关闭" }).click();
+	await expect(drawer).toHaveCount(0);
+	await expect(visitors(page)).toBeVisible();
+});
+
+test("ADMIN-04 a press beside one visitor goes back to all of them", async ({ page, isMobile }) => {
+	test.skip(isMobile, "On a phone it is as wide as the window, and nothing is beside it.");
+	await letIn(page);
+	await page.goto("/admin");
+	const opener = page.getByRole("button", { name: `查看 ${ADDRESS}` });
+	await opener.press("Enter");
+	await expect(page.getByRole("dialog")).toBeVisible();
+	await page.mouse.click(100, 300);
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	await expect(opener).toBeFocused();
+});
+
+test("ADMIN-04 the address keeps the page, the time and the site", async ({ page }) => {
+	const asked = await letIn(page);
+	await page.goto("/admin");
 	await page.getByRole("button", { name: "24 小时" }).click();
 	await expect(page).toHaveURL(/range=day/u);
 	await expect.poll(() => asked.at(-1)!.searchParams.get("range")).toBe("day");
 	await page.getByRole("button", { name: "博客" }).click();
 	await expect(page).toHaveURL(/host=blog/u);
+	await expect.poll(() => asked.at(-1)!.searchParams.get("host")).toBe("blog");
+
+	const pages = page.getByRole("navigation", { name: "后台" });
+	const title = page.getByRole("heading", { level: 1 });
+	await expect(pages.getByRole("link", { name: "流量" })).toHaveAttribute("aria-current", "page");
+	await pages.getByRole("link", { name: "监控" }).click();
+	await expect(title).toHaveText("监控");
+	await expect(pages.getByRole("link", { name: "监控" })).toHaveAttribute("aria-current", "page");
+	await expect.poll(() => asked.at(-1)!.pathname).toBe("/api/admin/health");
+	expect(asked.at(-1)!.search).toBe("?range=day&host=blog");
+
 	await page.reload();
-	await expect(page.getByRole("button", { name: "博客" })).toHaveAttribute("aria-pressed", "true");
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+	await expect(title).toHaveText("监控");
+	for (const name of ["24 小时", "博客"]) {
+		await expect(page.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+	}
+	await page.goBack();
+	await expect(visitors(page)).toBeVisible();
+	await expect(page).toHaveURL(/host=blog/u);
+});
+
+test("ADMIN-04 nothing is wider than its place", async ({ page }) => {
+	await letIn(page);
+	await page.goto("/admin");
+	await expect(rowsOf(page)).toHaveCount(3);
+	await expect(page.getByRole("img", { name: "访客地理分布" })).toBeVisible();
+	await expect(page.getByText("macOS")).toBeVisible();
+	await expect.poll(() => tooWide(page)).toStrictEqual([]);
+	// A long name gives way to its number, which nobody should have to scroll to.
+	const lists = await page
+		.locator("section ol")
+		.evaluateAll((all) => all.map((list) => list.scrollWidth - list.clientWidth));
+	expect(lists).toStrictEqual([0, 0, 0, 0, 0]);
 });
 
 test("ADMIN-04 says so when a part does not arrive", async ({ page }) => {
@@ -142,7 +311,7 @@ test("ADMIN-04 says so when a part does not arrive", async ({ page }) => {
 			: route.fulfill({ status: 502, json: {} }),
 	);
 	await page.goto("/admin");
-	await expect(page.getByRole("status")).toContainText("Cloudflare 没有回应");
+	await expect(page.getByRole("status")).toHaveText("Cloudflare API 请求失败，将自动重试");
 });
 
 test("ADMIN-04 keeps old numbers apart from new ones, and drops them when the session is over", async ({
@@ -156,28 +325,28 @@ test("ADMIN-04 keeps old numbers apart from new ones, and drops them when the se
 			: route.fulfill({ status, json: status === 200 ? TRAFFIC : {} });
 	});
 	await page.goto("/admin");
-	await expect(page.getByRole("table", { name: "访客" })).toContainText(ADDRESS);
+	await expect(visitors(page)).toContainText(ADDRESS);
 	status = 502;
 	await page.getByRole("button", { name: "30 天" }).click();
-	await expect(page.getByRole("status")).toContainText("Cloudflare 没有回应");
+	await expect(page.getByRole("status")).toContainText("Cloudflare API 请求失败");
 	await expect(page.getByText(ADDRESS)).toHaveCount(0);
 	status = 401;
 	await page.getByRole("button", { name: "24 小时" }).click();
-	await expect(page.getByRole("button", { name: "用 GitHub 登录" })).toBeVisible();
-	await expect(page.locator("main")).toHaveText("后台用 GitHub 登录");
+	await expect(page.getByRole("button", { name: "使用 GitHub 登录" })).toBeVisible();
+	await expect(page.locator("main")).toHaveText("markOS使用 GitHub 登录");
 });
 
 test("ADMIN-04 says so when signing out did not work", async ({ page }) => {
 	await letIn(page);
 	await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 500, json: {} }));
 	await page.goto("/admin");
-	await page.getByRole("button", { name: "退出" }).click();
-	await expect(page.getByRole("alert")).toContainText("你还是登录状态");
+	await page.getByRole("button", { name: "退出登录" }).click();
+	await expect(page.getByRole("alert")).toContainText("退出失败，会话仍有效");
 });
 
 test("ADMIN-04 has no line under a title that only explains it", async ({ page }) => {
 	await letIn(page);
 	await page.goto("/admin");
-	await expect(page.getByRole("table", { name: "访客" })).toBeVisible();
-	await expect(page.locator("section > h2 + p, dd + dd")).toHaveCount(0);
+	await expect(visitors(page)).toBeVisible();
+	await expect(page.locator(":is(h1, h2) + p, section > header + p, dd + dd")).toHaveCount(0);
 });

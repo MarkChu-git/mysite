@@ -6,14 +6,14 @@ export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { en: "英文"
 
 export const TEXT_NAMES: Readonly<Record<TextKey, string>> = {
 	page_title: "网页标题",
-	page_description: "网页介绍",
+	page_description: "网页描述",
 	summary: "首页简介",
 	mark_note: "markOS 注释",
 	projects_title: "项目标题",
-	grains_title: "每天标题",
-	grains_detail: "图注一",
-	grains_source: "图注二",
-	light_title: "颜色标题",
+	grains_title: "贡献图标题",
+	grains_detail: "贡献图图注 1",
+	grains_source: "贡献图图注 2",
+	light_title: "光谱标题",
 	contact_title: "联系标题",
 };
 
@@ -28,55 +28,55 @@ export const LINK_NAMES: Readonly<Record<keyof Links, string>> = {
 export const sayProblem = ({ reason, detail = "" }: Problem): string => {
 	switch (reason) {
 		case "empty": {
-			return "这里不能空着";
+			return "必填";
 		}
 		case "line": {
-			return "不能换行，也不能有看不见的字符";
+			return "不能包含换行或不可见字符";
 		}
 		case "long": {
-			return `太长了，最多 ${detail} 个字`;
+			return `不能超过 ${detail} 个字符`;
 		}
 		case "stop": {
-			return "标题结尾不加句号";
+			return "标题末尾不应有句号";
 		}
 		case "untranslated": {
-			return "这一栏要写中文";
+			return "应为中文";
 		}
 		case "brace": {
-			return "有个花括号没写对，检查一下标记";
+			return "花括号格式错误";
 		}
 		case "missing": {
-			return `少了 ${detail}，原文里有`;
+			return `缺少标记 ${detail}`;
 		}
 		case "twice": {
-			return `${detail} 只能出现一次`;
+			return `标记 ${detail} 只能出现一次`;
 		}
 		case "unknown": {
-			return `原文里没有 ${detail}，不能用`;
+			return `未知标记 ${detail}`;
 		}
 		case "unpaired": {
-			return `${detail} 没有配对`;
+			return `标记 ${detail} 未配对`;
 		}
 		case "nested": {
-			return `${detail} 不能放在别的标记里面`;
+			return `标记 ${detail} 不能嵌套`;
 		}
 		case "hollow": {
-			return `${detail} 后面要有字`;
+			return `标记 ${detail} 内没有文字`;
 		}
 		case "address": {
-			return "要填 https:// 开头的完整地址";
+			return "应为 https:// 开头的完整 URL";
 		}
 		case "email": {
-			return "邮箱写得不对";
+			return "邮箱格式错误";
 		}
 		case "id": {
-			return "这个项目的编号有问题，删掉重新加一个";
+			return "项目 ID 无效，请删除后重新创建";
 		}
 		case "none-shown": {
-			return "至少要显示一个项目";
+			return "至少显示一个项目";
 		}
 		case "many": {
-			return `最多放 ${detail} 个项目`;
+			return `最多 ${detail} 个项目`;
 		}
 	}
 };
@@ -107,13 +107,13 @@ export const sayField = (content: Content, field: string): Said => {
 			return project
 				? {
 						name: `项目 ${project.name}`,
-						value: `${project.isShown ? "" : "不显示，"}${project.about.zh} / ${project.about.en} / ${project.href}`,
+						value: `${project.isShown ? "" : "已隐藏 / "}${project.about.zh} / ${project.about.en} / ${project.href}`,
 					}
-				: { name: "一个项目", value: "没有了" };
+				: { name: "项目", value: "已删除" };
 		}
 		default: {
 			return {
-				name: "项目的顺序",
+				name: "项目顺序",
 				value: content.projects.map(({ name }) => name).join("、"),
 			};
 		}

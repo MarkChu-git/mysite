@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useForm, useSelector } from "@tanstack/react-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useId, useMemo, useReducer, useState, type ReactNode } from "react";
 
 import { content as query, loadDesk, publish, RefusedError, restore } from "#/client/admin.ts";
@@ -27,9 +28,10 @@ import {
 import { canSave, firstDraft, nextDraft } from "#/domain/revisions.ts";
 
 import { Figure } from "../figures.tsx";
-import { color } from "../tokens.stylex.ts";
 import { LANGUAGE_NAMES, LINK_NAMES, sayField, sayProblem, TEXT_NAMES } from "./content-words.ts";
-import { Loaded, Panel } from "./kit.tsx";
+import { Icon } from "./icons.tsx";
+import { Badge, Loaded, Panel } from "./kit.tsx";
+import { look } from "./look.stylex.ts";
 import { formatTime } from "./words.ts";
 
 /** The characters that the site's own Chinese font does not have. The browser knows what it has. */
@@ -99,7 +101,9 @@ const TextField = ({
 			)}
 			<div id={`${id}-notes`} {...stylex.props(styles.notes)}>
 				{error !== undefined && <p {...stylex.props(styles.error)}>{error}</p>}
-				{missing.length > 0 && <p {...stylex.props(styles.advice)}>字体缺字：{missing.join("")}</p>}
+				{missing.length > 0 && (
+					<p {...stylex.props(styles.advice)}>字体缺少字形：{missing.join("")}</p>
+				)}
 			</div>
 		</div>
 	);
@@ -137,7 +141,28 @@ const Preview = ({ language, label, text }: PreviewProps) => {
 	);
 };
 
-const BAD = "#ff8a80";
+const versionOf = (revision: number): string => (revision === 0 ? "初始版本" : `v${revision}`);
+
+/** Fields, and what they say in one version. */
+const Said = ({
+	content,
+	fields,
+}: {
+	readonly content: Words;
+	readonly fields: readonly string[];
+}) => (
+	<dl {...stylex.props(styles.said)}>
+		{fields.map((field) => {
+			const { name, value } = sayField(content, field);
+			return (
+				<div key={field}>
+					<dt {...stylex.props(styles.quiet)}>{name}</dt>
+					<dd>{value}</dd>
+				</div>
+			);
+		})}
+	</dl>
+);
 
 interface HistoryProps {
 	readonly desk: Desk;
@@ -152,16 +177,12 @@ const History = ({ desk, isBusy, onRestore }: HistoryProps) => {
 	/** The changes of a revision, as far as the list goes back. */
 	const editsAt = (revision: number): Edits | null | undefined =>
 		revision === 0 ? {} : history.find((one) => one.revision === revision)?.edits;
-	const changesIn = (revision: number) => {
-		const [before, now] = [editsAt(revision - 1), editsAt(revision)];
-		if (!before || !now) {
-			return [];
-		}
-		const content = merge(base, now);
-		return differences(merge(base, before), content).map((field) => {
-			const { name, value } = sayField(content, field);
-			return { field, name, value };
-		});
+	const changesIn = (revision: number, edits: Edits) => {
+		const before = editsAt(revision - 1);
+		const content = merge(base, edits);
+		return (
+			<Said content={content} fields={before ? differences(merge(base, before), content) : []} />
+		);
 	};
 	const button = (revision: number, name: string) => {
 		const edits = editsAt(revision);
@@ -169,54 +190,48 @@ const History = ({ desk, isBusy, onRestore }: HistoryProps) => {
 			edits && (
 				<button
 					type="button"
-					aria-label={`恢复${name}`}
+					aria-label={`恢复 ${name}`}
+					title="恢复"
 					disabled={isBusy}
 					onClick={() => {
 						onRestore(revision, merge(base, edits));
 					}}
-					{...stylex.props(styles.button)}
+					{...stylex.props(styles.sign)}
 				>
-					恢复
+					<Icon of={RotateCcw} />
 				</button>
 			)
 		);
 	};
 	return (
-		<Panel title="历史">
+		<Panel title="版本历史" isFlush>
 			<ol {...stylex.props(styles.list)}>
 				{history.map(({ revision, at, restores, edits }) => (
 					<li key={revision} {...stylex.props(styles.version)}>
 						<div {...stylex.props(styles.what)}>
-							<p>
-								第 {revision} 版 <span {...stylex.props(styles.quiet)}>{formatTime(at)}</span>
-								{revision === latest && " 现在的"}
-								{restores !== null &&
-									(restores === 0 ? " 恢复成了原文" : ` 恢复自第 ${restores} 版`)}
+							<p {...stylex.props(styles.row)}>
+								<strong {...stylex.props(styles.strong)}>v{revision}</strong>
+								{formatTime(at)}
+								{revision === latest && <Badge tone="good">当前</Badge>}
+								{restores !== null && <Badge>恢复自 {versionOf(restores)}</Badge>}
+								{edits === null && <Badge>不兼容</Badge>}
 							</p>
-							{edits === null ? (
-								<p {...stylex.props(styles.quiet)}>已不适用</p>
-							) : (
+							{edits !== null && (
 								<details>
-									<summary {...stylex.props(styles.quiet)}>改动</summary>
-									<dl {...stylex.props(styles.said)}>
-										{changesIn(revision).map(({ field, name, value }) => (
-											<div key={field}>
-												<dt {...stylex.props(styles.quiet)}>{name}</dt>
-												<dd>{value}</dd>
-											</div>
-										))}
-									</dl>
+									<summary {...stylex.props(styles.quiet)}>更改</summary>
+									{changesIn(revision, edits)}
 								</details>
 							)}
 						</div>
-						{revision !== latest && button(revision, `第 ${revision} 版`)}
+						{revision !== latest && button(revision, versionOf(revision))}
 					</li>
 				))}
 				<li {...stylex.props(styles.version)}>
-					<div {...stylex.props(styles.what)}>
-						<p>原文{latest === 0 && " 现在的"}</p>
-					</div>
-					{latest !== 0 && button(0, "原文")}
+					<p {...stylex.props(styles.row)}>
+						<strong {...stylex.props(styles.strong)}>{versionOf(0)}</strong>
+						{latest === 0 && <Badge tone="good">当前</Badge>}
+					</p>
+					{latest !== 0 && button(0, versionOf(0))}
 				</li>
 			</ol>
 		</Panel>
@@ -236,11 +251,11 @@ const newProject = (): Project => ({
 
 type Outcome = "published" | "moved" | "signed-out" | "outdated" | "failed";
 const OUTCOMES: Readonly<Record<Outcome, string>> = {
-	published: "已发布，一分钟内生效",
-	moved: "别处刚发布了新的一版，已换成那一版，没有恢复",
-	"signed-out": "登录过期，改动还在，",
-	outdated: "网站更新过，请先抄下改动再刷新",
-	failed: "发布失败，改动还在，请再试一次",
+	published: "已发布，约 1 分钟后生效",
+	moved: "已有更新的版本发布，恢复未执行",
+	"signed-out": "会话已过期，更改已保留，",
+	outdated: "站点已更新，请复制更改后刷新",
+	failed: "发布失败，更改已保留，请重试",
 };
 
 const outcomeOf = (error: unknown): Outcome => {
@@ -328,6 +343,12 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 		withResolver: true,
 	});
 
+	const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+	const toggle = (id: string) => {
+		setOpened((ids) =>
+			ids.has(id) ? new Set([...ids].filter((one) => one !== id)) : new Set([...ids, id]),
+		);
+	};
 	const isReady = canSave(draft);
 	return (
 		<form
@@ -341,7 +362,7 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 		>
 			{!desk.isShown && (
 				<p role="alert" {...stylex.props(styles.warning)}>
-					已发布的内容不再适用，访客看到的是原文，请改好重新发布
+					已发布的内容与当前站点不兼容，访客看到的是初始版本，请修正后重新发布
 				</p>
 			)}
 			<fieldset disabled={draft.isSending} {...stylex.props(styles.fields)}>
@@ -362,156 +383,188 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 								)}
 							</form.Field>
 						))}
-						{LANGUAGES.map((language) => (
-							<Preview
-								key={language}
-								language={language}
-								label={`${LANGUAGE_NAMES[language]}预览`}
-								text={words.texts[language].summary}
-							/>
-						))}
 					</Pair>
 				</Panel>
-				<Panel title="标题和说明">
-					{TEXT_KEYS.filter((key) => key !== "summary").map((key) => (
-						<Pair key={key}>
-							{LANGUAGES.map((language) => (
-								<form.Field key={language} name={`texts.${language}.${key}`}>
-									{({ name, state, handleChange, handleBlur }) => (
-										<TextField
-											label={`${TEXT_NAMES[key]}（${LANGUAGE_NAMES[language]}）`}
-											language={language}
-											value={state.value}
-											onChange={handleChange}
-											onBlur={handleBlur}
-											error={problems.get(name)}
-										/>
-									)}
-								</form.Field>
-							))}
-						</Pair>
-					))}
+				<Panel title="标题与说明">
+					<div {...stylex.props(styles.pairs)}>
+						{TEXT_KEYS.filter((key) => key !== "summary").map((key) => (
+							<Pair key={key}>
+								{LANGUAGES.map((language) => (
+									<form.Field key={language} name={`texts.${language}.${key}`}>
+										{({ name, state, handleChange, handleBlur }) => (
+											<TextField
+												label={`${TEXT_NAMES[key]}（${LANGUAGE_NAMES[language]}）`}
+												language={language}
+												value={state.value}
+												onChange={handleChange}
+												onBlur={handleBlur}
+												error={problems.get(name)}
+											/>
+										)}
+									</form.Field>
+								))}
+							</Pair>
+						))}
+					</div>
 				</Panel>
-				<Panel title="项目">
+				<Panel
+					title="项目"
+					count={String(words.projects.length)}
+					isFlush
+					tools={
+						<button
+							type="button"
+							onClick={() => {
+								const project = newProject();
+								form.setFieldValue("projects", (all) => [project, ...all]);
+								toggle(project.id);
+							}}
+							{...stylex.props(styles.button)}
+						>
+							<Icon of={Plus} />
+							新建项目
+						</button>
+					}
+				>
 					<form.Field name="projects" mode="array">
 						{(list) => (
 							<>
-								<button
-									type="button"
-									onClick={() => {
-										form.setFieldValue("projects", (all) => [newProject(), ...all]);
-									}}
-									{...stylex.props(styles.button, styles.add)}
-								>
-									加一个项目
-								</button>
 								{problems.has("projects") && (
-									<p role="alert" {...stylex.props(styles.error)}>
+									<p role="alert" {...stylex.props(styles.error, styles.many)}>
 										{problems.get("projects")}
 									</p>
 								)}
-								<ol {...stylex.props(styles.projects)}>
-									{list.state.value.map(({ id, name }, index) => {
+								<ol aria-label="项目">
+									{list.state.value.map(({ id, name, href, isShown }, index) => {
 										const isOwn = !desk.base.projects.some((project) => project.id === id);
 										const called = name.trim() || "新项目";
+										const isOpen =
+											opened.has(id) ||
+											[...problems.keys()].some((path) => path.startsWith(`projects[${index}]`));
 										return (
 											<li key={id} aria-label={called} {...stylex.props(styles.project)}>
-												<div {...stylex.props(styles.figure)}>
-													<Figure id={id} />
+												<div {...stylex.props(styles.line)}>
+													<button
+														type="button"
+														aria-label={`编辑 ${called}`}
+														aria-expanded={isOpen}
+														onClick={() => {
+															toggle(id);
+														}}
+														{...stylex.props(styles.open)}
+													>
+														<span {...stylex.props(styles.figure, !isShown && styles.hidden)}>
+															<Figure id={id} />
+														</span>
+														<span {...stylex.props(styles.names)}>
+															<strong {...stylex.props(styles.strong)}>{called}</strong>
+															<span {...stylex.props(styles.quiet, styles.short)}>
+																{href.replace(/^https:\/\//u, "")}
+															</span>
+														</span>
+														<span {...stylex.props(styles.arrow, isOpen && styles.up)}>
+															<Icon of={ChevronDown} />
+														</span>
+													</button>
+													<button
+														type="button"
+														aria-label={`上移 ${called}`}
+														title="上移"
+														disabled={index === 0}
+														onClick={() => {
+															list.swapValues(index, index - 1);
+														}}
+														{...stylex.props(styles.sign)}
+													>
+														<Icon of={ArrowUp} />
+													</button>
+													<button
+														type="button"
+														aria-label={`下移 ${called}`}
+														title="下移"
+														disabled={index === list.state.value.length - 1}
+														onClick={() => {
+															list.swapValues(index, index + 1);
+														}}
+														{...stylex.props(styles.sign)}
+													>
+														<Icon of={ArrowDown} />
+													</button>
+													{isOwn && (
+														<button
+															type="button"
+															aria-label={`删除 ${called}`}
+															title="删除"
+															onClick={() => {
+																list.removeValue(index);
+															}}
+															{...stylex.props(styles.sign)}
+														>
+															<Icon of={Trash2} />
+														</button>
+													)}
+													<form.Field name={`projects[${index}].isShown`}>
+														{(field) => (
+															<input
+																type="checkbox"
+																role="switch"
+																aria-checked={field.state.value}
+																aria-label="显示"
+																title="显示"
+																checked={field.state.value}
+																onChange={({ target }) => {
+																	field.handleChange(target.checked);
+																}}
+																{...stylex.props(styles.switch)}
+															/>
+														)}
+													</form.Field>
 												</div>
-												<div {...stylex.props(styles.about)}>
-													<Pair>
-														<form.Field name={`projects[${index}].name`}>
-															{(field) => (
-																<TextField
-																	label="名字"
-																	value={field.state.value}
-																	onChange={field.handleChange}
-																	error={
-																		problems.get(field.name) ??
-																		problems.get(`projects[${index}].id`)
-																	}
-																/>
-															)}
-														</form.Field>
-														<form.Field name={`projects[${index}].href`}>
-															{(field) => (
-																<TextField
-																	label="地址"
-																	value={field.state.value}
-																	onChange={field.handleChange}
-																	error={problems.get(field.name)}
-																/>
-															)}
-														</form.Field>
-														{LANGUAGES.map((language) => (
-															<form.Field
-																key={language}
-																name={`projects[${index}].about.${language}`}
-															>
+												{isOpen && (
+													<div {...stylex.props(styles.about)}>
+														<Pair>
+															<form.Field name={`projects[${index}].name`}>
 																{(field) => (
 																	<TextField
-																		label={`一句话介绍（${LANGUAGE_NAMES[language]}）`}
-																		language={language}
+																		label="名称"
+																		value={field.state.value}
+																		onChange={field.handleChange}
+																		error={
+																			problems.get(field.name) ??
+																			problems.get(`projects[${index}].id`)
+																		}
+																	/>
+																)}
+															</form.Field>
+															<form.Field name={`projects[${index}].href`}>
+																{(field) => (
+																	<TextField
+																		label="URL"
 																		value={field.state.value}
 																		onChange={field.handleChange}
 																		error={problems.get(field.name)}
 																	/>
 																)}
 															</form.Field>
-														))}
-													</Pair>
-													<div {...stylex.props(styles.row)}>
-														<form.Field name={`projects[${index}].isShown`}>
-															{(field) => (
-																<label {...stylex.props(styles.check)}>
-																	<input
-																		type="checkbox"
-																		checked={field.state.value}
-																		onChange={({ target }) => {
-																			field.handleChange(target.checked);
-																		}}
-																	/>
-																	显示
-																</label>
-															)}
-														</form.Field>
-														<button
-															type="button"
-															aria-label={`把 ${called} 往前移`}
-															disabled={index === 0}
-															onClick={() => {
-																list.swapValues(index, index - 1);
-															}}
-															{...stylex.props(styles.button)}
-														>
-															往前移
-														</button>
-														<button
-															type="button"
-															aria-label={`把 ${called} 往后移`}
-															disabled={index === list.state.value.length - 1}
-															onClick={() => {
-																list.swapValues(index, index + 1);
-															}}
-															{...stylex.props(styles.button)}
-														>
-															往后移
-														</button>
-														{isOwn && (
-															<button
-																type="button"
-																aria-label={`删掉 ${called}`}
-																onClick={() => {
-																	list.removeValue(index);
-																}}
-																{...stylex.props(styles.button)}
-															>
-																删掉
-															</button>
-														)}
+															{LANGUAGES.map((language) => (
+																<form.Field
+																	key={language}
+																	name={`projects[${index}].about.${language}`}
+																>
+																	{(field) => (
+																		<TextField
+																			label={`简介（${LANGUAGE_NAMES[language]}）`}
+																			language={language}
+																			value={field.state.value}
+																			onChange={field.handleChange}
+																			error={problems.get(field.name)}
+																		/>
+																	)}
+																</form.Field>
+															))}
+														</Pair>
 													</div>
-												</div>
+												)}
 											</li>
 										);
 									})}
@@ -538,28 +591,32 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 					</Pair>
 				</Panel>
 			</fieldset>
-			<History
-				desk={desk}
-				isBusy={isChanged || !isReady}
-				onRestore={(restores, wanted) => {
-					send.mutate({ words: wanted, restores });
-				}}
-			/>
+			<div {...stylex.props(styles.rail)}>
+				<Panel title="预览">
+					<div {...stylex.props(styles.previews)}>
+						{LANGUAGES.map((language) => (
+							<Preview
+								key={language}
+								language={language}
+								label={`${LANGUAGE_NAMES[language]}预览`}
+								text={words.texts[language].summary}
+							/>
+						))}
+					</div>
+				</Panel>
+				<History
+					desk={desk}
+					isBusy={isChanged || !isReady}
+					onRestore={(restores, wanted) => {
+						send.mutate({ words: wanted, restores });
+					}}
+				/>
+			</div>
 			<div {...stylex.props(styles.bar)}>
 				{newer && draft.newer !== undefined && (
 					<div role="alert" {...stylex.props(styles.newer)}>
-						<p>别处刚发布了第 {newer.revision} 版，不同的地方是</p>
-						<dl {...stylex.props(styles.said)}>
-							{differences(words, wordsOf(newer)).map((field) => {
-								const { name, value } = sayField(wordsOf(newer), field);
-								return (
-									<div key={field}>
-										<dt {...stylex.props(styles.quiet)}>{name}</dt>
-										<dd>{value}</dd>
-									</div>
-								);
-							})}
-						</dl>
+						<p {...stylex.props(styles.strong)}>v{newer.revision} 已发布，与当前更改冲突</p>
+						<Said content={wordsOf(newer)} fields={differences(words, wordsOf(newer))} />
 						<div {...stylex.props(styles.row)}>
 							<button
 								type="button"
@@ -569,7 +626,7 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 								}}
 								{...stylex.props(styles.button)}
 							>
-								用那一版
+								采用 v{newer.revision}
 							</button>
 							<button
 								type="button"
@@ -581,14 +638,14 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 								}}
 								{...stylex.props(styles.button)}
 							>
-								用我的
+								保留我的更改
 							</button>
 						</div>
 					</div>
 				)}
 				{leaving.status === "blocked" && (
-					<div role="alertdialog" aria-label="还有改动没发布" {...stylex.props(styles.row)}>
-						<p>还有改动没发布</p>
+					<div role="alertdialog" aria-label="有未发布的更改" {...stylex.props(styles.row)}>
+						<p {...stylex.props(styles.status)}>有未发布的更改</p>
 						<button
 							type="button"
 							onClick={() => {
@@ -596,7 +653,7 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 							}}
 							{...stylex.props(styles.button)}
 						>
-							留下
+							继续编辑
 						</button>
 						<button
 							type="button"
@@ -605,25 +662,25 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 							}}
 							{...stylex.props(styles.button)}
 						>
-							离开
+							放弃并离开
 						</button>
 					</div>
 				)}
 				<div {...stylex.props(styles.row)}>
 					<p role="status" {...stylex.props(styles.status)}>
 						{draft.isSending
-							? "正在发布"
+							? "发布中"
 							: problems.size > 0
-								? `有 ${problems.size} 处要改`
+								? `${problems.size} 处错误`
 								: isChanged
-									? `${changes.length} 处改动没发布`
+									? `${changes.length} 处更改未发布`
 									: ""}{" "}
 						{outcome !== undefined && !draft.isSending && (
 							<span {...stylex.props(outcome !== "published" && styles.error)}>
 								{OUTCOMES[outcome]}
 								{outcome === "signed-out" && (
 									<a href="/admin" target="_blank" rel="noreferrer" {...stylex.props(styles.link)}>
-										去新标签页登录
+										重新登录
 									</a>
 								)}
 							</span>
@@ -638,7 +695,7 @@ const Editor = ({ first }: { readonly first: Desk }) => {
 						}}
 						{...stylex.props(styles.button)}
 					>
-						放弃改动
+						放弃更改
 					</button>
 					<button
 						type="submit"
@@ -657,106 +714,196 @@ export const Content = () => (
 	<Loaded query={useQuery(query)}>{(desk) => <Editor first={desk} />}</Loaded>
 );
 
-const NARROW = "@media (max-width: 760px)";
+const NARROW = "@media (max-width: 860px)";
+const MIDDLE = "@media (max-width: 1180px)";
 
 const styles = stylex.create({
+	form: {
+		display: "grid",
+		gridTemplateColumns: { default: "minmax(0, 1fr) 360px", [MIDDLE]: "minmax(0, 1fr)" },
+		alignItems: "start",
+		gap: 12,
+		minWidth: 0,
+	},
+	fields: { display: "grid", gap: 12, minWidth: 0, borderWidth: 0 },
+	rail: {
+		position: { default: "sticky", [MIDDLE]: "static" },
+		top: 70,
+		display: "grid",
+		gap: 12,
+		minWidth: 0,
+	},
+	previews: { display: "grid", gap: 20 },
+	pairs: { display: "grid", gap: 14 },
 	pair: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [NARROW]: "minmax(0, 1fr)" },
-		gap: "0.75rem 1rem",
+		gap: "12px 16px",
 	},
-	field: { display: "grid", alignContent: "start", gap: "0.25rem", minWidth: 0 },
-	label: { fontSize: "0.8125rem", color: color.quiet },
+	field: { display: "grid", alignContent: "start", gap: 4, minWidth: 0 },
+	label: { fontSize: 12, color: look.quiet },
 	input: {
 		width: "100%",
-		minHeight: "2.5rem",
-		padding: "0.5rem 0.75rem",
+		minHeight: 34,
+		paddingBlock: 6,
+		paddingInline: 10,
 		fontFamily: "inherit",
 		// A phone enlarges the page for anything smaller.
-		fontSize: "1rem",
-		lineHeight: 1.5,
-		color: color.text,
-		backgroundColor: color.page,
+		fontSize: { default: 13, "@media (pointer: coarse)": 16 },
+		lineHeight: 1.6,
+		color: look.text,
+		outline: "none",
+		backgroundColor: look.raised,
 		borderWidth: 1,
 		borderStyle: "solid",
-		borderColor: color.line,
-		borderRadius: 9,
+		borderColor: { default: look.line, ":focus": look.accent },
+		borderRadius: 7,
 		opacity: { default: 1, ":disabled": 0.5 },
 	},
-	long: { display: "block", resize: "vertical", fieldSizing: "content", minHeight: "6rem" },
-	wrong: { borderColor: BAD },
-	notes: { display: "grid", gap: "0.125rem", fontSize: "0.8125rem", lineHeight: 1.5 },
-	error: { color: BAD },
-	advice: { color: "#ffc37a" },
+	long: { display: "block", resize: "vertical", fieldSizing: "content", minHeight: 96 },
+	wrong: { borderColor: look.poor },
+	notes: { display: "grid", gap: 2, fontSize: 12 },
+	error: { color: look.poor },
+	advice: { color: look.fair },
+	warning: { gridColumn: "1 / -1", color: look.fair },
+	quiet: { fontSize: 12, color: look.quiet },
+	strong: { fontWeight: 560, color: look.text },
 	text: {
 		fontFamily:
 			'"Geist Variable", "Source Han Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif',
-		fontSize: "1.25rem",
+		fontSize: 16,
 		fontWeight: 560,
-		lineHeight: { default: 1.4, ":lang(zh)": 1.6 },
-		letterSpacing: { default: "-0.02em", ":lang(zh)": "0" },
-		color: color.quiet,
+		lineHeight: { default: 1.45, ":lang(zh)": 1.65 },
+		letterSpacing: { default: "-0.015em", ":lang(zh)": "0" },
+		color: look.quiet,
 		textWrap: "pretty",
 	},
 	marked: {
-		color: color.text,
+		color: look.text,
 		textDecorationLine: "underline",
 		textDecorationThickness: 1,
 		textUnderlineOffset: "0.2em",
 	},
-	list: { display: "grid", gap: "0.75rem", fontSize: "0.875rem" },
+	list: { display: "grid", maxHeight: 420, overflowY: "auto" },
 	version: {
 		display: "flex",
 		justifyContent: "space-between",
 		alignItems: "start",
-		gap: "1rem",
-		paddingBlockStart: "0.75rem",
+		gap: 12,
+		minHeight: 40,
+		paddingBlock: 8,
+		paddingInline: 16,
 		borderTopWidth: 1,
 		borderTopStyle: "solid",
-		borderTopColor: color.faint,
+		borderTopColor: look.line,
 	},
-	what: { display: "grid", gap: "0.25rem", minWidth: 0 },
-	form: { display: "grid", gap: "1rem", minWidth: 0 },
-	fields: { display: "grid", gap: "1rem", minWidth: 0, borderWidth: 0 },
-	warning: { color: "#ffc37a" },
-	quiet: { color: color.quiet },
-	projects: { display: "grid", gap: "1.5rem" },
-	project: {
+	what: { display: "grid", gap: 4, minWidth: 0 },
+	many: { paddingInline: 16, paddingBottom: 10 },
+	project: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: look.line },
+	line: { display: "flex", alignItems: "center", gap: 4, paddingInlineEnd: 16 },
+	open: {
+		display: "flex",
+		flexGrow: 1,
+		alignItems: "center",
+		gap: 12,
+		minWidth: 0,
+		paddingBlock: 8,
+		paddingInlineStart: 16,
+		textAlign: "start",
+		backgroundColor: { default: null, ":hover": look.hover },
+	},
+	figure: {
+		"--play": "paused",
+		flexShrink: 0,
+		width: 72,
+		height: 45,
+		overflow: "hidden",
+		borderRadius: 6,
+		backgroundColor: look.page,
+	},
+	hidden: { opacity: 0.35 },
+	names: { display: "grid", minWidth: 0 },
+	short: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+	arrow: { display: "flex", marginInlineStart: "auto", marginInlineEnd: 8 },
+	up: { transform: "rotate(180deg)" },
+	about: { padding: "4px 16px 16px" },
+	sign: {
 		display: "grid",
-		gridTemplateColumns: { default: "10rem minmax(0, 1fr)", [NARROW]: "minmax(0, 1fr)" },
-		gap: "0.75rem 1.25rem",
-		paddingBlockStart: "1rem",
-		borderTopWidth: 1,
-		borderTopStyle: "solid",
-		borderTopColor: color.line,
+		flexShrink: 0,
+		placeItems: "center",
+		width: 28,
+		height: 28,
+		borderRadius: 6,
+		backgroundColor: { default: null, ":hover": look.chosen },
+		opacity: { default: 1, ":disabled": 0.3 },
 	},
-	figure: { "--play": "running", height: "6.25rem" },
-	about: { display: "grid", gap: "0.75rem", minWidth: 0 },
-	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem 0.75rem" },
-	check: { display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.875rem" },
-	button: {
-		minHeight: "2.25rem",
-		paddingInline: "0.875rem",
+	switch: {
+		position: "relative",
+		flexShrink: 0,
+		appearance: "none",
+		width: 30,
+		height: 18,
+		marginInlineStart: 8,
 		borderRadius: 9,
-		fontSize: "0.875rem",
-		backgroundColor: color.line,
+		cursor: "pointer",
+		backgroundColor: { default: "rgb(255 255 255 / 0.16)", ":checked": look.accent },
+		transitionProperty: "background-color",
+		transitionDuration: "120ms",
+		"::before": {
+			content: "''",
+			position: "absolute",
+			top: 2,
+			left: 2,
+			width: 14,
+			height: 14,
+			borderRadius: 7,
+			backgroundColor: "#fff",
+			transform: { default: null, ":checked": "translateX(12px)" },
+			transitionProperty: "transform",
+			transitionDuration: "120ms",
+		},
+	},
+	row: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 },
+	button: {
+		display: "inline-flex",
+		alignItems: "center",
+		gap: 6,
+		minHeight: 30,
+		paddingInline: 12,
+		borderRadius: 7,
+		fontWeight: 500,
+		color: look.text,
+		backgroundColor: { default: look.chosen, ":hover": "rgb(255 255 255 / 0.12)" },
 		opacity: { default: 1, ":disabled": 0.4 },
 	},
-	add: { justifySelf: "start" },
-	main: { fontWeight: 620, color: color.page, backgroundColor: color.text },
+	main: { backgroundColor: { default: look.accent, ":hover": "#7b86ee" } },
 	link: { textDecorationLine: "underline" },
-	status: { flexGrow: 1, minWidth: 0, fontSize: "0.875rem" },
+	status: { flexGrow: 1, minWidth: 0 },
 	// Stays in sight, however long the page is.
 	bar: {
 		position: "sticky",
-		bottom: "0.75rem",
+		zIndex: 1,
+		bottom: { default: 12, [NARROW]: "calc(68px + env(safe-area-inset-bottom))" },
+		gridColumn: "1 / -1",
 		display: "grid",
-		gap: "0.75rem",
-		padding: "0.75rem 1rem",
-		borderRadius: 14,
-		backgroundColor: "#1d1d1b",
+		gap: 12,
+		paddingBlock: 8,
+		paddingInline: 12,
+		paddingInlineStart: 16,
+		borderRadius: 10,
+		borderWidth: 1,
+		borderStyle: "solid",
+		borderColor: "rgb(255 255 255 / 0.1)",
+		backgroundColor: look.raised,
 		boxShadow: "0 12px 40px rgb(0 0 0 / 0.6)",
 	},
-	newer: { display: "grid", gap: "0.75rem", fontSize: "0.875rem" },
-	said: { display: "grid", gap: "0.5rem", maxHeight: "40svh", overflowY: "auto" },
+	newer: { display: "grid", gap: 10 },
+	said: {
+		display: "grid",
+		gap: 8,
+		maxHeight: "40svh",
+		paddingTop: 6,
+		overflowY: "auto",
+		overflowWrap: "anywhere",
+	},
 });
