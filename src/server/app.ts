@@ -1,5 +1,5 @@
 import { D1Client } from "@effect/sql-d1";
-import { ByteSize, Effect, Layer, Logger, ManagedRuntime, Random } from "effect";
+import { ByteSize, Clock, Effect, Layer, Logger, ManagedRuntime, Random } from "effect";
 import {
 	FetchHttpClient,
 	type HttpClient,
@@ -13,7 +13,7 @@ import { HttpApiBuilder, HttpApiMiddleware } from "effect/http-api";
 import { colourOf, drawLight, type Colour } from "#/domain/colours.ts";
 import type { Contributions } from "#/domain/contributions.ts";
 
-import { Api } from "./contract.ts";
+import { Api, type Spectrum } from "./contract.ts";
 import { HandlersLive } from "./handlers.ts";
 import { History } from "./history.ts";
 import { Limiter } from "./limiter.ts";
@@ -65,6 +65,8 @@ export interface App {
 /** Before the first visitor has left a colour, the light is that of a warm lamp. */
 const LAMP = 604;
 
+const FRESH_MS = 60_000;
+
 /** Everything behind `/api`. Tests pass their own bindings and their own way out to the network. */
 export const makeApp = (
 	bindings: Bindings,
@@ -75,17 +77,28 @@ export const makeApp = (
 		History.layer(bindings.GITHUB_TOKEN).pipe(Layer.provide(http)),
 	).pipe(Layer.provide(database(bindings)), Layer.provideMerge(Logs));
 	const runtime = ManagedRuntime.make(services);
-	/** Every page asks for this, so the database is asked at most once a minute. */
-	const spectrum = Effect.runSync(
-		Effect.cachedWithTTL(
-			Effect.flatMap(SpectrumStore, ({ read }) => read).pipe(
-				Effect.map(({ counts }) => counts),
-				Effect.timeout("1 second"),
-				Effect.catch((error) =>
-					Effect.as(Effect.logError("The light could not be read", error), []),
-				),
+	let kept: { readonly counts: Spectrum["counts"]; readonly until: number } = {
+		counts: [],
+		until: 0,
+	};
+	/**
+	 * Every page asks for this, so an answer is kept for a minute. Each request that finds nothing
+	 * kept asks the database itself: Workers must not wait for another request's work.
+	 */
+	const spectrum = Effect.gen(function* () {
+		const now = yield* Clock.currentTimeMillis;
+		if (now < kept.until) {
+			return kept.counts;
+		}
+		const { counts } = yield* Effect.flatMap(SpectrumStore, ({ read }) => read);
+		kept = { counts, until: now + FRESH_MS };
+		return counts;
+	}).pipe(
+		Effect.timeout("1 second"),
+		Effect.catch((error) =>
+			Effect.logError("The light could not be read", error).pipe(
+				Effect.andThen(Effect.sync(() => kept.counts)),
 			),
-			"1 minute",
 		),
 	);
 	const { handler } = HttpRouter.toWebHandler(
