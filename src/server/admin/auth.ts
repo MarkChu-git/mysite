@@ -2,8 +2,9 @@
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 
-/** GitHub's number for the owner. It stays the same when the name changes. */
-export const OWNER = "182319871";
+import { isOwner, type Who } from "#/domain/gate.ts";
+
+export { OWNER } from "#/domain/gate.ts";
 
 export interface AuthSecrets {
 	readonly BETTER_AUTH_SECRET: string;
@@ -27,7 +28,7 @@ export const makeAuth = (database: D1Database, secrets: AuthSecrets, origin: str
 				// Nobody else even becomes a user.
 				mapProfileToUser: ({ id }) => {
 					// GitHub sends a number, although its type says that it is a string.
-					if (Number(id) !== Number(OWNER)) {
+					if (!isOwner(Number(id).toString())) {
 						throw new APIError(
 							"FOUND",
 							{ message: "Only for the owner" },
@@ -64,20 +65,20 @@ export const makeAuth = (database: D1Database, secrets: AuthSecrets, origin: str
 
 export type Auth = ReturnType<typeof makeAuth>;
 
-/** Whether a request comes from the owner. Everything private asks this first. */
-export const isOwner = async (
+/** What is known about whoever sends a request. The door in `gate.ts` makes up its mind about it. */
+export const sessionOf = async (
 	auth: Auth,
 	database: D1Database,
 	headers: Headers,
-): Promise<boolean> => {
+): Promise<Who> => {
 	const session = await auth.api.getSession({ headers });
 	if (session === null) {
-		return false;
+		return { hasSession: false, accounts: [] };
 	}
-	// A session alone is not enough: its user has to be the one that GitHub knows by this number.
-	const owner = await database
-		.prepare("SELECT 1 FROM account WHERE userId = ? AND providerId = 'github' AND accountId = ?")
-		.bind(session.user.id, OWNER)
-		.first();
-	return owner !== null;
+	// A session alone is not enough: the door compares GitHub's number for its user, too.
+	const { results } = await database
+		.prepare("SELECT accountId FROM account WHERE userId = ? AND providerId = 'github'")
+		.bind(session.user.id)
+		.all<{ readonly accountId: string }>();
+	return { hasSession: true, accounts: results.map(({ accountId }) => accountId) };
 };

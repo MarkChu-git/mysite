@@ -106,3 +106,42 @@
 
 - **WHEN** 打开 SEO 页或点再查一次
 - **THEN** 浏览器重新读取 `/` 和 `/zh` 并给出每页的结果
+
+### Requirement: 门的行为经过证明
+
+决定放行还是拒绝的 MUST 是一个纯函数，线上运行的和被验证的 MUST 是同一份代码；每条性质 MUST 有一个故意改坏的变体证明检查会失败。
+
+#### Scenario: ADMIN-40 谁能读
+
+- **WHEN** 请求没有会话、cookie 是伪造的，或会话属于别的 GitHub 账号
+- **THEN** 不返回任何数据；只有站长的有效会话才能读到数据
+
+#### Scenario: ADMIN-41 旧 cookie
+
+- **WHEN** 会话已经退出或过期，之后任何时候再用原来的 cookie
+- **THEN** 一律返回 401
+
+#### Scenario: ADMIN-42 陌生人不留痕迹
+
+- **WHEN** 别的 GitHub 账号尝试登录
+- **THEN** 数据库里不留下用户、会话或账号记录
+
+#### Scenario: ADMIN-43 跨站请求
+
+- **WHEN** 请求来自别的网站、写入不是 JSON，或写的不是内容
+- **THEN** 拒绝（403、415 或 405），什么都不改
+
+#### Scenario: ADMIN-44 站长总能进来
+
+- **WHEN** 登录已经配置好，站长登录
+- **THEN** 无论之前发生过什么都能进来，并且门允许写内容
+
+#### Scenario: ADMIN-45 没有别的入口
+
+- **WHEN** 请求发到别的域名，或 `/api/auth` 下除发起登录、GitHub 回调、退出以外的地址
+- **THEN** 返回 404，Better Auth 不会看到它
+
+#### Scenario: ADMIN-46 塞不满数据库
+
+- **WHEN** 同一地址登录请求过多，或请求体超过 4 KB
+- **THEN** 返回 429 或 413，不交给 Better Auth；反复发起登录不在数据库留下记录

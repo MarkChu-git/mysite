@@ -255,10 +255,11 @@ describe("ADMIN-25 what Google knows", () => {
 });
 
 describe("ADMIN-26 the endpoint", () => {
-	const ORIGIN = "https://site.test";
+	const ORIGIN = "https://markos.cat";
 	const BETTER_AUTH_SECRET = "a-secret-of-this-test-that-is-long-enough";
 	const READY: AdminBindings = {
 		DB: env.DB,
+		LIMITER: env.LIMITER,
 		BETTER_AUTH_SECRET,
 		GITHUB_CLIENT_ID: "client",
 		GITHUB_CLIENT_SECRET: "hidden",

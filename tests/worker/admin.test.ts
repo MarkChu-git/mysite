@@ -7,15 +7,16 @@ import { makeAuth, OWNER } from "#/server/admin/auth.ts";
 import type { Fetch } from "#/server/admin/cloudflare.ts";
 import { admin, type AdminBindings } from "#/server/admin/index.ts";
 
-import { migrate, rows } from "./setup.ts";
+import { limiter, migrate, rows } from "./setup.ts";
 
-const ORIGIN = "https://site.test";
+const ORIGIN = "https://markos.cat";
 const SECRETS = {
 	BETTER_AUTH_SECRET: "a-secret-of-this-test-that-is-long-enough",
 	GITHUB_CLIENT_ID: "client",
 	GITHUB_CLIENT_SECRET: "hidden",
 };
-const READY: AdminBindings = { DB: env.DB, ...SECRETS, ANALYTICS_TOKEN: "statistics" };
+const LIMITER = limiter(() => true);
+const READY: AdminBindings = { DB: env.DB, LIMITER, ...SECRETS, ANALYTICS_TOKEN: "statistics" };
 const PATHS = ["me", "traffic", "visitor", "health", "search", "nothing"] as const;
 
 beforeAll(migrate);
@@ -125,7 +126,7 @@ describe("the gate", () => {
 
 	it("ADMIN-01 stays shut until it is set up", async () => {
 		for (const path of ["/api/admin/me", "/api/auth/get-session"]) {
-			const response = await admin(new Request(`${ORIGIN}${path}`), { DB: env.DB });
+			const response = await admin(new Request(`${ORIGIN}${path}`), { DB: env.DB, LIMITER });
 			expect(response.status).toBe(503);
 		}
 	});

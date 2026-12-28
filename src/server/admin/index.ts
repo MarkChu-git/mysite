@@ -1,12 +1,16 @@
 /** Everything behind `/api/auth` and `/api/admin`. It loads only when somebody asks for it. */
+import { SITE_URL } from "#/content/site.ts";
 import { HOSTS, RANGES, type Host, type Range } from "#/domain/admin.ts";
+import { isHome, type Refusal } from "#/domain/gate.ts";
 
-import { isOwner, makeAuth, type Auth } from "./auth.ts";
+import { makeAuth, type Auth } from "./auth.ts";
 import { makeCloudflare, type Fetch, type Question } from "./cloudflare.ts";
+import { ask } from "./door.ts";
 import { google } from "./google.ts";
 
 export interface AdminBindings {
 	readonly DB: D1Database;
+	readonly LIMITER: RateLimit;
 	/** Signs the sessions of the admin pages. Without these three nobody can sign in. */
 	readonly BETTER_AUTH_SECRET?: string;
 	readonly GITHUB_CLIENT_ID?: string;
@@ -85,6 +89,17 @@ const data = async (
 	}
 };
 
+const REFUSALS: Readonly<Record<Refusal, string>> = {
+	401: "Sign in first",
+	403: "Not from another site",
+	404: "Not found",
+	405: "Method not allowed",
+	413: "Too large",
+	415: "Only JSON",
+	429: "Too many requests",
+	503: "Signing in is not set up",
+};
+
 /** One gate in front of everything: without the owner's session there is nothing but a refusal. */
 export const admin = async (
 	request: Request,
@@ -92,18 +107,23 @@ export const admin = async (
 	http: Fetch = fetch,
 ): Promise<Response> => {
 	const url = new URL(request.url);
-	const auth = authFor(env, url.origin);
-	if (auth === undefined) {
-		return problem(503, "Signing in is not set up");
-	}
-	if (url.pathname.startsWith("/api/auth/")) {
-		return auth.handler(request);
-	}
-	if (!(await isOwner(auth, env.DB, request.headers))) {
-		return problem(401, "Sign in first");
-	}
-	if (request.method !== "GET") {
-		return problem(405, "Method not allowed");
+	// Better Auth trusts the origin that it is made for, so it is made for no other.
+	const auth = isHome(url.origin, SITE_URL) ? authFor(env, url.origin) : undefined;
+	const door = await ask(request, env, auth);
+	switch (door.type) {
+		case "refuse": {
+			return problem(door.status, REFUSALS[door.status]);
+		}
+		case "handOver": {
+			return door.auth.handler(door.request);
+		}
+		case "write": {
+			// Nothing can be changed yet.
+			return problem(405, REFUSALS[405]);
+		}
+		case "read": {
+			break;
+		}
 	}
 	if (url.pathname === "/api/admin/me") {
 		return answer({ isOwner: true });

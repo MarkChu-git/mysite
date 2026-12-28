@@ -115,7 +115,7 @@
 | 双语，以及句子里嵌组件 | Paraglide，`@inlang/paraglide-js-react` |
 | 中文字体子集 | Google Fonts 的 `text` 参数，由 `font:zh` 取回 |
 | RSS 校验与解析 | fast-xml-validator、fast-xml-parser |
-| 浏览器端接口调用与状态 | Effect Atom，由同一份契约生成（因此不再需要 TanStack Query） |
+| 浏览器端接口调用与状态 | Effect Atom，由同一份契约生成；后台另用 TanStack Query，见 D10 |
 | 真实用户性能 | web-vitals |
 | 音效 | Cuelume（默认关闭） |
 | 限流 | Cloudflare Rate Limiting |
@@ -158,6 +158,9 @@
 - **界面用 TanStack 的 Query、Table 和 Charts。** 分别负责定时刷新与失败重试、排序、坐标轴与提示。跟路由出自同一家，图表直接画 SVG，不需要放宽内容安全策略。
 - **没有加 Elysia。** 公开接口已经有 Effect 一层，后台只有几个读取地址，再加一个框架只多一份要学的东西。
 - **页面外壳不含数据。** 服务器不渲染后台的内容，没登录的人拿到的只有登录按钮；所有数据都在 `/api/admin/*`，门只有一处。
+- **门经过证明。** 放行还是拒绝由 `src/domain/gate.ts` 里的纯函数决定，线上运行和被验证的是同一份代码。TLA+ 让站长、陌生人和攻击者（重放旧 cookie、伪造 cookie、跨站请求）以任意顺序行动，会话随时可能过期或退出，配置随时可能丢失，穷举全部 86 个状态。Dafny 对任意数量的用户、会话、请求和任意路径证明：只有站长的有效会话能读写，旧 cookie 永远失效，陌生人不留记录，跨站写入不会执行，只有三种请求能到达 Better Auth。站长最终能进来这一条由 TLA+ 检查。
+- **没有证明的前提。** Better Auth 的 cookie 签名和过期判断、D1、GitHub 返回的编号、浏览器如实发送 Origin 和 Sec-Fetch-Site；收集事实的 `door.ts` 由测试覆盖。一次请求在模型里是一步，已经查过会话的请求可能在退出的同一刻仍得到回答。
+- **界面没有副标题。** 标题说得清的不再解释，自查只列有问题的项。
 
 ## Risks / Trade-offs
 
