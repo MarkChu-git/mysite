@@ -19,6 +19,9 @@ import { Footer, SkipLink } from "#/ui/shell.tsx";
 
 import "../styles/global.css";
 
+/** The owner's own pages, which have nothing of the public ones around them. */
+const ADMIN = /^\/admin(?:\/|$)/u;
+
 const address = (locale: "en" | "zh") => `${SITE_URL}${localizeHref("/", { locale })}`;
 
 /** What a link to the page shows: cats, in the light of one of the visitors. */
@@ -99,26 +102,34 @@ export const Route = createRootRoute({
 
 function Root() {
 	const href = useRouterState({ select: ({ location }) => location.href });
+	const isAdmin = useRouterState({ select: ({ location }) => ADMIN.test(location.pathname) });
 	const locale = getLocale();
 
 	useEffect(() => {
+		if (isAdmin) {
+			return;
+		}
 		void import("#/client/vitals.ts").then(({ reportVitals }) => {
 			reportVitals(locale === "en" ? "/" : "/zh");
 		});
-	}, [locale]);
+	}, [isAdmin, locale]);
 
 	return (
-		<html lang={locale}>
+		<html lang={isAdmin ? "zh-CN" : locale}>
 			<head>
 				<HeadContent />
 			</head>
 			<body>
-				<SkipLink />
-				<Bar otherLanguage={localizeHref(href, { locale: locale === "en" ? "zh" : "en" })} />
+				{!isAdmin && (
+					<>
+						<SkipLink />
+						<Bar otherLanguage={localizeHref(href, { locale: locale === "en" ? "zh" : "en" })} />
+					</>
+				)}
 				<main id={MAIN}>
 					<Outlet />
 				</main>
-				<Footer />
+				{!isAdmin && <Footer />}
 				<Scripts />
 			</body>
 		</html>
