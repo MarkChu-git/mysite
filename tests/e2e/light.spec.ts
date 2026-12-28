@@ -103,9 +103,26 @@ test("a finger can use the whole band, also where a slider only listens on its t
 	});
 	const page = await context.newPage();
 	await open(page);
+	// The code of the band comes by itself, before anybody gets there.
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					performance.getEntriesByType("resource").filter(({ name }) => name.includes("/below-"))
+						.length,
+			),
+		)
+		.toBeGreaterThan(1);
 	const slider = band(page);
 	await slider.scrollIntoViewIfNeeded();
 	await expect(slider).toHaveValue("586");
+	await expect
+		.poll(() =>
+			slider.evaluate((element) =>
+				Object.keys(element).some((key) => key.startsWith("__reactProps")),
+			),
+		)
+		.toBe(true);
 	// As on an iPhone, where the browser itself does nothing here.
 	await slider.evaluate((element) => {
 		element.addEventListener("touchstart", (event) => {
