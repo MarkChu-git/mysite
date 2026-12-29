@@ -494,7 +494,12 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: { default: null, ":hover": look.text },
 	},
-	row: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: look.line },
+	// The head of the table, which stays in sight, has its own line under it.
+	row: {
+		borderTopWidth: { default: 1, ":first-child": 0 },
+		borderTopStyle: "solid",
+		borderTopColor: look.line,
+	},
 	press: { cursor: "pointer", backgroundColor: { default: null, ":hover": look.hover } },
 	cell: {
 		height: 44,
