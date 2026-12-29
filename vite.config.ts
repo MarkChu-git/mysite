@@ -1,6 +1,7 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import stylex from "@stylexjs/unplugin";
+import tailwind from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { wgslVitePlugin } from "@vgpu/wgsl/loader-vite";
 import react from "@vitejs/plugin-react";
@@ -39,6 +40,7 @@ export default defineConfig({
 		}),
 		wgslVitePlugin(),
 		stylex.vite({ useCSSLayers: true }),
+		tailwind(),
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 		tanstackStart(),
 		react(),

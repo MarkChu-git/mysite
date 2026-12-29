@@ -9,7 +9,6 @@ import {
 import { Link } from "@tanstack/react-router";
 import {
 	Activity,
-	ArrowUpRight,
 	ChartNoAxesColumn,
 	KeyRound,
 	LogOut,
@@ -57,10 +56,8 @@ const Inside = ({ state, onChange }: ShellProps) => {
 		<div {...stylex.props(styles.frame)}>
 			<aside {...stylex.props(styles.side)}>
 				<a href="/" {...stylex.props(styles.item, styles.home)}>
+					<img src="/icon.svg" alt="" width="28" height="28" />
 					markOS
-					<span {...stylex.props(styles.last)}>
-						<Icon of={ArrowUpRight} />
-					</span>
 				</a>
 				<nav aria-label="后台" {...stylex.props(styles.nav)}>
 					{(Object.keys(TABS) as Tab[]).map((tab) => (
@@ -97,13 +94,12 @@ const Inside = ({ state, onChange }: ShellProps) => {
 					退出登录
 				</button>
 			</aside>
-			{hasKeys && (
-				<Keys
-					onClose={() => {
-						setHasKeys(false);
-					}}
-				/>
-			)}
+			<Keys
+				isOpen={hasKeys}
+				onClose={() => {
+					setHasKeys(false);
+				}}
+			/>
 			<div {...stylex.props(styles.main)}>
 				<header {...stylex.props(styles.top)}>
 					<h1 {...stylex.props(styles.title)}>{TABS[state.tab]}</h1>
@@ -203,59 +199,66 @@ const styles = stylex.create({
 	poor: { color: look.poor },
 	frame: {
 		display: "grid",
-		gridTemplateColumns: { default: "216px minmax(0, 1fr)", [NARROW]: "minmax(0, 1fr)" },
+		gridTemplateColumns: { default: "256px minmax(0, 1fr)", [NARROW]: "minmax(0, 1fr)" },
 		minHeight: "100svh",
 	},
 	side: {
 		position: { default: "sticky", [NARROW]: "fixed" },
 		zIndex: 3,
-		top: { default: 0, [NARROW]: "auto" },
-		bottom: { default: null, [NARROW]: 0 },
-		insetInline: { default: null, [NARROW]: 0 },
+		top: { default: 12, [NARROW]: "auto" },
+		bottom: { default: null, [NARROW]: "calc(8px + env(safe-area-inset-bottom))" },
+		insetInline: { default: null, [NARROW]: 8 },
 		display: "flex",
 		flexDirection: { default: "column", [NARROW]: "row" },
-		gap: 2,
-		height: { default: "100svh", [NARROW]: "auto" },
-		padding: { default: 10, [NARROW]: "6px 10px calc(6px + env(safe-area-inset-bottom))" },
-		backgroundColor: look.page,
+		gap: 4,
+		height: { default: "calc(100svh - 24px)", [NARROW]: "auto" },
+		marginInlineStart: { default: 12, [NARROW]: 0 },
+		padding: { default: 11, [NARROW]: 5 },
+		backgroundColor: look.panel,
+		borderWidth: 1,
 		borderStyle: "solid",
 		borderColor: look.line,
-		borderWidth: 0,
-		borderInlineEndWidth: { default: 1, [NARROW]: 0 },
-		borderTopWidth: { default: 0, [NARROW]: 1 },
+		borderRadius: 24,
+		boxShadow: "var(--shadow-sidebar)",
 	},
 	nav: {
 		display: "flex",
 		flexDirection: { default: "column", [NARROW]: "row" },
 		flexGrow: 1,
-		gap: 2,
+		gap: 4,
 	},
 	item: {
 		display: "flex",
 		flexDirection: { default: "row", [NARROW]: "column" },
 		flexGrow: { default: 0, [NARROW]: 1 },
 		alignItems: "center",
-		gap: { default: 9, [NARROW]: 2 },
-		minHeight: { default: 30, [NARROW]: 44 },
+		gap: { default: 8, [NARROW]: 2 },
+		minHeight: { default: 36, [NARROW]: 48 },
 		paddingInline: 8,
-		borderRadius: 6,
-		fontSize: { default: 13, [NARROW]: 11 },
+		borderRadius: { default: 10, [NARROW]: 18 },
+		fontSize: { default: 14, [NARROW]: 11 },
 		fontWeight: 500,
 		justifyContent: { default: "start", [NARROW]: "center" },
 		color: { default: look.quiet, ":hover": look.text },
-		backgroundColor: { default: null, ":hover": look.hover },
+		backgroundColor: { default: null, ":hover": look.raised },
+		transitionProperty: "background-color, color",
+		transitionDuration: "150ms",
 	},
-	here: { color: look.text, backgroundColor: look.chosen },
+	here: {
+		color: { default: "#fff", ":hover": "#fff" },
+		backgroundImage: "linear-gradient(var(--color-accent-500), var(--color-accent-600))",
+		boxShadow: "var(--shadow-nav-selected)",
+	},
 	home: {
 		display: { default: "flex", [NARROW]: "none" },
+		minHeight: 40,
 		marginBottom: 12,
-		fontSize: 14,
-		fontWeight: 600,
+		fontSize: 16,
 		color: look.text,
+		backgroundColor: null,
 	},
-	last: { display: "flex", marginInlineStart: "auto" },
 	leave: { flexGrow: 0 },
-	main: { minWidth: 0, paddingBottom: { default: 0, [NARROW]: 72 } },
+	main: { minWidth: 0, paddingBottom: { default: 0, [NARROW]: 76 } },
 	top: {
 		position: { default: "sticky", [NARROW]: "static" },
 		zIndex: 2,
@@ -263,23 +266,24 @@ const styles = stylex.create({
 		display: "flex",
 		flexWrap: "wrap",
 		alignItems: "center",
-		gap: "8px 16px",
-		minHeight: 50,
-		paddingBlock: 8,
+		gap: "12px 16px",
+		minHeight: 64,
+		paddingBlock: 12,
 		paddingInline: { default: 20, [NARROW]: 12 },
-		backgroundColor: "rgb(8 9 10 / 0.86)",
+		backgroundColor: "color-mix(in srgb, var(--color-background-full) 88%, transparent)",
 		backdropFilter: "blur(12px)",
-		borderBottomWidth: 1,
-		borderBottomStyle: "solid",
-		borderBottomColor: look.line,
 	},
-	title: { fontSize: 14, fontWeight: 560, color: look.text },
+	title: { fontSize: 20, fontWeight: 500, lineHeight: "26px", color: look.text },
 	tools: {
 		display: "flex",
 		flexWrap: "wrap",
-		gap: 8,
+		gap: { default: 8, [NARROW]: 6 },
 		marginInlineStart: { default: "auto", [NARROW]: 0 },
 	},
 	failed: { paddingTop: 12, paddingInline: 20 },
-	page: { maxWidth: 1480, marginInline: "auto", padding: { default: 20, [NARROW]: 12 } },
+	page: {
+		maxWidth: 1480,
+		marginInline: "auto",
+		padding: { default: "4px 20px 20px", [NARROW]: "0 12px 12px" },
+	},
 });

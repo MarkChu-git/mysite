@@ -5,6 +5,8 @@ import { NAME } from "#/content/site.ts";
 import { HOSTS, RANGES } from "#/domain/admin.ts";
 import { Shell } from "#/ui/admin/shell.tsx";
 
+import board from "#/ui/admin/board.css?url";
+
 const oneOf = <T extends string>(
 	names: Readonly<Record<T, unknown>>,
 	value: unknown,
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/admin")({
 			{ name: "description", content: `${NAME} 个人网站的后台，仅限站长登录` },
 			{ name: "robots", content: "noindex" },
 		],
+		links: [{ rel: "stylesheet", href: board }],
 	}),
 	component: Admin,
 });

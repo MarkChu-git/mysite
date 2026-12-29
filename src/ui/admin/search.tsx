@@ -8,7 +8,7 @@ import { layersOf, type Crawler, type Layer } from "#/domain/admin.ts";
 import type { CheckName, Google, Hit, Report, SearchDay, Sitemap } from "#/domain/seo.ts";
 
 import { Ring, Stacked } from "./chart.tsx";
-import { HUES } from "./hues.ts";
+import { HUES, TONES } from "./hues.ts";
 import { NamedIcon } from "./icons.tsx";
 import {
 	Badge,
@@ -24,6 +24,7 @@ import {
 	Tagged,
 	type Columns,
 } from "./kit.tsx";
+import { useLast } from "./last.ts";
 import { look } from "./look.stylex.ts";
 import { Tiles, type Metric } from "./tiles.tsx";
 import { formatCount, formatPercent, formatRobot, formatTime } from "./words.ts";
@@ -193,7 +194,7 @@ const CHECK_STATES = { good: "通过", fair: "警告", poor: "未通过" } as co
 const Audit = ({ report: { url, checks } }: { readonly report: Report }) => {
 	const passed = checks.filter(({ tone }) => tone === "good").length;
 	const bad = checks.filter(({ tone }) => tone !== "good");
-	const hue = bad.length === 0 ? "#27b04a" : bad[0]?.tone === "poor" ? "#eb5757" : "#fbb315";
+	const hue = TONES[bad[0]?.tone ?? "good"];
 	return (
 		<Panel>
 			<div {...stylex.props(styles.audit)}>
@@ -275,7 +276,7 @@ const CRAWLERS: Columns<Crawler> = [
 
 /** A kind keeps its colour, however many others there are. */
 const KIND_HUES: readonly (readonly [kind: string, hue: string])[] = [
-	["Search Engine Crawler", HUES.indigo],
+	["Search Engine Crawler", HUES.blue],
 	["AI Crawler", HUES.orange],
 	["AI Search", HUES.aqua],
 	["AI Assistant", HUES.yellow],
@@ -307,6 +308,7 @@ const Crawls = ({ crawls }: { readonly crawls: readonly Layer[] }) => {
 const Crawlers = ({ crawlers }: { readonly crawlers: readonly Crawler[] }) => {
 	const [name, setName] = useState<string>();
 	const one = crawlers.find((crawler) => crawler.name === name);
+	const last = useLast(one);
 	return (
 		<Panel title="爬虫明细" count={String(crawlers.length)} isWide isFlush>
 			<Table
@@ -318,23 +320,24 @@ const Crawlers = ({ crawlers }: { readonly crawlers: readonly Crawler[] }) => {
 					setName(crawler.name);
 				}}
 			/>
-			{one !== undefined && (
+			{last !== undefined && (
 				<Drawer
-					title={<Tagged icon={<NamedIcon name={one.name} />}>{one.name}</Tagged>}
-					label={`爬虫 ${one.name}`}
+					title={<Tagged icon={<NamedIcon name={last.name} />}>{last.name}</Tagged>}
+					label={`爬虫 ${last.name}`}
+					isOpen={one !== undefined}
 					onClose={() => {
 						setName(undefined);
 					}}
 				>
 					<Facts
 						facts={[
-							["类型", <Badge key="kind">{formatRobot(one.kind)}</Badge>],
-							["请求数", formatCount(one.count)],
-							["最近抓取", formatTime(one.last)],
+							["类型", <Badge key="kind">{formatRobot(last.kind)}</Badge>],
+							["请求数", formatCount(last.count)],
+							["最近抓取", formatTime(last.last)],
 						]}
 					/>
 					<ul {...stylex.props(styles.pages)}>
-						{one.pages.map((page) => (
+						{last.pages.map((page) => (
 							<li key={page} {...stylex.props(styles.path)}>
 								{page}
 							</li>
@@ -376,14 +379,14 @@ const tones = stylex.create({
 });
 
 const styles = stylex.create({
-	page: { display: "grid", gap: 12, minWidth: 0 },
+	page: { display: "grid", gap: 16, minWidth: 0 },
 	// These numbers belong to what was chosen before.
 	old: { opacity: 0.35 },
 	steps: { display: "grid", gap: 8, paddingInlineStart: 20, listStyleType: "decimal" },
 	link: { color: look.text, textDecorationLine: "underline", textUnderlineOffset: 3 },
 	audit: { display: "flex", alignItems: "center", gap: 20 },
 	found: { display: "grid", gap: 10, minWidth: 0 },
-	url: { fontSize: 13, fontWeight: 560, color: look.text },
+	url: { fontSize: 14, fontWeight: 500, color: look.text },
 	checks: { display: "flex", flexWrap: "wrap", gap: "6px 14px" },
 	check: { display: "flex", alignItems: "center", gap: 5, fontSize: 12 },
 	faults: { display: "grid", marginTop: 16 },

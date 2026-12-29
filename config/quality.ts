@@ -32,6 +32,7 @@ export const lint: NonNullable<UserConfig["lint"]> = {
 		"project.inlang/**",
 		// Not ours, and kept as it came.
 		"src/bits/**",
+		"src/board/**",
 	],
 	rules: {
 		"sort-keys": "off",
@@ -256,5 +257,6 @@ export const fmt: NonNullable<UserConfig["fmt"]> = {
 		"openapi.json",
 		"src/fonts/**",
 		"src/bits/**",
+		"src/board/**",
 	],
 };

@@ -6,8 +6,8 @@ import { useState } from "react";
 
 import { RefusedError } from "#/client/admin.ts";
 import { addPasskey, hasPasskeys, passkeys, removePasskey } from "#/client/passkeys.ts";
+import { Button } from "@/components/base/buttons/button";
 
-import { Icon } from "./icons.tsx";
 import { Drawer } from "./kit.tsx";
 import { look } from "./look.stylex.ts";
 import { formatTime } from "./words.ts";
@@ -29,7 +29,7 @@ const problemOf = (error: Error): string => {
 	}
 };
 
-export const Keys = ({ onClose }: { readonly onClose: () => void }) => {
+const List = () => {
 	const client = useQueryClient();
 	const { data, isError } = useQuery(passkeys);
 	const [chosen, setChosen] = useState<string>();
@@ -39,85 +39,92 @@ export const Keys = ({ onClose }: { readonly onClose: () => void }) => {
 	const error = add.error ?? remove.error;
 	const problem = error ? problemOf(error) : isError ? "无法读取通行密钥，请重试" : undefined;
 	return (
-		<Drawer title="通行密钥" label="通行密钥" isNarrow onClose={onClose}>
-			<div {...stylex.props(styles.body)}>
-				{data !== undefined && data.length > 0 && (
-					<ul {...stylex.props(styles.list)}>
-						{data.map(({ id, name, createdAt }) => (
-							<li key={id} {...stylex.props(styles.key)}>
-								<FingerprintPattern size={18} strokeWidth={1.75} aria-hidden="true" />
-								<span {...stylex.props(styles.name)}>{name ?? "其他设备"}</span>
-								{chosen === id ? (
-									<button
-										type="button"
-										disabled={remove.isPending}
+		<div {...stylex.props(styles.body)}>
+			{data !== undefined && data.length > 0 && (
+				<ul {...stylex.props(styles.list)}>
+					{data.map(({ id, name, createdAt }) => (
+						<li key={id} {...stylex.props(styles.key)}>
+							<FingerprintPattern size={18} strokeWidth={1.75} aria-hidden="true" />
+							<span {...stylex.props(styles.name)}>{name ?? "其他设备"}</span>
+							{chosen === id ? (
+								<Button
+									variant="danger"
+									size="small"
+									className="ms-auto"
+									disabled={remove.isPending}
+									onClick={() => {
+										add.reset();
+										remove.mutate(id);
+									}}
+								>
+									移除并退出其他设备
+								</Button>
+							) : (
+								<>
+									<time dateTime={createdAt} {...stylex.props(styles.since)}>
+										{formatTime(createdAt)}
+									</time>
+									<Button
+										variant="secondary"
+										size="small"
+										iconOnly
+										leadingIcon={Trash2}
+										aria-label={`移除 ${name ?? "其他设备"}`}
 										onClick={() => {
-											add.reset();
-											remove.mutate(id);
+											setChosen(id);
 										}}
-										{...stylex.props(styles.sure)}
-									>
-										移除并退出其他设备
-									</button>
-								) : (
-									<>
-										<time dateTime={createdAt} {...stylex.props(styles.since)}>
-											{formatTime(createdAt)}
-										</time>
-										<button
-											type="button"
-											aria-label={`移除 ${name ?? "其他设备"}`}
-											onClick={() => {
-												setChosen(id);
-											}}
-											{...stylex.props(styles.remove)}
-										>
-											<Icon of={Trash2} />
-										</button>
-									</>
-								)}
-							</li>
-						))}
-					</ul>
-				)}
-				{hasPasskeys() && (
-					<button
-						type="button"
-						disabled={add.isPending || data === undefined}
-						onClick={() => {
-							remove.reset();
-							add.mutate();
-						}}
-						{...stylex.props(styles.add)}
-					>
-						<Icon of={Plus} />
-						添加此设备
-					</button>
-				)}
-				{problem !== undefined && (
-					<p role="alert" {...stylex.props(styles.problem)}>
-						{problem}
-					</p>
-				)}
-			</div>
-		</Drawer>
+									/>
+								</>
+							)}
+						</li>
+					))}
+				</ul>
+			)}
+			{hasPasskeys() && (
+				<Button
+					leadingIcon={Plus}
+					disabled={add.isPending || data === undefined}
+					onClick={() => {
+						remove.reset();
+						add.mutate();
+					}}
+				>
+					添加此设备
+				</Button>
+			)}
+			{problem !== undefined && (
+				<p role="alert" {...stylex.props(styles.problem)}>
+					{problem}
+				</p>
+			)}
+		</div>
 	);
 };
 
+export const Keys = ({
+	isOpen,
+	onClose,
+}: {
+	readonly isOpen: boolean;
+	readonly onClose: () => void;
+}) => (
+	<Drawer title="通行密钥" label="通行密钥" isNarrow isOpen={isOpen} onClose={onClose}>
+		<List />
+	</Drawer>
+);
+
 const styles = stylex.create({
-	body: { display: "grid", gap: 12, padding: 16 },
+	body: { display: "grid", gap: 16, padding: "4px 16px 16px" },
 	list: {
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: look.line,
-		borderRadius: 10,
+		borderRadius: 16,
+		backgroundColor: look.panel,
 		overflow: "hidden",
 	},
 	key: {
 		display: "flex",
 		alignItems: "center",
 		gap: 12,
-		height: 52,
+		height: 56,
 		paddingInlineStart: 14,
 		paddingInlineEnd: 10,
 		color: look.quiet,
@@ -125,40 +132,7 @@ const styles = stylex.create({
 		borderTopStyle: "solid",
 		borderTopColor: look.line,
 	},
-	name: { fontWeight: 560, color: look.text },
+	name: { fontWeight: 500, color: look.text },
 	since: { marginInlineStart: "auto", fontVariantNumeric: "tabular-nums" },
-	remove: {
-		display: "grid",
-		placeItems: "center",
-		width: 32,
-		height: 32,
-		borderRadius: 6,
-		color: { default: look.quiet, ":hover": look.poor },
-		backgroundColor: { default: null, ":hover": look.hover },
-	},
-	sure: {
-		height: 32,
-		marginInlineStart: "auto",
-		paddingInline: 12,
-		borderRadius: 6,
-		fontWeight: 560,
-		color: look.poor,
-		backgroundColor: {
-			default: "rgb(235 87 87 / 0.14)",
-			":hover": "rgb(235 87 87 / 0.22)",
-		},
-	},
-	add: {
-		display: "flex",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 8,
-		height: 40,
-		borderRadius: 8,
-		fontWeight: 560,
-		color: look.text,
-		opacity: { default: 1, ":disabled": 0.5 },
-		backgroundColor: { default: look.chosen, ":hover": "rgb(255 255 255 / 0.12)" },
-	},
 	problem: { textAlign: "center", color: look.poor },
 });

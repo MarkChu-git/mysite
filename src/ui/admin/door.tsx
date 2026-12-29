@@ -8,6 +8,7 @@ import { siGithub } from "simple-icons";
 import { me, RefusedError, signIn } from "#/client/admin.ts";
 import { hasPasskeys, unlock } from "#/client/passkeys.ts";
 import { NAME } from "#/content/site.ts";
+import { Button } from "@/components/base/buttons/button";
 
 import { look } from "./look.stylex.ts";
 
@@ -34,6 +35,15 @@ const problemOf = (error: Error): string => {
 	return error.name === "NotAllowedError" ? "验证未完成" : "登录服务不可用，请重试";
 };
 
+const GitHub = ({ className }: { readonly className?: string }) => (
+	<svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+		<path d={siGithub.path} fill="currentColor" transform="translate(2 2) scale(0.8333)" />
+	</svg>
+);
+
+/** Bigger than the other buttons, because they are all there is. */
+const WAY = "h-11 w-full gap-1.5 rounded-xl";
+
 export const SignIn = () => {
 	const client = useQueryClient();
 	const passkey = useMutation({
@@ -49,33 +59,30 @@ export const SignIn = () => {
 		<Door>
 			<div {...stylex.props(styles.ways)}>
 				{hasPasskeys() && (
-					<button
-						type="button"
+					<Button
+						leadingIcon={FingerprintPattern}
+						className={WAY}
 						disabled={isBusy}
 						onClick={() => {
 							gitHub.reset();
 							passkey.mutate();
 						}}
-						{...stylex.props(styles.way, styles.first)}
 					>
-						<FingerprintPattern size={17} strokeWidth={2} aria-hidden="true" />
 						使用通行密钥登录
-					</button>
+					</Button>
 				)}
-				<button
-					type="button"
+				<Button
+					variant={hasPasskeys() ? "secondary" : "primary"}
+					leadingIcon={GitHub}
+					className={WAY}
 					disabled={isBusy}
 					onClick={() => {
 						passkey.reset();
 						gitHub.mutate();
 					}}
-					{...stylex.props(styles.way, hasPasskeys() ? styles.second : styles.first)}
 				>
-					<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-						<path d={siGithub.path} fill="currentColor" />
-					</svg>
 					使用 GitHub 登录
-				</button>
+				</Button>
 			</div>
 			<p role="alert" {...stylex.props(styles.problem)}>
 				{problem}
@@ -89,54 +96,27 @@ const styles = stylex.create({
 		display: "grid",
 		gridTemplateRows: "1fr auto",
 		minHeight: "100svh",
-		paddingInline: 24,
-		backgroundImage:
-			"radial-gradient(60rem 30rem at 50% -8rem, rgb(255 255 255 / 0.055), transparent)",
+		paddingInline: 16,
 	},
 	card: {
+		alignSelf: "center",
 		display: "grid",
-		alignContent: "center",
 		justifyItems: "center",
 		width: "100%",
-		maxWidth: 320,
+		maxWidth: 380,
 		marginInline: "auto",
-	},
-	title: {
-		marginTop: 20,
-		fontSize: 22,
-		fontWeight: 600,
-		letterSpacing: "-0.015em",
-		color: look.text,
-	},
-	ways: { display: "grid", gap: 10, width: "100%", marginTop: 32 },
-	way: {
-		display: "flex",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 10,
-		width: "100%",
-		height: 46,
-		borderRadius: 10,
+		padding: "36px 24px 16px",
+		borderRadius: 24,
 		borderWidth: 1,
 		borderStyle: "solid",
-		fontSize: 14,
-		fontWeight: 560,
-		transitionProperty: "background-color, border-color, opacity",
-		transitionDuration: "140ms",
-		opacity: { default: 1, ":disabled": 0.5 },
+		borderColor: look.line,
+		backgroundColor: look.panel,
+		boxShadow: "var(--shadow-sidebar)",
 	},
-	first: {
-		color: look.page,
-		borderColor: "transparent",
-		backgroundColor: { default: look.text, ":hover": "#fff" },
-	},
-	second: {
-		color: look.text,
-		borderColor: { default: "rgb(255 255 255 / 0.11)", ":hover": "rgb(255 255 255 / 0.18)" },
-		backgroundColor: { default: look.hover, ":hover": look.chosen },
-	},
+	title: { marginTop: 16, fontSize: 20, fontWeight: 500, lineHeight: "26px", color: look.text },
+	ways: { display: "grid", gap: 8, width: "100%", marginTop: 28 },
 	// Its place is kept, so that nothing jumps when there is something to say.
-	problem: { minHeight: 20, marginTop: 16, textAlign: "center", color: look.poor },
+	problem: { minHeight: 20, marginTop: 12, textAlign: "center", color: look.poor },
 	foot: { display: "grid", justifyItems: "center", paddingBlock: 24 },
 	back: { color: { default: look.quiet, ":hover": look.text } },
 });

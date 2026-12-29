@@ -9,11 +9,18 @@ import {
 	type ColumnDef,
 	type RowData,
 } from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { useLayoutEffect, useRef, type ComponentType, type ReactNode } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 
 import { RefusedError } from "#/client/admin.ts";
 import type { Share } from "#/domain/admin.ts";
+import { Chip } from "@/components/base/badges/chip";
+import { Drawer as Sheet, DrawerBody, DrawerHeader } from "@/components/base/drawer/drawer";
+import {
+	SegmentedControl,
+	SegmentedControlItem,
+} from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
 import { Icon } from "./icons.tsx";
 import { look } from "./look.stylex.ts";
@@ -43,7 +50,7 @@ export const Panel = ({
 		{title !== undefined && (
 			<header {...stylex.props(styles.head)}>
 				<h2 {...stylex.props(styles.title)}>{title}</h2>
-				{count !== undefined && <span {...stylex.props(styles.badge)}>{count}</span>}
+				{count !== undefined && <Badge>{count}</Badge>}
 				{tools !== undefined && <div {...stylex.props(styles.tools)}>{tools}</div>}
 			</header>
 		)}
@@ -65,21 +72,19 @@ interface ChoiceProps<T extends string> {
 }
 
 export const Choice = <T extends string>({ label, names, value, onChange }: ChoiceProps<T>) => (
-	<div role="group" aria-label={label} {...stylex.props(styles.choice)}>
+	<SegmentedControl
+		aria-label={label}
+		selectedKeys={[value]}
+		onSelectionChange={([key]) => {
+			onChange(key as T);
+		}}
+	>
 		{(Object.keys(names) as T[]).map((one) => (
-			<button
-				key={one}
-				type="button"
-				aria-pressed={one === value}
-				onClick={() => {
-					onChange(one);
-				}}
-				{...stylex.props(styles.option, one === value && styles.chosen)}
-			>
+			<SegmentedControlItem key={one} id={one} className="max-sm:px-2">
 				{names[one]}
-			</button>
+			</SegmentedControlItem>
 		))}
-	</div>
+	</SegmentedControl>
 );
 
 interface SharesProps {
@@ -167,9 +172,9 @@ export const Loaded = <T,>({ query, children }: LoadedProps<T>) => {
 /** The shape of what is on its way. */
 export const Bones = () => (
 	<div role="status" aria-label="加载中" {...stylex.props(styles.grid)}>
-		<div {...stylex.props(styles.panel, styles.bone, styles.wide)} />
-		<div {...stylex.props(styles.panel, styles.bone)} />
-		<div {...stylex.props(styles.panel, styles.bone)} />
+		<Skeleton className="col-span-full h-80 rounded-2xl" />
+		<Skeleton className="h-80 rounded-2xl" />
+		<Skeleton className="h-80 rounded-2xl" />
 	</div>
 );
 
@@ -283,13 +288,19 @@ export const Tagged = ({
 	</span>
 );
 
+const CHIPS = { plain: "neutral", good: "lime", fair: "yellow", poor: "rose" } as const;
+
 export const Badge = ({
 	tone = "plain",
 	children,
 }: {
-	readonly tone?: "plain" | "good" | "fair" | "poor";
+	readonly tone?: keyof typeof CHIPS;
 	readonly children: ReactNode;
-}) => <span {...stylex.props(styles.badge, tone !== "plain" && backs[tone])}>{children}</span>;
+}) => (
+	<Chip variant="caption" color={CHIPS[tone]} className="tabular-nums">
+		{children}
+	</Chip>
+);
 
 export const StatusBadge = ({ status }: { readonly status: number }) => (
 	<Badge tone={status >= 500 ? "poor" : status >= 400 ? "fair" : "plain"}>{status}</Badge>
@@ -298,51 +309,68 @@ export const StatusBadge = ({ status }: { readonly status: number }) => (
 interface DrawerProps {
 	readonly title: ReactNode;
 	readonly label: string;
+	readonly isOpen: boolean;
 	/** For a short list instead of a table. */
 	readonly isNarrow?: boolean;
 	readonly onClose: () => void;
 	readonly children: ReactNode;
 }
 
+/**
+ * Puts the keyboard into the drawer at once. React Aria takes Enter on a plain button for a screen
+ * reader, and would wait until the drawer has arrived. Escape and Tab would do nothing until then.
+ */
+const takeFocus = (inside: HTMLDivElement | null) => {
+	inside?.closest<HTMLElement>("[role=dialog]")?.focus({ preventScroll: true });
+};
+
+/** A little longer than the drawer takes to slide away. */
+const SLIDE = 350;
+
 /** More about one thing, beside the list it is from. */
-export const Drawer = ({ title, label, isNarrow = false, onClose, children }: DrawerProps) => {
-	const dialog = useRef<HTMLDialogElement>(null);
-	const sheet = useRef<HTMLDivElement>(null);
-	// Closed while it is still in the page, it gives the keyboard back to where it was.
-	useLayoutEffect(() => {
-		const element = dialog.current;
-		element?.showModal();
-		sheet.current?.focus();
+export const Drawer = ({
+	title,
+	label,
+	isOpen,
+	isNarrow = false,
+	onClose,
+	children,
+}: DrawerProps) => {
+	// React Aria waits for the end of the slide. When a drawer is closed as soon as it is opened, the
+	// browser may cancel the slide, and then the drawer would stay and nothing else could be pressed.
+	const [isThere, setIsThere] = useState(isOpen);
+	if (isOpen && !isThere) {
+		setIsThere(true);
+	}
+	useEffect(() => {
+		if (isOpen) {
+			return;
+		}
+		const timer = setTimeout(() => {
+			setIsThere(false);
+		}, SLIDE);
 		return () => {
-			element?.close();
+			clearTimeout(timer);
 		};
-	}, []);
-	return (
-		// The keyboard closes it with Escape, which is a cancel.
-		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-		<dialog
-			ref={dialog}
+	}, [isOpen]);
+
+	return isThere ? (
+		<Sheet
 			aria-label={label}
-			onCancel={onClose}
-			onClick={({ target, currentTarget }) => {
-				// Only what is beside the content belongs to the dialog itself.
-				if (target === currentTarget) {
-					onClose();
-				}
+			size={isNarrow ? "md" : "lg"}
+			isOpen={isOpen}
+			onOpenChange={() => {
+				onClose();
 			}}
-			{...stylex.props(styles.drawer, isNarrow && styles.narrow)}
 		>
-			<div ref={sheet} tabIndex={-1} {...stylex.props(styles.sheet)}>
-				<header {...stylex.props(styles.head, styles.sheetHead)}>
-					<h2 {...stylex.props(styles.title, styles.long)}>{title}</h2>
-					<button type="button" aria-label="关闭" onClick={onClose} {...stylex.props(styles.close)}>
-						<Icon of={X} />
-					</button>
-				</header>
-				<div {...stylex.props(styles.inside)}>{children}</div>
-			</div>
-		</dialog>
-	);
+			<DrawerHeader title={title} closeLabel="关闭" />
+			<DrawerBody className="px-0">
+				<div ref={takeFocus} {...stylex.props(styles.inside)}>
+					{children}
+				</div>
+			</DrawerBody>
+		</Sheet>
+	) : undefined;
 };
 
 /** What is known about one thing, line by line. */
@@ -363,48 +391,29 @@ export const Facts = ({
 
 const NARROW = "@media (max-width: 860px)";
 
-const pulse = stylex.keyframes({ "50%": { opacity: 0.45 } });
-const slide = stylex.keyframes({ from: { transform: "translateX(24px)", opacity: 0 } });
-
-const backs = stylex.create({
-	good: { color: look.good, backgroundColor: "rgb(39 176 74 / 0.14)" },
-	fair: { color: look.fair, backgroundColor: "rgb(251 179 21 / 0.13)" },
-	poor: { color: look.poor, backgroundColor: "rgb(235 87 87 / 0.15)" },
-});
-
 const styles = stylex.create({
 	grid: {
 		display: "grid",
 		gridTemplateColumns: { default: "repeat(2, minmax(0, 1fr))", [NARROW]: "minmax(0, 1fr)" },
-		gap: 12,
+		gap: 16,
 	},
 	panel: {
 		minWidth: 0,
 		overflow: "hidden",
 		backgroundColor: look.panel,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: look.line,
-		borderRadius: 10,
+		borderRadius: 16,
 	},
 	wide: { gridColumn: "1 / -1" },
-	bone: {
-		height: 300,
-		animationName: pulse,
-		animationDuration: "1.6s",
-		animationIterationCount: "infinite",
-	},
 	head: {
 		display: "flex",
 		flexWrap: "wrap",
 		alignItems: "center",
 		gap: 8,
-		minHeight: 44,
-		paddingBlock: 6,
+		minHeight: 56,
+		paddingBlock: 10,
 		paddingInline: 16,
 	},
-	title: { fontSize: 13, fontWeight: 560, color: look.text },
-	long: { minWidth: 0, overflowWrap: "anywhere" },
+	title: { fontSize: 14, fontWeight: 500, color: look.text },
 	tools: {
 		display: "flex",
 		flexWrap: "wrap",
@@ -414,41 +423,9 @@ const styles = stylex.create({
 	},
 	body: { padding: 16 },
 	near: { paddingTop: 4 },
-	badge: {
-		display: "inline-flex",
-		alignItems: "center",
-		gap: 4,
-		paddingInline: 6,
-		height: 20,
-		borderRadius: 5,
-		fontSize: 12,
-		fontWeight: 500,
-		color: look.quiet,
-		backgroundColor: look.chosen,
-		fontVariantNumeric: "tabular-nums",
-	},
-	choice: {
-		display: "flex",
-		padding: 2,
-		borderRadius: 7,
-		backgroundColor: look.raised,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: look.line,
-	},
-	option: {
-		minHeight: 24,
-		paddingInline: 10,
-		borderRadius: 5,
-		fontSize: 12,
-		fontWeight: 500,
-		whiteSpace: "nowrap",
-		color: { default: look.quiet, ":hover": look.text },
-	},
-	chosen: { color: look.text, backgroundColor: "rgb(255 255 255 / 0.1)" },
 	nothing: { paddingBlock: 28, textAlign: "center", color: look.quiet },
 	wait: { paddingBlock: "20vh", textAlign: "center", color: look.quiet },
-	loaded: { display: "grid", gap: 12, minWidth: 0 },
+	loaded: { display: "grid", gap: 16, minWidth: 0 },
 	alert: { color: look.fair },
 	// These numbers belong to what was chosen before.
 	old: { opacity: 0.35 },
@@ -456,7 +433,7 @@ const styles = stylex.create({
 		display: "grid",
 		gridTemplateColumns: "minmax(0, 1fr)",
 		gap: 2,
-		maxHeight: 340,
+		maxHeight: 360,
 		overflowY: "auto",
 	},
 	share: {
@@ -464,15 +441,15 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: 8,
-		minHeight: 30,
-		paddingInline: 8,
+		minHeight: 36,
+		paddingInline: 10,
 	},
 	bar: {
 		position: "absolute",
 		insetBlock: 0,
 		left: 0,
-		borderRadius: 5,
-		backgroundColor: "rgb(108 120 230 / 0.2)",
+		borderRadius: 8,
+		backgroundColor: "rgb(43 127 255 / 0.16)",
 	},
 	name: {
 		position: "relative",
@@ -503,12 +480,11 @@ const styles = stylex.create({
 		position: "sticky",
 		top: 0,
 		zIndex: 1,
-		height: 32,
-		fontSize: 12,
+		height: 40,
 		fontWeight: 500,
 		color: look.quiet,
-		backgroundColor: look.panel,
-		boxShadow: `inset 0 -1px ${look.line}`,
+		backgroundColor: "var(--table-back, var(--color-background-secondary-default))",
+		boxShadow: `inset 0 1px ${look.line}, inset 0 -1px ${look.line}`,
 	},
 	sort: {
 		display: "inline-flex",
@@ -518,10 +494,10 @@ const styles = stylex.create({
 		whiteSpace: "nowrap",
 		color: { default: null, ":hover": look.text },
 	},
-	row: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: "rgb(255 255 255 / 0.04)" },
+	row: { borderTopWidth: 1, borderTopStyle: "solid", borderTopColor: look.line },
 	press: { cursor: "pointer", backgroundColor: { default: null, ":hover": look.hover } },
 	cell: {
-		height: 36,
+		height: 44,
 		paddingInline: { default: 12, ":first-child": 16, ":last-child": 16 },
 		textAlign: "start",
 		whiteSpace: "nowrap",
@@ -531,57 +507,17 @@ const styles = stylex.create({
 	},
 	end: { textAlign: "end" },
 	tagged: { verticalAlign: "middle", display: "inline-flex", alignItems: "center", gap: 7 },
-	drawer: {
-		position: "fixed",
-		insetBlock: 0,
-		insetInlineStart: "auto",
-		insetInlineEnd: 0,
-		width: "min(680px, 100vw)",
-		maxWidth: "none",
-		height: "100dvh",
-		maxHeight: "none",
-		margin: 0,
-		padding: 0,
+	inside: {
+		"--table-height": "none",
+		"--table-back": "var(--color-background-full)",
+		fontSize: 13,
 		color: look.soft,
-		backgroundColor: look.panel,
-		borderWidth: 0,
-		borderInlineStartWidth: 1,
-		borderStyle: "solid",
-		borderColor: look.line,
-		boxShadow: "-24px 0 64px rgb(0 0 0 / 0.5)",
-		animationName: { default: slide, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "180ms",
-		animationTimingFunction: "cubic-bezier(0.23, 1, 0.32, 1)",
-		"::backdrop": { backgroundColor: "rgb(0 0 0 / 0.45)" },
+		userSelect: "text",
 	},
-	sheet: {
-		display: "grid",
-		gridTemplateRows: "auto minmax(0, 1fr)",
-		height: "100%",
-		outline: "none",
-	},
-	sheetHead: {
-		flexWrap: "nowrap",
-		minHeight: 52,
-		borderBottomWidth: 1,
-		borderBottomStyle: "solid",
-		borderBottomColor: look.line,
-	},
-	narrow: { width: "min(400px, 100vw)" },
-	close: {
-		display: "grid",
-		placeItems: "center",
-		width: 28,
-		height: 28,
-		marginInlineStart: "auto",
-		borderRadius: 6,
-		backgroundColor: { default: null, ":hover": look.chosen },
-	},
-	inside: { "--table-height": "none", overflowY: "auto", overscrollBehavior: "contain" },
 	facts: {
 		display: "grid",
 		gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-		padding: 16,
+		padding: "4px 16px 16px",
 		gap: "2px 24px",
 	},
 	fact: { display: "flex", alignItems: "center", gap: 12, minHeight: 30, color: look.text },

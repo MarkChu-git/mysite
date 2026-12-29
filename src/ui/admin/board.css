@@ -1,0 +1,16 @@
+/* What BoardUI's components are drawn with. Only the admin pages load it. */
+/* It may arrive before the main stylesheet, whose reset has to stay below all of this. */
+@layer reset, theme, base, components, utilities;
+@import "../../board/styles/globals.css";
+
+.dark {
+	--font-inter:
+		"Geist Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC";
+	/* BoardUI's own grays are too dark to read on a dark page. */
+	--color-text-secondary: var(--color-neutral-400);
+	--color-text-tertiary: #8c8c8c;
+	--color-foreground-icon-secondary: var(--color-neutral-400);
+	/* Seen on the page and on a card alike. */
+	--color-segmented-control-background: rgb(255 255 255 / 0.05);
+	--color-segmented-control-selected-background: #363636;
+}

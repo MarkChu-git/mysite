@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
-import { Spark, Trend, type Moment } from "./chart.tsx";
+import { Curve, Trend, type Moment } from "./chart.tsx";
 import { look } from "./look.stylex.ts";
 
 export interface Metric {
@@ -16,7 +16,7 @@ export const Tiles = ({ metrics }: { readonly metrics: readonly Metric[] }) => {
 	const [name, setName] = useState(metrics[0]?.name);
 	const one = metrics.find((metric) => metric.name === name);
 	return (
-		<section {...stylex.props(styles.panel)}>
+		<div {...stylex.props(styles.all)}>
 			<div role="group" aria-label="指标" {...stylex.props(styles.tiles)}>
 				{metrics.map((metric) => (
 					<button
@@ -30,73 +30,61 @@ export const Tiles = ({ metrics }: { readonly metrics: readonly Metric[] }) => {
 					>
 						<span {...stylex.props(styles.name)}>{metric.name}</span>
 						<strong {...stylex.props(styles.value)}>{metric.value}</strong>
-						<Spark
-							isTall
-							values={metric.moments.map(({ value }) => value)}
-							{...(metric.name !== name && { hue: "rgb(255 255 255 / 0.3)" })}
-						/>
+						<Curve values={metric.moments.map(({ value }) => value)} isLit={metric.name === name} />
 					</button>
 				))}
 			</div>
 			{one !== undefined && (
-				<div {...stylex.props(styles.chart)}>
+				<section {...stylex.props(styles.chart)}>
 					<Trend
 						moments={one.moments}
 						name={one.name}
 						{...(one.format !== undefined && { format: one.format })}
 					/>
-				</div>
+				</section>
 			)}
-		</section>
+		</div>
 	);
 };
 
 const NARROW = "@media (max-width: 860px)";
 
 const styles = stylex.create({
-	panel: {
-		gridColumn: "1 / -1",
-		minWidth: 0,
-		overflow: "hidden",
-		backgroundColor: look.panel,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: look.line,
-		borderRadius: 10,
-	},
+	all: { gridColumn: "1 / -1", display: "grid", gap: 16, minWidth: 0 },
 	tiles: {
 		display: "grid",
 		gridAutoFlow: "column",
-		gridAutoColumns: { default: "minmax(0, 1fr)", [NARROW]: "42%" },
-		overflowX: "auto",
+		gridAutoColumns: { default: "minmax(0, 1fr)", [NARROW]: "44%" },
+		gap: { default: 16, [NARROW]: 8 },
+		overflowX: { default: "visible", [NARROW]: "auto" },
+		scrollbarWidth: "none",
+		// The line around the chosen one is not cut off.
+		padding: 1,
+		margin: -1,
 	},
 	tile: {
 		display: "grid",
-		gap: 4,
-		padding: "14px 16px",
+		padding: 16,
 		textAlign: "start",
-		borderStyle: "solid",
-		borderColor: look.line,
-		borderWidth: 0,
-		borderInlineEndWidth: { default: 1, ":last-child": 0 },
-		borderBottomWidth: 1,
-		boxShadow: "inset 0 2px transparent",
-		backgroundColor: { default: null, ":hover": look.hover },
+		borderRadius: 16,
+		backgroundColor: { default: look.panel, ":hover": look.raised },
+		transitionProperty: "background-color, box-shadow",
+		transitionDuration: "150ms",
 	},
-	chosen: {
-		backgroundColor: look.hover,
-		borderBottomColor: "transparent",
-		boxShadow: `inset 0 2px ${look.accent}`,
-	},
-	name: { fontSize: 12, color: look.quiet },
+	chosen: { boxShadow: `0 0 0 1px ${look.accent}` },
+	name: { fontSize: 14, fontWeight: 500, lineHeight: "20px", color: look.quiet },
 	value: {
-		marginBottom: 6,
+		marginBottom: 12,
 		fontSize: 24,
-		fontWeight: 600,
-		lineHeight: 1.2,
-		letterSpacing: "-0.025em",
+		fontWeight: 500,
+		lineHeight: "34px",
 		color: look.text,
 		fontVariantNumeric: "tabular-nums",
 	},
-	chart: { padding: "16px 16px 12px" },
+	chart: {
+		minWidth: 0,
+		padding: "20px 16px 12px",
+		borderRadius: 16,
+		backgroundColor: look.panel,
+	},
 });

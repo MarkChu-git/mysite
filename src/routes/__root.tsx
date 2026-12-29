@@ -115,7 +115,7 @@ function Root() {
 	}, [isAdmin, locale]);
 
 	return (
-		<html lang={isAdmin ? "zh-CN" : locale}>
+		<html lang={isAdmin ? "zh-CN" : locale} className={isAdmin ? "dark" : undefined}>
 			<head>
 				<HeadContent />
 			</head>

@@ -37,8 +37,6 @@ import {
 	type SimpleIcon,
 } from "simple-icons";
 
-import { look } from "./look.stylex.ts";
-
 type Sign = SimpleIcon | LucideIcon;
 
 /** The first word that is in a name decides. */
@@ -121,6 +119,6 @@ export const Flag = ({ name }: { readonly name: string }) =>
 	);
 
 const styles = stylex.create({
-	icon: { flexShrink: 0, width: 14, height: 14, color: look.quiet },
+	icon: { flexShrink: 0, width: 16, height: 16 },
 	flag: { flexShrink: 0, width: 16, fontSize: 14, lineHeight: 1, textAlign: "center" },
 });

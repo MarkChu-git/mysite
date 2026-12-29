@@ -1,4 +1,5 @@
 /** The owner's pages, with the answers of the server made up. */
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import type { Step, Traffic } from "../../src/domain/admin.ts";
@@ -186,11 +187,11 @@ test("ADMIN-04 the visitors, sorted and filtered", async ({ page }) => {
 	);
 	await expect(rows.nth(1)).toContainText(ROBOT);
 
-	const kinds = page.getByRole("group", { name: "访客类型" });
-	await kinds.getByRole("button", { name: "非爬虫" }).click();
+	const kinds = page.getByRole("radiogroup", { name: "访客类型" });
+	await kinds.getByRole("radio", { name: "非爬虫" }).click();
 	await expect(rows).toHaveCount(2);
 	await expect(rows.nth(1)).toContainText(ADDRESS);
-	await kinds.getByRole("button", { name: "爬虫", exact: true }).click();
+	await kinds.getByRole("radio", { name: "爬虫", exact: true }).click();
 	await expect(rows).toHaveCount(2);
 	await expect(rows.nth(1)).toContainText("搜索引擎");
 
@@ -198,7 +199,7 @@ test("ADMIN-04 the visitors, sorted and filtered", async ({ page }) => {
 	await filter.fill("ios");
 	await expect(rows).toHaveCount(1);
 	await expect(page.getByText("暂无数据")).toBeVisible();
-	await kinds.getByRole("button", { name: "全部" }).click();
+	await kinds.getByRole("radio", { name: "全部" }).click();
 	await expect(rows).toHaveCount(2);
 	await expect(rows.nth(1)).toContainText(ADDRESS);
 	await filter.fill("美国");
@@ -238,6 +239,20 @@ test("ADMIN-04 what one visitor did, with the keyboard alone", async ({ page }) 
 	await expect(opener).toBeFocused();
 });
 
+test("ADMIN-04 Escape works while the drawer is still on its way", async ({ page }) => {
+	await letIn(page);
+	await page.goto("/admin");
+	const opener = page.getByRole("button", { name: `查看 ${ADDRESS}` });
+	const drawer = page.getByRole("dialog");
+	for (let time = 0; time < 8; time += 1) {
+		await opener.press("Enter");
+		await expect(drawer).toBeFocused();
+		await page.keyboard.press("Escape");
+		await expect(drawer).toHaveCount(0);
+		await expect(opener).toBeFocused();
+	}
+});
+
 test("ADMIN-04 a press anywhere on a line opens it, and the button closes it", async ({ page }) => {
 	await letIn(page);
 	await page.goto("/admin");
@@ -259,10 +274,8 @@ test("ADMIN-04 a press beside one visitor goes back to all of them", async ({ pa
 	const drawer = page.getByRole("dialog");
 	await expect(drawer).toBeVisible();
 	if (isMobile) {
-		// It is as wide as the window, so nothing is beside it.
-		await expect
-			.poll(async () => (await drawer.boundingBox())?.width)
-			.toBe(page.viewportSize()!.width);
+		// It is nearly as wide as the window. Only a finger's edge is beside it.
+		await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(8);
 		return;
 	}
 	await page.mouse.click(100, 300);
@@ -273,10 +286,10 @@ test("ADMIN-04 a press beside one visitor goes back to all of them", async ({ pa
 test("ADMIN-04 the address keeps the page, the time and the site", async ({ page }) => {
 	const asked = await letIn(page);
 	await page.goto("/admin");
-	await page.getByRole("button", { name: "24 小时" }).click();
+	await page.getByRole("radio", { name: "24 小时" }).click();
 	await expect(page).toHaveURL(/range=day/u);
 	await expect.poll(() => asked.at(-1)!.searchParams.get("range")).toBe("day");
-	await page.getByRole("button", { name: "博客" }).click();
+	await page.getByRole("radio", { name: "博客" }).click();
 	await expect(page).toHaveURL(/host=blog/u);
 	await expect.poll(() => asked.at(-1)!.searchParams.get("host")).toBe("blog");
 
@@ -292,7 +305,7 @@ test("ADMIN-04 the address keeps the page, the time and the site", async ({ page
 	await page.reload();
 	await expect(title).toHaveText("监控");
 	for (const name of ["24 小时", "博客"]) {
-		await expect(page.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+		await expect(page.getByRole("radio", { name })).toBeChecked();
 	}
 	await page.goBack();
 	await expect(visitors(page)).toBeVisible();
@@ -311,6 +324,27 @@ test("ADMIN-04 nothing is wider than its place", async ({ page }) => {
 		.locator("section ol")
 		.evaluateAll((all) => all.map((list) => list.scrollWidth - list.clientWidth));
 	expect(lists).toStrictEqual([0, 0, 0, 0, 0]);
+});
+
+test("ADMIN-04 has no accessibility faults that axe can find", async ({ page }) => {
+	await letIn(page);
+	const faults = async () => {
+		const { violations } = await new AxeBuilder({ page }).analyze();
+		return violations.map(({ id, nodes }) => `${id} ${nodes.map(({ html }) => html).join(" ")}`);
+	};
+	await page.goto("/admin?tab=health");
+	await expect(page.getByText("无告警")).toBeVisible();
+	expect(await faults()).toStrictEqual([]);
+	await page.goto("/admin");
+	await expect(page.getByRole("img", { name: "访客地理分布" })).toBeVisible();
+	expect(await faults()).toStrictEqual([]);
+	await page.getByRole("button", { name: `查看 ${ADDRESS}` }).click();
+	const drawer = page.getByRole("dialog");
+	await expect(drawer.getByRole("row")).toHaveCount(2);
+	await drawer.evaluate((element) =>
+		Promise.all(element.parentElement!.getAnimations().map(({ finished }) => finished)),
+	);
+	expect(await faults()).toStrictEqual([]);
 });
 
 test("ADMIN-04 says so when a part does not arrive", async ({ page }) => {
@@ -336,11 +370,11 @@ test("ADMIN-04 keeps old numbers apart from new ones, and drops them when the se
 	await page.goto("/admin");
 	await expect(visitors(page)).toContainText(ADDRESS);
 	status = 502;
-	await page.getByRole("button", { name: "30 天" }).click();
+	await page.getByRole("radio", { name: "30 天" }).click();
 	await expect(page.getByRole("status")).toContainText("Cloudflare API 请求失败");
 	await expect(page.getByText(ADDRESS)).toHaveCount(0);
 	status = 401;
-	await page.getByRole("button", { name: "24 小时" }).click();
+	await page.getByRole("radio", { name: "24 小时" }).click();
 	await expect(page.getByRole("button", { name: "使用 GitHub 登录" })).toBeVisible();
 	await expect(page.locator("main")).toHaveText(DOOR);
 });

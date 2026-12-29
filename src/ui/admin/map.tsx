@@ -23,7 +23,7 @@ const LANDS = feature(topology, topology.objects.countries).features.filter(
 	({ id }) => id !== "010",
 );
 
-const EMPTY = "#1d1f22";
+const EMPTY = "#262626";
 
 /** Where the visitors are. Loaded by itself, because the borders weigh a lot. */
 export default function WorldMap({ shares }: { readonly shares: readonly Share[] }) {
@@ -43,9 +43,9 @@ export default function WorldMap({ shares }: { readonly shares: readonly Share[]
 						const count = of(id)?.count ?? 0;
 						return count === 0
 							? EMPTY
-							: `color-mix(in oklab, #a5aefc ${Math.round(18 + 82 * Math.sqrt(count / most))}%, #23264a)`;
+							: `color-mix(in oklab, #8ec5ff ${Math.round(18 + 82 * Math.sqrt(count / most))}%, #1c2c4a)`;
 					},
-					stroke: "#0f1011",
+					stroke: "#171717",
 					strokeWidth: 0.6,
 				}),
 			],

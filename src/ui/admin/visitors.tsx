@@ -22,6 +22,7 @@ import {
 	Tagged,
 	type Columns,
 } from "./kit.tsx";
+import { useLast } from "./last.ts";
 import { look } from "./look.stylex.ts";
 import { Tiles, type Metric } from "./tiles.tsx";
 import {
@@ -149,10 +150,12 @@ const factsOf = (one: Visitor): readonly (readonly [name: string, value: ReactNo
 const One = ({
 	view,
 	one,
+	isOpen,
 	onClose,
 }: {
 	readonly view: View;
 	readonly one: Visitor;
+	readonly isOpen: boolean;
 	readonly onClose: () => void;
 }) => {
 	const query = useQuery(visitor(view, one.ip));
@@ -160,6 +163,7 @@ const One = ({
 		<Drawer
 			title={<span {...stylex.props(styles.ip)}>{one.ip}</span>}
 			label={`访客 ${one.ip}`}
+			isOpen={isOpen}
 			onClose={onClose}
 		>
 			<Facts facts={factsOf(one)} />
@@ -195,6 +199,7 @@ const People = ({ view, data }: { readonly view: View; readonly data: Traffic })
 		);
 	}, [kind, text, visitors]);
 	const one = visitors.find((other) => other.ip === ip);
+	const last = useLast(one);
 	return (
 		<Panel
 			title="访客明细"
@@ -229,10 +234,11 @@ const People = ({ view, data }: { readonly view: View; readonly data: Traffic })
 					setIp(picked.ip);
 				}}
 			/>
-			{one !== undefined && (
+			{last !== undefined && (
 				<One
 					view={view}
-					one={one}
+					one={last}
+					isOpen={one !== undefined}
 					onClose={() => {
 						setIp(undefined);
 					}}
@@ -316,18 +322,16 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: 6,
-		height: 30,
-		paddingInline: 8,
-		borderWidth: 1,
-		borderStyle: "solid",
-		borderColor: { default: look.line, ":focus-within": look.accent },
-		borderRadius: 7,
+		height: 36,
+		paddingInline: 12,
+		borderRadius: 18,
 		backgroundColor: look.raised,
+		boxShadow: { default: null, ":focus-within": `inset 0 0 0 2px ${look.accent}` },
 	},
 	input: {
 		width: 140,
 		// A phone zooms into anything smaller.
-		fontSize: { default: 12, "@media (pointer: coarse)": 16 },
+		fontSize: { default: 14, "@media (pointer: coarse)": 16 },
 		color: look.text,
 		outline: "none",
 		backgroundColor: "transparent",

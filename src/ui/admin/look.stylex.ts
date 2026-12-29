@@ -1,18 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
 
-/** The admin pages are a tool, so their colours mean something. The site itself stays neutral. */
+/** BoardUI's colours, for what is not one of its components. */
 export const look = stylex.defineVars({
-	page: "#08090a",
-	panel: "#0f1011",
-	raised: "#17181a",
+	page: "var(--color-background-full)",
+	panel: "var(--color-background-secondary-default)",
+	raised: "var(--color-background-primary-default)",
 	hover: "rgb(255 255 255 / 0.04)",
 	chosen: "rgb(255 255 255 / 0.08)",
-	line: "rgb(255 255 255 / 0.07)",
-	text: "#f7f8f8",
-	soft: "#c9ccd3",
-	quiet: "#8a8f98",
-	accent: "#6c78e6",
-	good: "#27b04a",
-	fair: "#fbb315",
-	poor: "#eb5757",
+	line: "var(--color-separator-border)",
+	text: "var(--color-text-primary)",
+	soft: "var(--color-neutral-300)",
+	quiet: "var(--color-text-secondary)",
+	accent: "var(--color-accent-500)",
+	good: "var(--color-status-lime-text)",
+	fair: "var(--color-status-yellow-text)",
+	poor: "var(--color-status-rose-text)",
 });

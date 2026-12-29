@@ -18,7 +18,7 @@ import {
 } from "#/domain/admin.ts";
 
 import { Stacked, type Part } from "./chart.tsx";
-import { HUES } from "./hues.ts";
+import { HUES, TONES } from "./hues.ts";
 import {
 	Badge,
 	Choice,
@@ -99,7 +99,7 @@ const Alerts = ({ alerts }: { readonly alerts: readonly Alert[] }) =>
 	);
 
 const GRADE_NAMES = ["良好", "待改进", "较差"] as const;
-const GRADE_HUES = ["#27b04a", "#fbb315", "#eb5757"] as const;
+const GRADE_HUES = [TONES.good, TONES.fair, TONES.poor] as const;
 
 /** One speed: what three of four visits stay under, and how many visits were how good. */
 const Vital = ({ metric, speed }: { readonly metric: Metric; readonly speed: Speed }) => {
@@ -165,13 +165,13 @@ const Speeds = ({ speeds }: { readonly speeds: readonly Speed[] }) =>
 	);
 
 const ANSWER_PARTS: readonly Part[] = [
-	{ name: "2xx", label: "2xx", hue: HUES.indigo },
+	{ name: "2xx", label: "2xx", hue: HUES.blue },
 	{ name: "3xx", label: "3xx", hue: HUES.gray },
 	{ name: "4xx", label: "4xx", hue: HUES.yellow },
 	{ name: "5xx", label: "5xx", hue: HUES.red },
 ];
 const RUN_PARTS: readonly Part[] = [
-	{ name: "ok", label: "成功", hue: HUES.indigo },
+	{ name: "ok", label: "成功", hue: HUES.blue },
 	{ name: "failed", label: "错误", hue: HUES.red },
 ];
 
@@ -280,7 +280,7 @@ const styles = stylex.create({
 		display: "flex",
 		alignItems: "center",
 		gap: 10,
-		minHeight: 38,
+		minHeight: 44,
 		paddingBlock: 6,
 		paddingInline: 16,
 		borderTopWidth: 1,
@@ -303,14 +303,13 @@ const styles = stylex.create({
 		},
 		gap: "20px 20px",
 	},
-	vital: { display: "grid", gap: 2, minWidth: 0 },
-	metric: { fontSize: 12, color: look.quiet },
+	vital: { display: "grid", gap: 0, minWidth: 0 },
+	metric: { fontWeight: 500, color: look.quiet },
 	reading: { display: "grid", gap: 8 },
 	value: {
-		fontSize: 20,
-		fontWeight: 600,
-		lineHeight: 1.3,
-		letterSpacing: "-0.02em",
+		fontSize: 24,
+		fontWeight: 500,
+		lineHeight: "34px",
 		whiteSpace: "nowrap",
 		color: look.text,
 		fontVariantNumeric: "tabular-nums",

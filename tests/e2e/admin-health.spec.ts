@@ -176,7 +176,7 @@ test("ADMIN-13 what needs attention is at the top, and scans are not in it", asy
 	await expect(rows.nth(1)).toContainText("/zh/pages/about");
 	await expect(rows.nth(1)).toContainText("站点异常");
 	await expect(rows.last()).toContainText("漏洞扫描");
-	await page.getByRole("button", { name: "仅站点异常" }).click();
+	await page.getByRole("radio", { name: "仅站点异常" }).click();
 	await expect(rows).toHaveCount(4);
 	await expect(table).not.toContainText("漏洞扫描");
 	await expect(explanations(page)).toHaveCount(0);

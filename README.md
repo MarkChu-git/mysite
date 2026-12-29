@@ -43,6 +43,7 @@ src/content/   the projects and links
 src/scene/     the room of the cats, the grains, and when they run
 src/ui/        what people see and touch
 src/bits/      components from React Bits, unchanged
+src/board/     components from BoardUI for the admin pages, unchanged
 src/server/    the API
 src/client/    the browser's side of the API
 formal/        models of the protocols for TLA+, and proofs for Dafny
@@ -108,4 +109,4 @@ If the site's address is not `https://markos.cat`, change `SITE_URL` in [`src/co
 
 ## Thanks
 
-The glow of the grains is from vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).
+The glow of the grains is from vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The admin pages are made of the free components of [BoardUI](https://boardui.com) ([MIT](src/board/README.md)). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).

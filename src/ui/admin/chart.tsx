@@ -9,8 +9,8 @@ import { scaleBand } from "@tanstack/charts/scales/band";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scalePoint } from "@tanstack/charts/scales/point";
 import { tooltip } from "@tanstack/charts/tooltip";
-import { curveMonotoneX } from "d3-shape";
-import { useMemo } from "react";
+import { area, curveMonotoneX, line } from "d3-shape";
+import { useId, useMemo } from "react";
 
 import type { Layer } from "#/domain/admin.ts";
 
@@ -30,7 +30,7 @@ const ticksOf = (moments: readonly string[]): readonly string[] => {
 };
 const timeAxis = (moments: readonly string[]) => ({
 	line: false,
-	ticks: { values: ticksOf(moments), format: formatTick, line: false as const },
+	ticks: { values: ticksOf(moments), format: formatTick, line: false as const, padding: 10 },
 });
 
 export interface Moment {
@@ -51,7 +51,7 @@ export const Trend = ({
 	moments,
 	name,
 	format = formatCount,
-	hue = HUES.indigo,
+	hue = HUES.blue,
 	height = 280,
 }: TrendProps) => {
 	const definition = useMemo(
@@ -205,12 +205,11 @@ export const Stacked = ({ layers, parts, name, height = 220 }: StackedProps) => 
 
 interface SparkProps {
 	readonly values: readonly number[];
-	readonly hue?: string;
 	readonly isTall?: boolean;
 }
 
 /** The shape of a number over time, small enough for a line of a table. */
-export const Spark = ({ values, hue = HUES.indigo, isTall = false }: SparkProps) => {
+export const Spark = ({ values, isTall = false }: SparkProps) => {
 	const most = Math.max(...values, Number.MIN_VALUE);
 	return (
 		<span aria-hidden="true" {...stylex.props(styles.spark, isTall && styles.tall)}>
@@ -218,14 +217,57 @@ export const Spark = ({ values, hue = HUES.indigo, isTall = false }: SparkProps)
 				<span
 					// oxlint-disable-next-line react/no-array-index-key -- Its place is all that a part is.
 					key={index}
-					{...stylex.props(styles.tick)}
-					style={{
-						height: value === 0 ? 1 : `${Math.max(12, (value / most) * 100)}%`,
-						backgroundColor: value === 0 ? "rgb(255 255 255 / 0.14)" : hue,
-					}}
+					{...stylex.props(styles.tick, value > 0 && styles.busy)}
+					style={{ height: value === 0 ? 2 : `${Math.max(16, (value / most) * 100)}%` }}
 				/>
 			))}
 		</span>
+	);
+};
+
+const WIDTH = 100;
+const HEIGHT = 36;
+
+/** The same as a line, for what stands by itself. */
+export const Curve = ({
+	values,
+	isLit,
+}: {
+	readonly values: readonly number[];
+	readonly isLit: boolean;
+}) => {
+	const fade = useId();
+	const [stroke, fill] = useMemo(() => {
+		const most = Math.max(...values, 1);
+		const x = (_: number, index: number) => (index / Math.max(1, values.length - 1)) * WIDTH;
+		const y = (value: number) => HEIGHT - 2 - (value / most) * (HEIGHT - 4);
+		return [
+			line<number>(x, y).curve(curveMonotoneX)(values),
+			area<number>(x, HEIGHT, y).curve(curveMonotoneX)(values),
+		];
+	}, [values]);
+	return (
+		<svg
+			viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+			preserveAspectRatio="none"
+			aria-hidden="true"
+			{...stylex.props(styles.curve, isLit && styles.lit)}
+		>
+			<linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
+				<stop offset="0" stopColor="currentColor" stopOpacity="0.25" />
+				<stop offset="1" stopColor="currentColor" stopOpacity="0" />
+			</linearGradient>
+			<path d={fill ?? ""} fill={`url(#${fade})`} />
+			<path
+				d={stroke ?? ""}
+				fill="none"
+				stroke="currentColor"
+				strokeWidth="1.5"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+				vectorEffect="non-scaling-stroke"
+			/>
+		</svg>
 	);
 };
 
@@ -251,7 +293,7 @@ export const Ring = ({
 				fill="none"
 				stroke="currentColor"
 				strokeOpacity="0.1"
-				strokeWidth="3"
+				strokeWidth="3.5"
 			/>
 			<circle
 				cx="18"
@@ -259,7 +301,7 @@ export const Ring = ({
 				r={RADIUS}
 				fill="none"
 				stroke={hue}
-				strokeWidth="3"
+				strokeWidth="3.5"
 				strokeLinecap="round"
 				strokeDasharray={`${(part / whole) * ROUND} ${ROUND}`}
 				transform="rotate(-90 18 18)"
@@ -277,25 +319,33 @@ const styles = stylex.create({
 		color: look.quiet,
 		"--ts-chart-tooltip-background": look.raised,
 		"--ts-chart-tooltip-color": look.text,
-		"--ts-chart-tooltip-border": "1px solid rgb(255 255 255 / 0.1)",
-		"--ts-chart-tooltip-border-radius": "8px",
+		"--ts-chart-tooltip-border": "1px solid var(--color-border-button-default)",
+		"--ts-chart-tooltip-border-radius": "10px",
 		"--ts-chart-tooltip-padding": "8px 10px",
 		"--ts-chart-tooltip-shadow": "0 8px 32px rgb(0 0 0 / 0.5)",
 		"--ts-chart-tooltip-font": "500 12px/1.6 inherit",
 	},
 	stacked: { display: "grid", gap: 12, minWidth: 0 },
-	legend: { display: "flex", flexWrap: "wrap", gap: "4px 20px", fontSize: 12, color: look.quiet },
+	legend: {
+		display: "flex",
+		flexWrap: "wrap",
+		gap: "4px 20px",
+		fontWeight: 500,
+		color: look.quiet,
+	},
 	key: { display: "flex", alignItems: "center", gap: 6 },
-	swatch: { width: 8, height: 8, borderRadius: 2 },
-	total: { fontWeight: 560, color: look.text, fontVariantNumeric: "tabular-nums" },
-	spark: { display: "inline-flex", alignItems: "flex-end", gap: 1, width: 96, height: 18 },
-	tall: { width: "100%", height: 32, gap: 2 },
-	tick: { flex: "1 1 0", minWidth: 1, borderRadius: 1 },
+	swatch: { width: 8, height: 8, borderRadius: 4 },
+	total: { fontWeight: 500, color: look.text, fontVariantNumeric: "tabular-nums" },
+	spark: { display: "inline-flex", alignItems: "flex-end", gap: 1, width: 95, height: 18 },
+	tall: { width: "100%", height: 40, gap: 3 },
+	tick: { flex: "1 1 0", minWidth: 1, borderRadius: 2, backgroundColor: "rgb(255 255 255 / 0.14)" },
+	busy: { backgroundColor: look.accent },
+	curve: { width: "100%", height: HEIGHT, overflow: "visible", color: "rgb(255 255 255 / 0.35)" },
+	lit: { color: look.accent },
 	ring: { position: "relative", display: "grid", placeItems: "center", width: 64, height: 64 },
 	score: {
 		position: "absolute",
 		fontSize: 13,
 		fontWeight: 600,
-		fontVariantNumeric: "tabular-nums",
 	},
 });

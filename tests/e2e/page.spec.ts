@@ -752,3 +752,10 @@ test("SHELL-07 the first load brings at most 220 KB of JavaScript, and no graphi
 	// The test above would also pass if the graphics were nowhere.
 	expect(size / 1024).toBeGreaterThan(100);
 });
+
+test("SHELL-07 the styles of the admin pages stay with the admin pages", async ({ request }) => {
+	const linksOf = async (path: string) =>
+		(await (await request.get(path)).text()).match(/\/assets\/board-[^"' ]+\.css/gu);
+	expect(await linksOf("/")).toBeNull();
+	expect(await linksOf("/admin")).not.toBeNull();
+});

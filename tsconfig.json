@@ -18,7 +18,7 @@
 		"allowImportingTsExtensions": true,
 		"noEmit": true,
 		"resolveJsonModule": true,
-		"paths": { "#/*": ["./src/*"], "#data/*": ["./data/*"] }
+		"paths": { "#/*": ["./src/*"], "#data/*": ["./data/*"], "@/*": ["./src/board/*"] }
 	},
 	"include": ["src", "tests", "formal", "scripts", "config", "*.ts"]
 }
