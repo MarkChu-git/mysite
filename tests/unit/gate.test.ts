@@ -20,15 +20,11 @@ const READING: Knock = {
 	isSetUp: true,
 	place: "figures",
 	method: "GET",
-	site: SITE,
-	origin: undefined,
 	fetchSite: "same-origin",
-	isJson: false,
 	isWithinLimit: undefined,
 	isSmall: undefined,
 	who: ME,
 };
-const WRITING: Knock = { ...READING, place: "content", method: "PUT", origin: SITE, isJson: true };
 /** Somebody begins to sign in, and all of it is in order. */
 const SIGNING: Knock = {
 	...READING,
@@ -96,9 +92,6 @@ describe("where a request was sent", () => {
 		["/more/api/admin/me", "nowhere"],
 		["/api/admin/me", "figures"],
 		["/api/admin/", "figures"],
-		["/api/admin/contents", "figures"],
-		["/api/admin/content", "content"],
-		["/api/admin/content/projects", "content"],
 	])("ADMIN-45 %s leads to %s", (path, place) => {
 		expect(placeOf(path)).toBe(place);
 	});
@@ -106,14 +99,7 @@ describe("where a request was sent", () => {
 
 describe("signing in and out", () => {
 	it("ADMIN-45 needs three kinds of request", () => {
-		const places: readonly Place[] = [
-			"start",
-			"callback",
-			"leave",
-			"nowhere",
-			"figures",
-			"content",
-		];
+		const places: readonly Place[] = ["start", "callback", "leave", "nowhere", "figures"];
 		const methods = ["GET", "POST", "PUT", "DELETE", "HEAD", "get"];
 		const all = places.flatMap((place) => methods.map((method) => [place, method] as const));
 		expect(all.filter((way) => isSigning(...way))).toStrictEqual([
@@ -146,19 +132,13 @@ describe("signing in and out", () => {
 describe("the door", () => {
 	it("ADMIN-40 ADMIN-44 opens for the owner", () => {
 		expect(answerTo(READING)).toStrictEqual({ type: "read" });
-		expect(answerTo({ ...READING, place: "content" })).toStrictEqual({ type: "read" });
 		expect(answerTo({ ...READING, fetchSite: undefined })).toStrictEqual({ type: "read" });
 		const two = { hasSession: true, accounts: ["7", OWNER] };
 		expect(answerTo({ ...READING, who: two })).toStrictEqual({ type: "read" });
-		expect(answerTo(WRITING)).toStrictEqual({ type: "write" });
-		expect(answerTo({ ...WRITING, method: "POST", fetchSite: undefined })).toStrictEqual({
-			type: "write",
-		});
 	});
 
 	it("ADMIN-40 asks who it is before it opens", () => {
 		expect(answerTo({ ...READING, who: undefined })).toStrictEqual({ type: "identify" });
-		expect(answerTo({ ...WRITING, who: undefined })).toStrictEqual({ type: "identify" });
 	});
 
 	it.each<[string, Who]>([
@@ -167,19 +147,19 @@ describe("the door", () => {
 		["ADMIN-40 a user without an account", { hasSession: true, accounts: [] }],
 		["ADMIN-40 another account", { hasSession: true, accounts: ["7"] }],
 	])("stays shut for %s, and says nothing else", (_who, who) => {
-		for (const knock of [READING, WRITING, { ...WRITING, method: "DELETE", isJson: false }]) {
+		for (const knock of [READING, { ...READING, method: "DELETE" }]) {
 			expect(answerTo({ ...knock, who })).toStrictEqual(refuse(401));
 		}
 	});
 
 	it("ADMIN-01 stays shut until it is set up", () => {
-		for (const knock of [READING, WRITING, SIGNING, { ...READING, place: "nowhere" } as const]) {
+		for (const knock of [READING, SIGNING, { ...READING, place: "nowhere" } as const]) {
 			expect(answerTo({ ...knock, isSetUp: false })).toStrictEqual(refuse(503));
 		}
 	});
 
 	it("ADMIN-45 does not exist under another name, set up or not", () => {
-		for (const knock of [READING, WRITING, SIGNING, { ...READING, isSetUp: false }]) {
+		for (const knock of [READING, SIGNING, { ...READING, isSetUp: false }]) {
 			expect(answerTo({ ...knock, isHome: false })).toStrictEqual(refuse(404));
 		}
 	});
@@ -188,29 +168,12 @@ describe("the door", () => {
 		"ADMIN-43 refuses what a browser calls %j, before it asks who it is",
 		(fetchSite) => {
 			expect(answerTo({ ...READING, fetchSite, who: undefined })).toStrictEqual(refuse(403));
-			expect(answerTo({ ...WRITING, fetchSite })).toStrictEqual(refuse(403));
 		},
 	);
 
-	it.each([undefined, "null", "https://evil.test", "https://markos.cat.evil.test"])(
-		"ADMIN-43 writes nothing that comes from %s",
-		(origin) => {
-			for (const fetchSite of [undefined, "same-origin"]) {
-				expect(answerTo({ ...WRITING, origin, fetchSite })).toStrictEqual(refuse(403));
-			}
-		},
-	);
-
-	it("ADMIN-43 writes only JSON", () => {
-		expect(answerTo({ ...WRITING, isJson: false })).toStrictEqual(refuse(415));
-	});
-
-	it("ADMIN-43 changes only the content, and only in two ways", () => {
-		for (const method of ["PUT", "POST", "DELETE", "HEAD"]) {
-			expect(answerTo({ ...WRITING, method, place: "figures" })).toStrictEqual(refuse(405));
-		}
-		for (const method of ["DELETE", "PATCH", "HEAD", "OPTIONS", "put"]) {
-			expect(answerTo({ ...WRITING, method })).toStrictEqual(refuse(405));
+	it("ADMIN-43 lets nobody change anything", () => {
+		for (const method of ["PUT", "POST", "DELETE", "PATCH", "HEAD", "OPTIONS", "get"]) {
+			expect(answerTo({ ...READING, method })).toStrictEqual(refuse(405));
 		}
 	});
 });

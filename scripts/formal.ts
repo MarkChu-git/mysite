@@ -17,8 +17,6 @@ const MODELS = [
 	"submission.tla.ts",
 	"mood.tla.ts",
 	"gate.tla.ts",
-	"revisions.tla.ts",
-	"published.tla.ts",
 	"Visits.tla",
 ] as const;
 
@@ -37,7 +35,6 @@ const MOOD = "src/domain/mood.ts";
 const BOX = "src/domain/box.ts";
 const GATE = "src/domain/gate.ts";
 const GATE_WORLD = "formal/gate.tla.ts";
-const REVISIONS = "src/domain/revisions.ts";
 const VISITS = "formal/Visits.tla";
 
 const FAULTS: readonly Fault[] = [
@@ -191,13 +188,6 @@ const FAULTS: readonly Fault[] = [
 	{
 		model: "gate.tla.ts",
 		file: GATE,
-		from: "knock.origin !== knock.site",
-		to: "knock.origin !== undefined && knock.origin !== knock.site",
-		breaks: "nobodyElseWrites",
-	},
-	{
-		model: "gate.tla.ts",
-		file: GATE,
 		from: 'knock.fetchSite !== undefined && knock.fetchSite !== "same-origin"',
 		to: 'knock.fetchSite === "same-site"',
 		breaks: "nobodyElseReads",
@@ -205,15 +195,15 @@ const FAULTS: readonly Fault[] = [
 	{
 		model: "gate.tla.ts",
 		file: GATE,
-		from: 'knock.place !== "content" || (',
-		to: "(",
-		breaks: "readingIsNotWriting",
+		from: 'return knock.method === "GET" ? { type: "read" } : { type: "refuse", status: 405 };',
+		to: 'return { type: "read" };',
+		breaks: "onlyForReading",
 	},
 	{
 		model: "gate.tla.ts",
 		file: GATE,
 		from: '(place === "start" || place === "leave") && method === "POST"',
-		to: 'place !== "figures" && place !== "content"',
+		to: 'place !== "figures"',
 		breaks: "onlyThreeWays",
 	},
 	{
@@ -233,15 +223,8 @@ const FAULTS: readonly Fault[] = [
 	{
 		model: "gate.tla.ts",
 		file: GATE,
-		from: 'knock.method !== "PUT" && ',
+		from: ' && knock.fetchSite !== "same-origin"',
 		to: "",
-		breaks: "ownerCanWrite",
-	},
-	{
-		model: "gate.tla.ts",
-		file: GATE,
-		from: 'if (knock.method === "GET") {',
-		to: 'if (knock.method === "GET" && knock.origin === knock.site) {',
 		breaks: "isReady",
 	},
 	{
@@ -299,62 +282,6 @@ const FAULTS: readonly Fault[] = [
 		from: "  /\\ WF_vars(Forget)\n",
 		to: "",
 		breaks: "OldIsForgotten",
-	},
-	{
-		model: "revisions.tla.ts",
-		file: REVISIONS,
-		from: "from === latest",
-		to: "from <= latest",
-		breaks: "nothingIsLost",
-	},
-	{
-		model: "revisions.tla.ts",
-		file: REVISIONS,
-		from: "newer: event.revision, isSending: false",
-		to: "from: event.revision, isSending: false",
-		breaks: "knowsWhatItSaw",
-	},
-	{
-		model: "revisions.tla.ts",
-		file: REVISIONS,
-		from: "!draft.isSending && draft.newer === undefined",
-		to: "draft.newer === undefined",
-		breaks: "oneAtATime",
-	},
-	{
-		model: "revisions.tla.ts",
-		file: "formal/revisions.tla.ts",
-		from: "/** @strongFair */",
-		to: "",
-		breaks: "isReady",
-	},
-	{
-		model: "published.tla.ts",
-		file: REVISIONS,
-		from: "found < shown.revision ? shown",
-		to: "found < 0 ? shown",
-		breaks: "neverGoesBack",
-	},
-	{
-		model: "published.tla.ts",
-		file: REVISIONS,
-		from: "asked + 60_000",
-		to: "asked + 90_000",
-		breaks: "isRecent",
-	},
-	{
-		model: "published.tla.ts",
-		file: "formal/published.tla.ts",
-		from: "nextShown(shown, found.revision, asked)",
-		to: "nextShown(shown, found.revision, now)",
-		breaks: "isRecent",
-	},
-	{
-		model: "published.tla.ts",
-		file: "formal/published.tla.ts",
-		from: "next.revision === found.revision ? found.words : words",
-		to: "found.words",
-		breaks: "isWhole",
 	},
 ];
 

@@ -3,8 +3,7 @@ import { Hydrate } from "@tanstack/react-start";
 import { visible } from "@tanstack/react-start/hydration";
 import type { ReactNode } from "react";
 
-import { textOf, useContent, useLinks } from "#/client/content.ts";
-import { MAIN } from "#/content/site.ts";
+import { LINKS, MAIN } from "#/content/site.ts";
 import { m } from "#/paraglide/messages.js";
 
 import { quietControl } from "./controls.ts";
@@ -18,51 +17,44 @@ export const SkipLink = (): ReactNode => (
 	</a>
 );
 
-export const Footer = () => {
-	const content = useContent();
-	const links = useLinks();
-	const [name, host] = links.email.split("@");
-	return (
-		<footer id="contact" {...stylex.props(page.column, styles.footer)}>
-			<div {...stylex.props(styles.meet)}>
-				<div>
-					<h2 {...stylex.props(type.statement, styles.line, type.quiet)}>
-						{textOf(content, "contact_title", m.contact_title, {})}
-					</h2>
-					<a
-						href={`mailto:${links.email}`}
-						lang="en"
-						{...stylex.props(type.statement, styles.line, styles.email)}
-					>
-						{/* Where it breaks if it has to. */}
-						{name}
-						<wbr />@{host}
-					</a>
-				</div>
-				<Hydrate when={visible({ rootMargin: "60%" })}>
-					<Portrait />
-				</Hydrate>
+export const Footer = () => (
+	<footer id="contact" {...stylex.props(page.column, styles.footer)}>
+		<div {...stylex.props(styles.meet)}>
+			<div>
+				<h2 {...stylex.props(type.statement, styles.line, type.quiet)}>{m.contact_title()}</h2>
+				<a
+					href={`mailto:${LINKS.email}`}
+					lang="en"
+					{...stylex.props(type.statement, styles.line, styles.email)}
+				>
+					{/* Where it breaks if it has to. */}
+					{LINKS.email.split("@")[0]}
+					<wbr />@{LINKS.email.split("@")[1]}
+				</a>
 			</div>
-			<div {...stylex.props(styles.end)}>
-				<ul aria-label={m.contact_links()} {...stylex.props(styles.group)}>
-					{(
-						[
-							["GitHub", links.github],
-							["LinkedIn", links.linkedin],
-							["Blog", links.blog],
-						] as const
-					).map(([place, href]) => (
-						<li key={place}>
-							<a href={href} {...stylex.props(quietControl.link)}>
-								{place}
-							</a>
-						</li>
-					))}
-				</ul>
-			</div>
-		</footer>
-	);
-};
+			<Hydrate when={visible({ rootMargin: "60%" })}>
+				<Portrait />
+			</Hydrate>
+		</div>
+		<div {...stylex.props(styles.end)}>
+			<ul aria-label={m.contact_links()} {...stylex.props(styles.group)}>
+				{(
+					[
+						["GitHub", LINKS.github],
+						["LinkedIn", LINKS.linkedin],
+						["Blog", LINKS.blog],
+					] as const
+				).map(([name, href]) => (
+					<li key={name}>
+						<a href={href} {...stylex.props(quietControl.link)}>
+							{name}
+						</a>
+					</li>
+				))}
+			</ul>
+		</div>
+	</footer>
+);
 
 /** A phone whose owner has made text much larger: this is measured in the browser's own text size. */
 const LARGE = "@media (max-width: 19rem)";

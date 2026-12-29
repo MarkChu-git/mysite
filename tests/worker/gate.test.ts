@@ -109,15 +109,9 @@ describe("the session behind the door", () => {
 		}
 		expect(http).not.toHaveBeenCalled();
 		await expect(statusOf("/api/admin/me", { headers: from("same-origin") })).resolves.toBe(200);
-		const write = { method: "PUT", body: "{}" };
-		const json = { cookie, "content-type": "application/json" };
-		const content = "/api/admin/content";
-		await expect(statusOf(content, { ...write, headers: json })).resolves.toBe(403);
-		await expect(
-			statusOf(content, { ...write, headers: { ...json, origin: "https://evil.test" } }),
-		).resolves.toBe(403);
-		const plain = { cookie, "content-type": "text/plain", origin: ORIGIN };
-		await expect(statusOf(content, { ...write, headers: plain })).resolves.toBe(415);
+		for (const method of ["PUT", "POST", "DELETE"]) {
+			await expect(statusOf("/api/admin/me", { method, headers: { cookie } })).resolves.toBe(405);
+		}
 	});
 });
 

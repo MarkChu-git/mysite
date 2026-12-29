@@ -12,7 +12,6 @@ import {
 	ArrowUpRight,
 	ChartNoAxesColumn,
 	LogOut,
-	NotebookPen,
 	ScanSearch,
 	type LucideIcon,
 } from "lucide-react";
@@ -22,7 +21,6 @@ import { siGithub } from "simple-icons";
 import { me, RefusedError, signIn, signOut, TABS, type State, type Tab } from "#/client/admin.ts";
 import type { Host, Range } from "#/domain/admin.ts";
 
-import { Content } from "./content.tsx";
 import { Health } from "./health.tsx";
 import { Icon } from "./icons.tsx";
 import { Choice } from "./kit.tsx";
@@ -30,12 +28,11 @@ import { look } from "./look.stylex.ts";
 import { SearchPage } from "./search.tsx";
 import { Visitors } from "./visitors.tsx";
 
-const PAGES = { visitors: Visitors, health: Health, seo: SearchPage, content: Content } as const;
+const PAGES = { visitors: Visitors, health: Health, seo: SearchPage } as const;
 const ICONS: Readonly<Record<Tab, LucideIcon>> = {
 	visitors: ChartNoAxesColumn,
 	health: Activity,
 	seo: ScanSearch,
-	content: NotebookPen,
 };
 
 const RANGE_NAMES: Readonly<Record<Range, string>> = {
@@ -124,26 +121,24 @@ const Inside = ({ state, onChange }: ShellProps) => {
 			<div {...stylex.props(styles.main)}>
 				<header {...stylex.props(styles.top)}>
 					<h1 {...stylex.props(styles.title)}>{TABS[state.tab]}</h1>
-					{state.tab !== "content" && (
-						<div {...stylex.props(styles.tools)}>
-							<Choice
-								label="站点"
-								names={HOST_NAMES}
-								value={state.host}
-								onChange={(host) => {
-									onChange({ host });
-								}}
-							/>
-							<Choice
-								label="时间范围"
-								names={RANGE_NAMES}
-								value={state.range}
-								onChange={(range) => {
-									onChange({ range });
-								}}
-							/>
-						</div>
-					)}
+					<div {...stylex.props(styles.tools)}>
+						<Choice
+							label="站点"
+							names={HOST_NAMES}
+							value={state.host}
+							onChange={(host) => {
+								onChange({ host });
+							}}
+						/>
+						<Choice
+							label="时间范围"
+							names={RANGE_NAMES}
+							value={state.range}
+							onChange={(range) => {
+								onChange({ range });
+							}}
+						/>
+					</div>
 				</header>
 				{leave.isError && (
 					<p role="alert" {...stylex.props(styles.poor, styles.failed)}>

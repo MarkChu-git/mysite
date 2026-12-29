@@ -4,7 +4,6 @@ import { expect } from "vite-plus/test";
 
 import { answerTo, isSigning, OWNER, placeOf, type Knock } from "#/domain/gate.ts";
 
-const SITE = "https://markos.cat";
 const maybe = gen.constantFrom(undefined, true, false);
 const yes = gen.constantFrom(true, true, true, false);
 
@@ -15,16 +14,13 @@ const requests = gen.record({
 		"/api/auth/sign-out",
 		"/api/auth/get-session",
 		"/api/admin/me",
-		"/api/admin/content",
-		"/api/admin/content/words",
+		"/api/admin/traffic",
 	),
 	method: gen.constantFrom("GET", "PUT", "POST", "DELETE", "HEAD"),
-	origin: gen.constantFrom(undefined, SITE, SITE, "https://evil.test", "null"),
 	fetchSite: gen.constantFrom(undefined, "same-origin", "same-origin", "cross-site", "none"),
 	accounts: gen.array(gen.constantFrom(OWNER, "7", ""), { maxLength: 3 }),
 	isHome: yes,
 	isSetUp: yes,
-	isJson: yes,
 	hasSession: yes,
 	isKnown: yes,
 	isWithinLimit: maybe,
@@ -39,7 +35,7 @@ propTest(
 	"ADMIN-40 ADMIN-43 ADMIN-45 ADMIN-46 whatever passes the door has every right to",
 	property(requests, ({ path, accounts, hasSession, isKnown, ...facts }) => {
 		const who = isKnown ? { hasSession, accounts } : undefined;
-		const knock: Knock = { ...facts, site: SITE, place: placeOf(path), who };
+		const knock: Knock = { ...facts, place: placeOf(path), who };
 		const { type } = answerTo(knock);
 		if (type !== "refuse") {
 			expect(knock.isHome && knock.isSetUp).toBe(true);
@@ -49,14 +45,11 @@ propTest(
 			expect(path.startsWith("/api/auth/") && !path.endsWith("get-session")).toBe(true);
 			expect(knock).toMatchObject({ isWithinLimit: true, isSmall: true });
 		}
-		if (type === "read" || type === "write") {
+		if (type === "read") {
 			expect(path.startsWith("/api/admin/")).toBe(true);
 			expect(who?.hasSession === true && accounts.includes(OWNER)).toBe(true);
 			expect(["same-origin", undefined]).toContain(knock.fetchSite);
-			expect(knock.method === "GET").toBe(type === "read");
-		}
-		if (type === "write") {
-			expect(knock).toMatchObject({ origin: SITE, isJson: true, place: "content" });
+			expect(knock.method).toBe("GET");
 		}
 	}),
 );
@@ -86,7 +79,7 @@ propTest(
 			}
 		};
 		const unknown = { isWithinLimit: undefined, isSmall: undefined, who: undefined };
-		const asked = questions({ ...facts, ...unknown, site: SITE, place: placeOf(path) });
+		const asked = questions({ ...facts, ...unknown, place: placeOf(path) });
 		expect(["", "count", "count measure", "identify"]).toContain(asked.join(" "));
 	}),
 );

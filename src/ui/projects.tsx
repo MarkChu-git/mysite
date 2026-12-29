@@ -2,14 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef } from "react";
 
 import SpotlightCard from "#/bits/SpotlightCard.tsx";
-import { textOf, useContent } from "#/client/content.ts";
+import { PROJECTS } from "#/content/projects.ts";
 import { m } from "#/paraglide/messages.js";
-import { getLocale } from "#/paraglide/runtime.js";
 
 import { Arrow } from "./arrow.tsx";
 import { Close } from "./close.tsx";
 import { closesBeside } from "./controls.ts";
-import { projectsWith } from "./descriptions.ts";
+import { DESCRIPTIONS } from "./descriptions.ts";
 import { Figure } from "./figures.tsx";
 import { color, ease } from "./tokens.stylex.ts";
 import { type } from "./type.ts";
@@ -17,7 +16,6 @@ import { type } from "./type.ts";
 /** All projects on one card, each as a drawing. It lies over the page once someone asks for it. */
 export const Projects = () => {
 	const card = useRef<HTMLDialogElement>(null);
-	const content = useContent();
 	// The dialog itself is only what is beside the card.
 	useEffect(
 		() =>
@@ -44,18 +42,18 @@ export const Projects = () => {
 				<div {...stylex.props(styles.content)}>
 					<header {...stylex.props(styles.head)}>
 						<h2 id="projects-title" {...stylex.props(styles.title)}>
-							{textOf(content, "projects_title", m.projects_title, {})}
+							{m.projects_title()}
 						</h2>
 						<Close card="projects" />
 					</header>
 					<ul {...stylex.props(styles.list)}>
-						{projectsWith(content).map(({ id, name, href, about }) => (
+						{PROJECTS.map(({ id, name, href }) => (
 							<li key={id}>
 								<a href={href} {...stylex.props(styles.project)}>
 									<span {...stylex.props(styles.figure)}>
 										<Figure id={id} />
 									</span>
-									<span {...stylex.props(styles.about)}>{about[getLocale()]}</span>
+									<span {...stylex.props(styles.about)}>{DESCRIPTIONS[id]()}</span>
 									<span {...stylex.props(type.small, type.quiet)}>
 										{name}
 										<Arrow />

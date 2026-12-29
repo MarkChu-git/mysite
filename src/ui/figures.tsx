@@ -196,51 +196,6 @@ const Board = () => {
 	);
 };
 
-/** Numbers from 0 to 1 that are always the same for a word, and different for the next one. */
-const numbersOf = (word: string, length: number): readonly number[] => {
-	let seed = 7;
-	for (const letter of word) {
-		seed = (seed * 31 + (letter.codePointAt(0) ?? 0)) % 65_537;
-	}
-	return range(length).map(() => {
-		seed = (seed * 75 + 74) % 65_537;
-		return seed / 65_537;
-	});
-};
-
-/**
- * A project that the owner added without a deployment, so nobody has drawn it yet. Two ways cross
- * between places, and where the places are comes from its id.
- */
-const Ways = ({ id }: { readonly id: string }) => {
-	const heights = numbersOf(id, 12).map((part) => Math.round(28 + part * 144));
-	const ways = [heights.slice(0, 6), heights.slice(6)].map((all) =>
-		all.map((y, index) => [30 + index * 52, y] as const),
-	);
-	return ways.map((places, way) => {
-		const d = places
-			.map(([x, y], index) => {
-				const [, before = y] = places[index - 1] ?? [];
-				return index === 0 ? `M${x} ${y}` : `C${x - 26} ${before} ${x - 26} ${y} ${x} ${y}`;
-			})
-			.join("");
-		return (
-			<g key={d}>
-				<Lines isBright={way === 0} d={d} />
-				<Light d={d} at={0.35 + way * 0.4} seconds={4} />
-				{places.map(([x, y], index) => (
-					<g key={x}>
-						<circle cx={x} cy={y} r={7} {...stylex.props(styles.line, styles.bright)} />
-						<Lit at={(index + way * 3) / 6}>
-							<circle cx={x} cy={y} r={3} {...stylex.props(styles.fill)} />
-						</Lit>
-					</g>
-				))}
-			</g>
-		);
-	});
-};
-
 const FIGURES: Readonly<Record<ProjectId, () => ReactNode>> = {
 	"always-ontrack": Desks,
 	davloom: Loom,
@@ -248,13 +203,11 @@ const FIGURES: Readonly<Record<ProjectId, () => ReactNode>> = {
 	"typesafe-mcp": Gate,
 };
 
-const isDrawn = (id: string): id is ProjectId => Object.hasOwn(FIGURES, id);
-
-export const Figure = ({ id }: { readonly id: string }) => {
-	const Drawing = isDrawn(id) ? FIGURES[id] : undefined;
+export const Figure = ({ id }: { readonly id: ProjectId }) => {
+	const Drawing = FIGURES[id];
 	return (
 		<svg viewBox="0 0 320 200" aria-hidden="true" {...stylex.props(styles.figure)}>
-			{Drawing ? <Drawing /> : <Ways id={id} />}
+			<Drawing />
 		</svg>
 	);
 };

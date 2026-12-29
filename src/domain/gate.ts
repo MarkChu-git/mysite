@@ -20,8 +20,8 @@ export const isOwner = (github: string): boolean => github === OWNER;
 export const isHome = (origin: string, site: string): boolean =>
 	origin === site || /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/u.test(origin);
 
-/** What a path leads to. Of Better Auth only three parts exist, and only the content can change. */
-export type Place = "start" | "callback" | "leave" | "nowhere" | "figures" | "content";
+/** What a path leads to. Of Better Auth only three parts exist. */
+export type Place = "start" | "callback" | "leave" | "nowhere" | "figures";
 
 //@ verify
 export const placeOf = (pathname: string): Place => {
@@ -33,9 +33,6 @@ export const placeOf = (pathname: string): Place => {
 	}
 	if (pathname === "/api/auth/sign-out") {
 		return "leave";
-	}
-	if (pathname === "/api/admin/content" || pathname.startsWith("/api/admin/content/")) {
-		return "content";
 	}
 	return pathname.startsWith("/api/admin/") ? "figures" : "nowhere";
 };
@@ -55,20 +52,15 @@ export interface Knock {
 	readonly isSetUp: boolean;
 	readonly place: Place;
 	readonly method: string;
-	/** Where this site is, and which site the browser says the request comes from. */
-	readonly site: string;
-	readonly origin: string | undefined;
-	/** What the browser says about the two in `Sec-Fetch-Site`. */
+	/** Whether the page that asks is on this site, as the browser says it in `Sec-Fetch-Site`. */
 	readonly fetchSite: string | undefined;
-	/** The body is JSON, which a form on another site cannot send. */
-	readonly isJson: boolean;
 	/** The rest is not known until the door asks for it. */
 	readonly isWithinLimit: boolean | undefined;
 	readonly isSmall: boolean | undefined;
 	readonly who: Who | undefined;
 }
 
-export type Refusal = 401 | 403 | 404 | 405 | 413 | 415 | 429 | 503;
+export type Refusal = 401 | 403 | 404 | 405 | 413 | 429 | 503;
 
 export type Answer =
 	| { readonly type: "refuse"; readonly status: Refusal }
@@ -78,8 +70,7 @@ export type Answer =
 	| { readonly type: "identify" }
 	/** Better Auth answers. It has nothing private to give away. */
 	| { readonly type: "handOver" }
-	| { readonly type: "read" }
-	| { readonly type: "write" };
+	| { readonly type: "read" };
 
 /** Whether this is one of the three things that signing in and out need. */
 //@ verify
@@ -103,21 +94,6 @@ const answerToSigning = (knock: Knock): Answer => {
 	return knock.isSmall ? { type: "handOver" } : { type: "refuse", status: 413 };
 };
 
-/** The browser sends the owner's cookie along, whoever wrote the page that asks. */
-//@ verify
-const answerToOwner = (knock: Knock): Answer => {
-	if (knock.method === "GET") {
-		return { type: "read" };
-	}
-	if (knock.place !== "content" || (knock.method !== "PUT" && knock.method !== "POST")) {
-		return { type: "refuse", status: 405 };
-	}
-	if (knock.origin !== knock.site) {
-		return { type: "refuse", status: 403 };
-	}
-	return knock.isJson ? { type: "write" } : { type: "refuse", status: 415 };
-};
-
 //@ verify
 export const answerTo = (knock: Knock): Answer => {
 	if (!knock.isHome) {
@@ -129,9 +105,10 @@ export const answerTo = (knock: Knock): Answer => {
 	if (isSigning(knock.place, knock.method)) {
 		return answerToSigning(knock);
 	}
-	if (knock.place !== "figures" && knock.place !== "content") {
+	if (knock.place !== "figures") {
 		return { type: "refuse", status: 404 };
 	}
+	// The browser sends the owner's cookie along, whoever wrote the page that asks.
 	if (knock.fetchSite !== undefined && knock.fetchSite !== "same-origin") {
 		return { type: "refuse", status: 403 };
 	}
@@ -142,5 +119,5 @@ export const answerTo = (knock: Knock): Answer => {
 	if (!knock.who.hasSession || !knock.who.accounts.some((github) => isOwner(github))) {
 		return { type: "refuse", status: 401 };
 	}
-	return answerToOwner(knock);
+	return knock.method === "GET" ? { type: "read" } : { type: "refuse", status: 405 };
 };

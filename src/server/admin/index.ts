@@ -5,7 +5,6 @@ import { isHome, type Refusal } from "#/domain/gate.ts";
 
 import { makeAuth, type Auth } from "./auth.ts";
 import { makeCloudflare, type Fetch, type Question } from "./cloudflare.ts";
-import { content, isContent } from "./content.ts";
 import { ask } from "./door.ts";
 import { google } from "./google.ts";
 
@@ -96,7 +95,6 @@ const REFUSALS: Readonly<Record<Refusal, string>> = {
 	404: "Not found",
 	405: "Method not allowed",
 	413: "Too large",
-	415: "Only JSON",
 	429: "Too many requests",
 	503: "Signing in is not set up",
 };
@@ -111,10 +109,6 @@ export const admin = async (
 	// Better Auth trusts the origin that it is made for, so it is made for no other.
 	const auth = isHome(url.origin, SITE_URL) ? authFor(env, url.origin) : undefined;
 	const door = await ask(request, env, auth);
-	const edit = async () => {
-		const { status, body } = await content(request, env.DB);
-		return answer(body, status);
-	};
 	switch (door.type) {
 		case "refuse": {
 			return problem(door.status, REFUSALS[door.status]);
@@ -122,18 +116,12 @@ export const admin = async (
 		case "handOver": {
 			return door.auth.handler(door.request);
 		}
-		case "write": {
-			return edit();
-		}
 		case "read": {
 			break;
 		}
 	}
 	if (url.pathname === "/api/admin/me") {
 		return answer({ isOwner: true });
-	}
-	if (isContent(url.pathname)) {
-		return edit();
 	}
 	if (url.pathname === "/api/admin/google") {
 		return google(url, env.GOOGLE_SERVICE_ACCOUNT, http);

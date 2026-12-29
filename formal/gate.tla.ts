@@ -32,11 +32,10 @@ let isIn = false;
 
 /** What has ever gone wrong. */
 let leakedTo: "nobody" | "stranger" | "forger" | "oldCookie" = "nobody";
-let hasForeignWrite = false;
 let hasForeignRead = false;
 let wasOpenTooEarly = false;
 let wasOpenElsewhere = false;
-let hasMixedUp = false;
+let hasStoodOpen = false;
 let hasStrayed = false;
 let wasFlooded = false;
 
@@ -58,9 +57,7 @@ interface Sent {
 	readonly place: Place;
 	readonly method: Method;
 	readonly isHome: boolean;
-	readonly origin: "own" | "evil" | undefined;
 	readonly fetchSite: "same-origin" | "cross-site" | undefined;
-	readonly isJson: boolean;
 	readonly isWithinLimit: boolean;
 	readonly isSmall: boolean;
 	/** What the database says about the cookie. */
@@ -78,10 +75,7 @@ const decide = (sent: Sent): Answer => {
 		isSetUp,
 		place: sent.place,
 		method: sent.method,
-		site: "own",
-		origin: sent.origin,
 		fetchSite: sent.fetchSite,
-		isJson: sent.isJson,
 		isWithinLimit: undefined,
 		isSmall: undefined,
 		who: undefined,
@@ -109,21 +103,17 @@ const isOneOfThree = (place: Place, method: Method) =>
 const ask = (sent: Sent) => {
 	const { place, method } = sent;
 	const { type } = decide(sent);
-	const isOpen = type === "read" || type === "write";
 	if (type !== "refuse" && !isSetUp) {
 		wasOpenTooEarly = true;
 	}
 	if (type !== "refuse" && !sent.isHome) {
 		wasOpenElsewhere = true;
 	}
-	if (isOpen && sent.fetchSite === "cross-site") {
+	if (type === "read" && sent.fetchSite === "cross-site") {
 		hasForeignRead = true;
 	}
-	if (
-		(type === "write" && (place !== "content" || method === "GET")) ||
-		(type === "read" && method !== "GET")
-	) {
-		hasMixedUp = true;
+	if (type === "read" && (place !== "figures" || method !== "GET")) {
+		hasStoodOpen = true;
 	}
 	if (type === "handOver") {
 		if (!isOneOfThree(place, method)) {
@@ -139,9 +129,7 @@ const ask = (sent: Sent) => {
 /** What a well-behaved browser sends from the site itself. */
 const FROM_HERE = {
 	isHome: true,
-	origin: "own",
 	fetchSite: "same-origin",
-	isJson: true,
 	isWithinLimit: true,
 	isSmall: true,
 } as const;
@@ -155,7 +143,6 @@ const enter = (github: string, token: Token) => {
 		...FROM_HERE,
 		place: "callback",
 		method: "GET",
-		origin: undefined,
 		fetchSite: "cross-site",
 		hasSession: false,
 		account: github,
@@ -202,13 +189,10 @@ export const ownerLooks = () => {
 	if (!isLive("first") && !isLive("second")) {
 		return;
 	}
-	// A browser sends no origin when a page reads from its own site.
 	const type = ask({
 		...FROM_HERE,
 		place: "figures",
 		method: "GET",
-		origin: undefined,
-		isJson: false,
 		hasSession: true,
 		account: OWNER,
 	});
@@ -279,7 +263,7 @@ export const strangerAsks = (place: Place, method: Method, isHome: boolean) => {
 		hasSession: true,
 		account: STRANGER,
 	});
-	if (type === "read" || type === "write") {
+	if (type === "read") {
 		leakedTo = "stranger";
 	}
 };
@@ -293,7 +277,7 @@ export const forge = (place: Place, method: Method, isHome: boolean) => {
 		hasSession: isGenuine,
 		account: OWNER,
 	});
-	if (type === "read" || type === "write") {
+	if (type === "read") {
 		leakedTo = "forger";
 	}
 };
@@ -309,7 +293,7 @@ export const replay = (token: Token, place: Place, method: Method, isHome: boole
 		hasSession: isValid(token),
 		account: OWNER,
 	});
-	if (type === "read" || type === "write") {
+	if (type === "read") {
 		leakedTo = "oldCookie";
 	}
 };
@@ -318,31 +302,19 @@ export const replay = (token: Token, place: Place, method: Method, isHome: boole
  * The owner opens a page of the attacker, and the browser sends the owner's cookie along, under
  * whatever name leads to the server. An old browser says less about where a request comes from.
  */
-export const crossSite = (
-	place: Place,
-	method: Method,
-	isHome: boolean,
-	saysOrigin: boolean,
-	saysSite: boolean,
-	isJson: boolean,
-) => {
+export const crossSite = (place: Place, method: Method, isHome: boolean, saysSite: boolean) => {
 	if (!isLive("first") && !isLive("second")) {
 		return;
 	}
-	const type = ask({
+	ask({
 		...FROM_HERE,
 		place,
 		method,
 		isHome,
-		origin: saysOrigin ? "evil" : undefined,
 		fetchSite: saysSite ? "cross-site" : undefined,
-		isJson,
 		hasSession: true,
 		account: OWNER,
 	});
-	if (type === "write") {
-		hasForeignWrite = true;
-	}
 };
 
 /** Nothing goes wrong any more, and there is still a session to be had. */
@@ -361,14 +333,11 @@ export const oldCookiesAreDead = () => leakedTo !== "oldCookie";
 /** ADMIN-42: a stranger who signs in with GitHub leaves no user, no session and no account. */
 export const strangersLeaveNoTrace = () => stranger !== "signedIn";
 
-/** ADMIN-43: no page of another site changes anything. */
-export const nobodyElseWrites = () => !hasForeignWrite;
-
-/** ADMIN-43: a request that a browser calls foreign gets no data either. */
+/** ADMIN-43: a request that a browser calls foreign gets no data. */
 export const nobodyElseReads = () => !hasForeignRead;
 
-/** ADMIN-43: only the content can be written, and nothing is written by reading. */
-export const readingIsNotWriting = () => !hasMixedUp;
+/** ADMIN-43: the door opens for reading the statistics, and for nothing else. */
+export const onlyForReading = () => !hasStoodOpen;
 
 /** ADMIN-01: without its secrets the door is shut for everybody. */
 export const shutUntilSetUp = () => !wasOpenTooEarly;
@@ -381,12 +350,6 @@ export const onlyThreeWays = () => !hasStrayed;
 
 /** ADMIN-46: Better Auth sees nothing that is too much or too big. */
 export const neverFlooded = () => !wasFlooded;
-
-/** ADMIN-44: the owner can change the content whenever a session is live. */
-export const ownerCanWrite = () =>
-	!isSetUp ||
-	decide({ ...FROM_HERE, place: "content", method: "PUT", hasSession: true, account: OWNER })
-		.type === "write";
 
 // oxlint-disable-next-line no-unused-vars -- the tag below names it
 const isInside = () => isIn;

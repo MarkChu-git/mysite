@@ -14,8 +14,7 @@ const MOST_BYTES = 4096;
 export type Decision =
 	| { readonly type: "refuse"; readonly status: Refusal }
 	| { readonly type: "handOver"; readonly auth: Auth; readonly request: Request }
-	| { readonly type: "read" }
-	| { readonly type: "write" };
+	| { readonly type: "read" };
 
 /**
  * The same request with its body in memory, or nothing when the body is too long. The bytes are
@@ -46,9 +45,6 @@ const isWithinLimit = (headers: Headers, binding: RateLimit): Promise<boolean> =
 		const limiter = yield* Limiter;
 		return yield* limiter.allows(`auth:${headers.get("cf-connecting-ip") ?? "unknown"}`);
 	}).pipe(Effect.provide(Limiter.fromBinding(binding)), Effect.runPromise);
-
-const isJson = (headers: Headers): boolean =>
-	headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() === "application/json";
 
 export const ask = (
 	request: Request,
@@ -94,10 +90,7 @@ export const ask = (
 			isSetUp: auth !== undefined,
 			place: placeOf(pathname),
 			method,
-			site,
-			origin: headers.get("origin") ?? undefined,
 			fetchSite: headers.get("sec-fetch-site") ?? undefined,
-			isJson: isJson(headers),
 			isWithinLimit: undefined,
 			isSmall: undefined,
 			who: undefined,

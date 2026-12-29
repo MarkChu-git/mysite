@@ -10,15 +10,7 @@ import path from "node:path";
 
 import { inCopy, plant, ROOT, runAll } from "./formal/broken-copy.ts";
 
-const PARTS = [
-	"src",
-	"data",
-	"messages",
-	"tests/model",
-	"migrations",
-	"tsconfig.json",
-	"package.json",
-];
+const PARTS = ["src", "data", "tests/model", "migrations", "tsconfig.json", "package.json"];
 const STORE = "src/server/spectrum-store.ts";
 const RUNS = process.env["TEAR_RUNS"] ?? "10";
 

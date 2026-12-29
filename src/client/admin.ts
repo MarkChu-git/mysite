@@ -2,7 +2,6 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { SITE_URL } from "#/content/site.ts";
 import type { Health, Host, Range, Search, Step, Traffic } from "#/domain/admin.ts";
-import type { Desk, Edits } from "#/domain/content.ts";
 import { reportsOf, type Google, type PageFacts } from "#/domain/seo.ts";
 
 export interface View {
@@ -11,7 +10,7 @@ export interface View {
 }
 
 /** The parts of the admin pages, in the order in which they are shown. */
-export const TABS = { visitors: "流量", health: "监控", seo: "SEO", content: "内容" } as const;
+export const TABS = { visitors: "流量", health: "监控", seo: "SEO" } as const;
 export type Tab = keyof typeof TABS;
 
 /** All that the address of an admin page says. */
@@ -30,8 +29,8 @@ export class RefusedError extends Error {
 	}
 }
 
-const ask = async <T>(path: string, init?: RequestInit): Promise<T> => {
-	const response = await fetch(`/api/admin/${path}`, init);
+const ask = async <T>(path: string): Promise<T> => {
+	const response = await fetch(`/api/admin/${path}`);
 	if (!response.ok) {
 		throw new RefusedError(response.status);
 	}
@@ -121,33 +120,6 @@ export const pageCheck = queryOptions({
 	},
 	staleTime: Infinity,
 });
-
-const PATIENCE_MS = 15_000;
-
-/** The content is asked for once. Nothing may change under the hands of somebody who writes. */
-export const loadDesk = () => ask<Desk>("content");
-export const content = queryOptions({
-	queryKey: ["admin", "content"],
-	queryFn: loadDesk,
-	staleTime: Infinity,
-	gcTime: 0,
-	refetchOnReconnect: false,
-	refetchOnWindowFocus: false,
-});
-
-const send = (path: string, method: string, body: object): Promise<Desk> =>
-	ask(path, {
-		method,
-		headers: { "content-type": "application/json" },
-		body: JSON.stringify(body),
-		signal: AbortSignal.timeout(PATIENCE_MS),
-	});
-
-/** Publishes changes. `from` is the revision that they began from. */
-export const publish = (from: number, edits: Edits) => send("content", "PUT", { from, edits });
-/** Publishes an older revision again. 0 is the text in the repository. */
-export const restore = (from: number, revision: number) =>
-	send("content/restore", "POST", { from, revision });
 
 const post = async (path: string, body: object): Promise<Response> => {
 	const response = await fetch(`/api/auth/${path}`, {

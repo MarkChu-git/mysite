@@ -10,7 +10,6 @@ import {
 	type CSSProperties,
 } from "react";
 
-import { textOf, useContent } from "#/client/content.ts";
 import {
 	latest,
 	layout,
@@ -66,7 +65,6 @@ export const Days = ({ history: all }: { readonly history: Contributions }) => {
 		[all],
 	);
 	const facts = summarise(history);
-	const content = useContent();
 	const section = useRef<HTMLElement>(null);
 	const host = useRef<HTMLDivElement>(null);
 	const box = useRef<HTMLDivElement>(null);
@@ -148,17 +146,15 @@ export const Days = ({ history: all }: { readonly history: Contributions }) => {
 			<div {...stylex.props(styles.screen)}>
 				<div ref={host} {...stylex.props(styles.host, !isLive && styles.away)} />
 				<div {...stylex.props(page.column, styles.text)}>
-					<h2 {...stylex.props(type.statement, styles.title)}>
-						{textOf(content, "grains_title", m.grains_title, {})}
-					</h2>
+					<h2 {...stylex.props(type.statement, styles.title)}>{m.grains_title()}</h2>
 					{/* What the picture shows, for whoever cannot see it. */}
 					<p {...stylex.props(type.hidden)}>
-						{textOf(content, "grains_detail", m.grains_detail, {
+						{m.grains_detail({
 							total: formatNumber(facts.total),
 							date: formatDay(facts.busiest.date),
 							count: facts.busiest.count,
 						})}{" "}
-						{textOf(content, "grains_source", m.grains_source, {
+						{m.grains_source({
 							active: facts.activeDays,
 							from: formatMonth(facts.from),
 							to: formatMonth(facts.to),

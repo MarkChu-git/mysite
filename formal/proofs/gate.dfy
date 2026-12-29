@@ -119,26 +119,19 @@ ghost predicate Next(w: World, v: World) {
   exists step :: Is(w, v, step)
 }
 
-ghost predicate IsOpen(answer: Answer) {
-  answer.read? || answer.write?
-}
-
 /// ADMIN-40, ADMIN-41: whatever was served went to a live session of the owner, and never to an old
 /// cookie. All of it is shut while a secret is missing, and under any other name of the server.
 ghost predicate OnlyTheOwner(entry: Entry) {
-  IsOpen(entry.answer) ==>
+  entry.answer.read? ==>
     && entry.knock.isHome && entry.knock.isSetUp
     && entry.cookie.Cookie? && entry.cookie.isSigned && !entry.wasOver
     && entry.knock.who.Some? && entry.knock.who.value.hasSession && OWNER in entry.knock.who.value.accounts
 }
 
-/// ADMIN-43: what changes something comes from this site, as JSON, and changes only the content.
+/// ADMIN-43: whoever is let in comes from this site, and only reads.
 ghost predicate OnlyFromHere(knock: Knock, answer: Answer) {
-  && (IsOpen(answer) ==> knock.fetchSite in {None, Some("same-origin")})
-  && (answer.write? ==>
-        && knock.origin == Some(knock.site) && knock.isJson
-        && knock.place.content? && knock.method_ in {"PUT", "POST"})
-  && (answer.read? ==> knock.method_ == "GET" && (knock.place.content? || knock.place.figures?))
+  answer.read? ==>
+    knock.fetchSite in {None, Some("same-origin")} && knock.method_ == "GET" && knock.place.figures?
 }
 
 /// ADMIN-45, ADMIN-46: Better Auth sees three kinds of request, few at a time, and small ones.
@@ -177,14 +170,14 @@ ghost predicate Inv(w: World) {
 
 /// ADMIN-40: only a live session with the owner's account opens the door.
 lemma OnlyTheOwnerOpens(knock: Knock)
-  ensures IsOpen(answerTo(knock)) ==>
+  ensures answerTo(knock).read? ==>
             && knock.isHome && knock.isSetUp
             && knock.who.Some? && knock.who.value.hasSession && OWNER in knock.who.value.accounts
 {
 }
 
 /// ADMIN-43
-lemma NobodyWritesFromAfar(knock: Knock)
+lemma NobodyReadsFromAfar(knock: Knock)
   ensures OnlyFromHere(knock, answerTo(knock))
 {
 }
@@ -203,8 +196,7 @@ lemma NothingIsAskedInVain(knock: Knock)
             knock.isHome && knock.isSetUp && isSigning(knock.place, knock.method_) && knock.isWithinLimit.None?
   ensures answerTo(knock).measure? ==> knock.isWithinLimit == Some(true) && knock.isSmall.None?
   ensures answerTo(knock).identify? ==>
-            && knock.isHome && knock.isSetUp && knock.who.None?
-            && (knock.place.content? || knock.place.figures?)
+            knock.isHome && knock.isSetUp && knock.who.None? && knock.place.figures?
 {
 }
 
@@ -225,7 +217,7 @@ lemma StepKeepsInv(w: World, v: World)
   match step
   case Asked(path, cookie, knock) =>
     OnlyTheOwnerOpens(knock);
-    NobodyWritesFromAfar(knock);
+    NobodyReadsFromAfar(knock);
     FewReachBetterAuth(path, knock);
   case SignedIn(door, github, user, token, expiresAt) =>
     SignInLeavesNoTrace(w, v, door, github, user, token, expiresAt);
@@ -256,7 +248,7 @@ lemma OldCookiesStayDead(worlds: seq<World>, i: nat, j: nat, path: string, cooki
   requires cookie.Cookie? && cookie.token in worlds[i].over
   requires IsTrueOf(worlds[j], path, cookie, knock)
   ensures cookie.token in worlds[j].over
-  ensures !IsOpen(answerTo(knock))
+  ensures !answerTo(knock).read?
   decreases j - i
 {
   EveryHistoryHolds(worlds);
@@ -266,17 +258,13 @@ lemma OldCookiesStayDead(worlds: seq<World>, i: nat, j: nat, path: string, cooki
   }
 }
 
-/// ADMIN-44: whatever happened before, the owner signs in, is inside, and can change the content.
-lemma OwnerGetsIn(w: World, v: World, door: Knock, user: int, token: int, expiresAt: int, look: Knock, change: Knock)
+/// ADMIN-44: whatever happened before, the owner signs in, and is inside.
+lemma OwnerGetsIn(w: World, v: World, door: Knock, user: int, token: int, expiresAt: int, look: Knock)
   requires Inv(w) && SignIn(w, v, door, OWNER, user, token, expiresAt)
   requires IsTrueOf(v, "/api/admin/traffic", Cookie(token, true), look)
-  requires IsTrueOf(v, "/api/admin/content", Cookie(token, true), change)
   requires look.isHome && look.who.Some? && look.fetchSite in {None, Some("same-origin")}
-  requires change.isHome && change.who.Some? && change.fetchSite in {None, Some("same-origin")}
   requires look.method_ == "GET"
-  requires change.method_ in {"PUT", "POST"} && change.origin == Some(change.site) && change.isJson
   ensures answerTo(look).read?
-  ensures answerTo(change).write?
 {
   assert OWNER in v.users[user];
   assert isOwner(OWNER);
