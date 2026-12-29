@@ -140,6 +140,13 @@ const FAULTS: readonly Fault[] = [
 	{
 		law: "gate",
 		file: GATE,
+		from: 'if (knock.place !== "figures") {',
+		to: 'if (knock.place === "nowhere") {',
+		breaks: "NobodyReadsFromAfar",
+	},
+	{
+		law: "gate",
+		file: GATE,
 		from: "if (!knock.isWithinLimit) {",
 		to: "if (false) {",
 		breaks: "FewReachBetterAuth",

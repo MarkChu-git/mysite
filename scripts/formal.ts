@@ -209,6 +209,20 @@ const FAULTS: readonly Fault[] = [
 	{
 		model: "gate.tla.ts",
 		file: GATE,
+		from: '? method === "GET"\n',
+		to: "? true\n",
+		breaks: "onlyThreeWays",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: 'if (knock.place !== "figures") {',
+		to: "if (false) {",
+		breaks: "onlyForReading",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
 		from: "if (!knock.isWithinLimit) {",
 		to: "if (false) {",
 		breaks: "neverFlooded",
