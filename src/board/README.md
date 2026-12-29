@@ -6,6 +6,7 @@ publishes them (`https://www.boardui.com/r/<name>.json`): `button`, `chip`, `clo
 `skeleton`, `spinner`, `theme` and `typography`. BoardUI publishes them under the
 [MIT licence](https://www.boardui.com/license). Its paid components may not be put into a public
 repository, so none of them may come here. Do not edit these files: fetch them again instead.
+Only `icons.ts` is ours: it gives them lucide icons in place of Remix Icon, which has a licence of its own.
 
 > Copyright (c) BoardUI
 >

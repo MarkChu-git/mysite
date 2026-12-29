@@ -43,7 +43,6 @@
 		"@effect/sql-d1": "^4.2.1",
 		"@fontsource-variable/geist": "^5.3.1",
 		"@inlang/paraglide-js-react": "^1.0.5",
-		"@remixicon/react": "^4.9.0",
 		"@simplewebauthn/browser": "13.3.0",
 		"@stylexjs/stylex": "^0.19.2",
 		"@tanstack/charts": "^1.6.1",
