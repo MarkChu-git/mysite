@@ -2,14 +2,12 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { OWNER } from "#/server/admin/auth.ts";
 import type { Fetch } from "#/server/admin/cloudflare.ts";
 import { admin, type AdminBindings } from "#/server/admin/index.ts";
 
-import { limiter, migrate, rows } from "./setup.ts";
+import { cookieFor, limiter, migrate, rows, SECRET, settle } from "./setup.ts";
 
 const ORIGIN = "https://markos.cat";
-const SECRET = "a-secret-of-this-test-that-is-long-enough";
 const TABLES = ["session", "account", "user", "verification"] as const;
 const READY: AdminBindings = {
 	DB: env.DB,
@@ -25,36 +23,6 @@ beforeAll(migrate);
 beforeEach(async () => {
 	await env.DB.batch(TABLES.map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
 });
-
-/** Signs a session token in the way that Better Auth does, with the right secret or another one. */
-const cookieFor = async (token: string, secret = SECRET): Promise<string> => {
-	const bytes = new TextEncoder();
-	const algorithm = { name: "HMAC", hash: "SHA-256" };
-	const key = await crypto.subtle.importKey("raw", bytes.encode(secret), algorithm, false, [
-		"sign",
-	]);
-	const signature = await crypto.subtle.sign("HMAC", key, bytes.encode(token));
-	const signed = `${token}.${btoa(String.fromCodePoint(...new Uint8Array(signature)))}`;
-	return `__Secure-better-auth.session_token=${encodeURIComponent(signed)}`;
-};
-
-/** Somebody with a session, however they got it. */
-const settle = async (lastsMs = 60_000, account = OWNER, token = "token-of-the-session") => {
-	const now = new Date().toISOString();
-	const until = new Date(Date.now() + lastsMs).toISOString();
-	await env.DB.batch([
-		env.DB.prepare("INSERT INTO user VALUES ('u', 'Me', 'me@site.test', 1, NULL, ?1, ?1)").bind(
-			now,
-		),
-		env.DB.prepare(
-			"INSERT INTO account (id, accountId, providerId, userId, createdAt, updatedAt) VALUES ('a', ?2, 'github', 'u', ?1, ?1)",
-		).bind(now, account),
-		env.DB.prepare(
-			"INSERT INTO session (id, expiresAt, token, createdAt, updatedAt, userId) VALUES ('s', ?2, ?3, ?1, ?1, 'u')",
-		).bind(now, until, token),
-	]);
-	return token;
-};
 
 interface Sent extends RequestInit {
 	readonly headers?: Readonly<Record<string, string>>;
@@ -121,6 +89,11 @@ describe("the way to Better Auth", () => {
 		["GET", "error"],
 		["GET", "sign-out"],
 		["GET", "sign-in/social"],
+		["GET", "passkey/verify-authentication"],
+		["POST", "passkey/generate-authenticate-options"],
+		["POST", "passkey/list-user-passkeys"],
+		["GET", "passkey/delete-passkey"],
+		["POST", "passkey/update-passkey"],
 		["GET", "callback/google"],
 		["POST", "callback/github"],
 		["POST", "sign-out/"],

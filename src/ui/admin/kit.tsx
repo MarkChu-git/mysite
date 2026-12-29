@@ -298,12 +298,14 @@ export const StatusBadge = ({ status }: { readonly status: number }) => (
 interface DrawerProps {
 	readonly title: ReactNode;
 	readonly label: string;
+	/** For a short list instead of a table. */
+	readonly isNarrow?: boolean;
 	readonly onClose: () => void;
 	readonly children: ReactNode;
 }
 
 /** More about one thing, beside the list it is from. */
-export const Drawer = ({ title, label, onClose, children }: DrawerProps) => {
+export const Drawer = ({ title, label, isNarrow = false, onClose, children }: DrawerProps) => {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const sheet = useRef<HTMLDivElement>(null);
 	// Closed while it is still in the page, it gives the keyboard back to where it was.
@@ -328,7 +330,7 @@ export const Drawer = ({ title, label, onClose, children }: DrawerProps) => {
 					onClose();
 				}
 			}}
-			{...stylex.props(styles.drawer)}
+			{...stylex.props(styles.drawer, isNarrow && styles.narrow)}
 		>
 			<div ref={sheet} tabIndex={-1} {...stylex.props(styles.sheet)}>
 				<header {...stylex.props(styles.head, styles.sheetHead)}>
@@ -565,6 +567,7 @@ const styles = stylex.create({
 		borderBottomStyle: "solid",
 		borderBottomColor: look.line,
 	},
+	narrow: { width: "min(400px, 100vw)" },
 	close: {
 		display: "grid",
 		placeItems: "center",

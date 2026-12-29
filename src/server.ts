@@ -2,6 +2,7 @@ import handler from "@tanstack/react-start/server-entry";
 
 import { paraglideMiddleware } from "./paraglide/server.js";
 import type { AdminBindings } from "./server/admin/index.ts";
+import { sweep } from "./server/admin/sweep.ts";
 import { makeApp, type App, type Bindings } from "./server/app.ts";
 import { makeNonce, secure } from "./server/security.ts";
 
@@ -56,5 +57,7 @@ export default {
 		const nonce = makeNonce();
 		return secure(await respond(request, env, nonce), nonce);
 	},
-	scheduled: (_event, env) => appFor(env).tend(),
+	scheduled: async (_event, env) => {
+		await Promise.all([appFor(env).tend(), sweep(env.DB)]);
+	},
 } satisfies ExportedHandler<Env>;

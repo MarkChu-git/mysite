@@ -121,7 +121,7 @@ export const pageCheck = queryOptions({
 	staleTime: Infinity,
 });
 
-const post = async (path: string, body: object): Promise<Response> => {
+export const post = async (path: string, body: object): Promise<Response> => {
 	const response = await fetch(`/api/auth/${path}`, {
 		method: "POST",
 		headers: { "content-type": "application/json" },

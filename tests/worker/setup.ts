@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { Effect, Layer } from "effect";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
+import { OWNER } from "#/domain/gate.ts";
 import { makeApp, type App } from "#/server/app.ts";
 
 export const migrate = () => applyD1Migrations(env.DB, env.MIGRATIONS);
@@ -74,3 +75,36 @@ export const leave = (target: App, nm: unknown, from?: string) =>
 /** What a response says, for tests that go on to check its shape. */
 export const read = async <T>(response: Response | Promise<Response>): Promise<T> =>
 	(await response).json<T>();
+
+/** Signs the sessions of the tests. */
+export const SECRET = "a-secret-of-this-test-that-is-long-enough";
+
+/** Signs a session token in the way that Better Auth does, with the right secret or another one. */
+export const cookieFor = async (token: string, secret = SECRET): Promise<string> => {
+	const bytes = new TextEncoder();
+	const algorithm = { name: "HMAC", hash: "SHA-256" };
+	const key = await crypto.subtle.importKey("raw", bytes.encode(secret), algorithm, false, [
+		"sign",
+	]);
+	const signature = await crypto.subtle.sign("HMAC", key, bytes.encode(token));
+	const signed = `${token}.${btoa(String.fromCodePoint(...new Uint8Array(signature)))}`;
+	return `__Secure-better-auth.session_token=${encodeURIComponent(signed)}`;
+};
+
+/** Somebody with a session, however they got it. */
+export const settle = async (lastsMs = 60_000, account = OWNER, token = "token-of-the-session") => {
+	const now = new Date().toISOString();
+	const until = new Date(Date.now() + lastsMs).toISOString();
+	await env.DB.batch([
+		env.DB.prepare("INSERT INTO user VALUES ('u', 'Me', 'me@site.test', 1, NULL, ?1, ?1)").bind(
+			now,
+		),
+		env.DB.prepare(
+			"INSERT INTO account (id, accountId, providerId, userId, createdAt, updatedAt) VALUES ('a', ?2, 'github', 'u', ?1, ?1)",
+		).bind(now, account),
+		env.DB.prepare(
+			"INSERT INTO session (id, expiresAt, token, createdAt, updatedAt, userId) VALUES ('s', ?2, ?3, ?1, ?1, 'u')",
+		).bind(now, until, token),
+	]);
+	return token;
+};

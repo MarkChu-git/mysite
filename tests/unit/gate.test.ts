@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
 	answerTo,
 	isHome,
+	isKeeping,
 	isOwner,
 	isSigning,
 	OWNER,
@@ -82,6 +83,14 @@ describe("where a request was sent", () => {
 		["/api/auth/sign-in/social", "start"],
 		["/api/auth/callback/github", "callback"],
 		["/api/auth/sign-out", "leave"],
+		["/api/auth/passkey/generate-authenticate-options", "challenge"],
+		["/api/auth/passkey/verify-authentication", "proof"],
+		["/api/auth/passkey/list-user-passkeys", "keys"],
+		["/api/auth/passkey/generate-register-options", "keys"],
+		["/api/auth/passkey/verify-registration", "keep"],
+		["/api/auth/passkey/delete-passkey", "keep"],
+		["/api/auth/passkey/update-passkey", "nowhere"],
+		["/api/auth/passkey/", "nowhere"],
 		["/api/auth/sign-out/", "nowhere"],
 		["/api/auth/sign-in/social/more", "nowhere"],
 		["/api/auth/callback/google", "nowhere"],
@@ -98,18 +107,39 @@ describe("where a request was sent", () => {
 });
 
 describe("signing in and out", () => {
-	it("ADMIN-45 needs three kinds of request", () => {
-		const places: readonly Place[] = ["start", "callback", "leave", "nowhere", "figures"];
-		const methods = ["GET", "POST", "PUT", "DELETE", "HEAD", "get"];
-		const all = places.flatMap((place) => methods.map((method) => [place, method] as const));
+	const places: readonly Place[] = [
+		"start",
+		"callback",
+		"leave",
+		"challenge",
+		"proof",
+		"keys",
+		"keep",
+		"nowhere",
+		"figures",
+	];
+	const methods = ["GET", "POST", "PUT", "DELETE", "HEAD", "get"];
+	const all = places.flatMap((place) => methods.map((method) => [place, method] as const));
+
+	it("ADMIN-45 needs five kinds of request, which are for everybody", () => {
 		expect(all.filter((way) => isSigning(...way))).toStrictEqual([
 			["start", "POST"],
 			["callback", "GET"],
 			["leave", "POST"],
+			["challenge", "GET"],
+			["proof", "POST"],
 		]);
-		for (const [place, method] of all.slice(0, 4 * methods.length)) {
+		expect(all.filter((way) => isKeeping(...way))).toStrictEqual([
+			["keys", "GET"],
+			["keep", "POST"],
+		]);
+		for (const [place, method] of all.filter(([name]) => name !== "figures")) {
 			expect(answerTo({ ...SIGNING, place, method })).toStrictEqual(
-				isSigning(place, method) ? { type: "handOver" } : refuse(404),
+				isSigning(place, method)
+					? { type: "handOver" }
+					: isKeeping(place, method)
+						? { type: "identify" }
+						: refuse(404),
 			);
 		}
 	});
@@ -126,6 +156,38 @@ describe("signing in and out", () => {
 	it("ADMIN-44 works from GitHub, which is another site", () => {
 		const back = { ...SIGNING, place: "callback", method: "GET", fetchSite: "cross-site" } as const;
 		expect(answerTo(back)).toStrictEqual({ type: "handOver" });
+	});
+});
+
+describe("the owner's passkeys", () => {
+	const ways = [
+		{ ...SIGNING, place: "keys", method: "GET", who: ME },
+		{ ...SIGNING, place: "keep", method: "POST", who: ME },
+	] as const;
+
+	it.each(ways)("ADMIN-47 the owner sees and changes them at $place", (knock) => {
+		expect(answerTo(knock)).toStrictEqual({ type: "handOver" });
+		expect(answerTo({ ...knock, fetchSite: undefined })).toStrictEqual({ type: "handOver" });
+	});
+
+	it.each(ways)("ADMIN-47 nobody else does at $place", (knock) => {
+		for (const who of [
+			{ hasSession: false, accounts: [OWNER] },
+			{ hasSession: true, accounts: ["7"] },
+		]) {
+			expect(answerTo({ ...knock, who })).toStrictEqual(refuse(401));
+		}
+		const from = { ...knock, fetchSite: "cross-site", who: undefined };
+		expect(answerTo(from)).toStrictEqual(refuse(403));
+	});
+
+	it.each(ways)("ADMIN-46 asks who it is, then counts, then measures at $place", (knock) => {
+		const known = { ...knock, isWithinLimit: undefined, isSmall: undefined };
+		expect(answerTo({ ...known, who: undefined })).toStrictEqual({ type: "identify" });
+		expect(answerTo(known)).toStrictEqual({ type: "count" });
+		expect(answerTo({ ...known, isWithinLimit: false })).toStrictEqual(refuse(429));
+		expect(answerTo({ ...known, isWithinLimit: true })).toStrictEqual({ type: "measure" });
+		expect(answerTo({ ...knock, isSmall: false })).toStrictEqual(refuse(413));
 	});
 });
 

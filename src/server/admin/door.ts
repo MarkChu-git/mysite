@@ -7,7 +7,7 @@ import { answerTo, isHome, placeOf, type Knock, type Refusal } from "#/domain/ga
 import { Limiter } from "../limiter.ts";
 import { sessionOf, type Auth } from "./auth.ts";
 
-/** Signing in needs a few hundred bytes. */
+/** Signing in needs a few hundred bytes, and a new passkey about a thousand. */
 const MOST_BYTES = 4096;
 
 /** The door's last word, with what is needed to act on it. */

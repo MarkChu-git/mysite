@@ -1,6 +1,10 @@
-/** Signing in to the admin pages: with GitHub, and only for the owner of the site. */
+/**
+ * Signing in to the admin pages, only for the owner of the site. GitHub says who that is. Once
+ * inside, the owner can add passkeys, and from then on a face or a finger is enough.
+ */
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 
 import { isOwner, type Who } from "#/domain/gate.ts";
 
@@ -48,6 +52,33 @@ export const makeAuth = (database: D1Database, secrets: AuthSecrets, origin: str
 		},
 		// A week is a week: a stolen cookie does not live longer by being used.
 		session: { expiresIn: WEEK_S, disableSessionRefresh: true },
+		plugins: [
+			passkey({
+				rpName: "markOS",
+				rpID: new URL(origin).hostname,
+				origin,
+				// The key is found without a name, and only a face, a finger or the device's code unlocks it.
+				authenticatorSelection: { residentKey: "required", userVerification: "required" },
+			}),
+		],
+		hooks: {
+			// A key is taken away when its device is gone, and whoever has that device may be signed in.
+			after: createAuthMiddleware(async (context) => {
+				if (context.path !== "/passkey/delete-passkey" || isAPIError(context.context.returned)) {
+					return;
+				}
+				const here = await getSessionFromCtx(context);
+				if (here !== null) {
+					await context.context.adapter.deleteMany({
+						model: "session",
+						where: [
+							{ field: "userId", value: here.user.id },
+							{ field: "token", operator: "ne", value: here.session.token },
+						],
+					});
+				}
+			}),
+		},
 		onAPIError: { errorURL: "/admin" },
 		// The door counts attempts by itself, so no address has to be written down.
 		advanced: { ipAddress: { disableIpTracking: true } },

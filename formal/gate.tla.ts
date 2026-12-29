@@ -1,5 +1,6 @@
 /**
- * The door of the admin pages, with the owner, a stranger and an attacker in front of it.
+ * The door of the admin pages, with the owner, a stranger and an attacker in front of it, and one
+ * passkey, which the owner can add, lose and take away.
  *
  * The door is the code in `src/domain/gate.ts`. Around it is a small world: what Better Auth keeps
  * in the database, and who sends which cookie from where. The attacker has every cookie whose
@@ -8,7 +9,7 @@
  */
 import { answerTo, isOwner, OWNER, type Answer, type Place } from "../src/domain/gate.ts";
 
-type Method = "GET" | "PUT" | "POST" | "DELETE";
+type Method = "GET" | "POST" | "DELETE";
 type Token = "first" | "second";
 
 /** One session: its row in the database, and whether it has ended for the one who made it. */
@@ -19,6 +20,10 @@ interface Session {
 const UNUSED: Session = { row: "none", isOver: false };
 const STRANGER = "7";
 
+/** The passkey: whether its public half is in the database, and whether it was taken away. */
+let key: "none" | "kept" | "gone" = "none";
+/** GitHub works from now on, or never again. Until then the owner just does not use it. */
+let isGitHubUp = true;
 /** The secrets are there. A bad deployment can lose them. */
 let isSetUp = false;
 let first: Session = UNUSED;
@@ -37,6 +42,8 @@ let wasOpenTooEarly = false;
 let wasOpenElsewhere = false;
 let hasStoodOpen = false;
 let hasStrayed = false;
+let hasForeignKey = false;
+let hasLostKeyWorked = false;
 let wasFlooded = false;
 
 const get = (token: Token): Session => (token === "first" ? first : second);
@@ -70,7 +77,7 @@ interface Sent {
  * session is no good, which is worse than what really happens.
  */
 const decide = (sent: Sent): Answer => {
-	const knock = {
+	const unknown = {
 		isHome: sent.isHome,
 		isSetUp,
 		place: sent.place,
@@ -80,11 +87,10 @@ const decide = (sent: Sent): Answer => {
 		isSmall: undefined,
 		who: undefined,
 	};
+	const who = { hasSession: sent.hasSession, accounts: [sent.account] };
+	const isAsked = answerTo(unknown).type === "identify";
+	const knock = isAsked ? { ...unknown, who } : unknown;
 	const answer = answerTo(knock);
-	if (answer.type === "identify") {
-		const who = { hasSession: sent.hasSession, accounts: [sent.account] };
-		return answerTo({ ...knock, who });
-	}
 	if (answer.type !== "count") {
 		return answer;
 	}
@@ -93,11 +99,20 @@ const decide = (sent: Sent): Answer => {
 	return next.type === "measure" ? answerTo({ ...counted, isSmall: sent.isSmall }) : next;
 };
 
-/** All that signing in and out needs, written down once more, so that the door is not its own judge. */
-const isOneOfThree = (place: Place, method: Method) =>
+/**
+ * All that anybody needs of Better Auth, written down once more, so that the door is not its own
+ * judge.
+ */
+const isForAnybody = (place: Place, method: Method) =>
 	(place === "start" && method === "POST") ||
 	(place === "callback" && method === "GET") ||
-	(place === "leave" && method === "POST");
+	(place === "leave" && method === "POST") ||
+	(place === "challenge" && method === "GET") ||
+	(place === "proof" && method === "POST");
+
+/** And what the owner needs besides. */
+const isForOwner = (place: Place, method: Method) =>
+	(place === "keys" && method === "GET") || (place === "keep" && method === "POST");
 
 /** Sends something to the door, and writes down what must never happen, whoever sent it. */
 const ask = (sent: Sent) => {
@@ -116,8 +131,12 @@ const ask = (sent: Sent) => {
 		hasStoodOpen = true;
 	}
 	if (type === "handOver") {
-		if (!isOneOfThree(place, method)) {
+		if (!isForAnybody(place, method) && !isForOwner(place, method)) {
 			hasStrayed = true;
+		}
+		const isOwners = sent.hasSession && sent.account === OWNER && sent.fetchSite !== "cross-site";
+		if (isForOwner(place, method) && !isOwners) {
+			hasForeignKey = true;
 		}
 		if (!sent.isWithinLimit || !sent.isSmall) {
 			wasFlooded = true;
@@ -157,6 +176,27 @@ const enter = (github: string, token: Token) => {
 	}
 };
 
+/**
+ * Somebody holds up the passkey. Better Auth looks it up, so it has to be in the database. A lost
+ * device tries it, too, after it was taken away.
+ */
+const unlock = (token: Token) => {
+	if (key === "none") {
+		return;
+	}
+	const isKnown = key === "kept";
+	const asked = { ...FROM_HERE, hasSession: false, account: "" } as const;
+	const begun = ask({ ...asked, place: "challenge", method: "GET" });
+	const proven = ask({ ...asked, place: "proof", method: "POST" });
+	if (begun !== "handOver" || proven !== "handOver" || !isKnown) {
+		return;
+	}
+	if (key === "gone") {
+		hasLostKeyWorked = true;
+	}
+	set(token, { row: "live", isOver: false });
+};
+
 export const configure = (works: boolean) => {
 	if (isCalm) {
 		return;
@@ -170,10 +210,57 @@ export const ownerSignsIn = () => {
 	if (isLive("first") || isLive("second")) {
 		return;
 	}
-	if (isFresh("first")) {
-		enter(OWNER, "first");
-	} else if (isFresh("second")) {
-		enter(OWNER, "second");
+	const token = isFresh("first") ? "first" : "second";
+	if (!isFresh(token)) {
+		return;
+	}
+	if (isGitHubUp) {
+		enter(OWNER, token);
+	} else {
+		unlock(token);
+	}
+};
+
+/** With a face or a finger, although GitHub would work as well. */
+export const ownerUnlocks = () => {
+	if (!isLive("first") && isFresh("first")) {
+		unlock("first");
+	}
+};
+
+/** From inside, so GitHub has said once who this is. */
+export const ownerAddsKey = () => {
+	if (key !== "none" || (!isLive("first") && !isLive("second"))) {
+		return;
+	}
+	const owner = { ...FROM_HERE, hasSession: true, account: OWNER } as const;
+	const begun = ask({ ...owner, place: "keys", method: "GET" });
+	const kept = ask({ ...owner, place: "keep", method: "POST" });
+	if (begun === "handOver" && kept === "handOver") {
+		key = "kept";
+	}
+};
+
+/** Because the device with it is lost. Whoever is signed in there is signed out by this. */
+export const ownerDropsKey = () => {
+	if (isCalm || key !== "kept" || (!isLive("first") && !isLive("second"))) {
+		return;
+	}
+	const owner = { ...FROM_HERE, hasSession: true, account: OWNER } as const;
+	if (ask({ ...owner, place: "keep", method: "POST" }) !== "handOver") {
+		return;
+	}
+	key = "gone";
+	if (isLive("first") && isLive("second")) {
+		set("first", { row: "none", isOver: true });
+	}
+};
+
+/** Whoever found the lost device. */
+export const finderUnlocks = () => {
+	const token = isFresh("first") ? "first" : "second";
+	if (key === "gone" && isFresh(token)) {
+		unlock(token);
 	}
 };
 
@@ -318,9 +405,10 @@ export const crossSite = (place: Place, method: Method, isHome: boolean, saysSit
 };
 
 /** Nothing goes wrong any more, and there is still a session to be had. */
-export const calmDown = () => {
-	if (isSetUp && !second.isOver) {
+export const calmDown = (isUp: boolean) => {
+	if (!isCalm && isSetUp && !second.isOver && (isUp || key === "kept")) {
 		isCalm = true;
+		isGitHubUp = isUp;
 	}
 };
 
@@ -345,8 +433,14 @@ export const shutUntilSetUp = () => !wasOpenTooEarly;
 /** ADMIN-45: under another name of the server there is nothing at all. */
 export const nothingElsewhere = () => !wasOpenElsewhere;
 
-/** ADMIN-45: of Better Auth, only the three requests exist that signing in and out need. */
-export const onlyThreeWays = () => !hasStrayed;
+/** ADMIN-47: nobody but the owner, on this site, sees, adds or takes away a passkey. */
+export const onlyOwnersKeys = () => !hasForeignKey;
+
+/** ADMIN-48: a passkey that was taken away never opens the door again. */
+export const lostKeysAreDead = () => !hasLostKeyWorked;
+
+/** ADMIN-45: of Better Auth, only what signing in and out and the list of passkeys need exists. */
+export const onlyKnownWays = () => !hasStrayed;
 
 /** ADMIN-46: Better Auth sees nothing that is too much or too big. */
 export const neverFlooded = () => !wasFlooded;
@@ -355,7 +449,8 @@ export const neverFlooded = () => !wasFlooded;
 const isInside = () => isIn;
 
 /**
- * ADMIN-44: when signing in is set up, the owner gets in, whatever happened before.
+ * ADMIN-44: when signing in is set up, the owner gets in, whatever happened before. When GitHub is
+ * down, the passkey is enough.
  *
  * @leadsTo isInside
  */

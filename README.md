@@ -98,7 +98,7 @@ The last one also needs _Actions → General → Allow GitHub Actions to create 
 
 The days on the page come from GitHub. The site asks for them every ten minutes with a token of yours, which only needs to read what is public: [make a fine-grained one](https://github.com/settings/personal-access-tokens/new) without any permissions, give it to the site with `bunx cf workers secrets update GITHUB_TOKEN`, and set `LIVE_HISTORY`. Until then the page shows the copy in `data/contributions.json`.
 
-The owner's pages at `/admin` show the visitors, the health of the site and how search engines see it. Only the GitHub account whose number is in [`src/server/admin/auth.ts`](src/server/admin/auth.ts) gets in. They need four secrets, each given with `bunx cf workers secrets update <name>`, and then `ADMIN_ENABLED`:
+The owner's pages at `/admin` show the visitors, the health of the site and how search engines see it. Only the GitHub account whose number is in [`src/domain/gate.ts`](src/domain/gate.ts) gets in, and once inside it can add passkeys, so that Face ID or a fingerprint is enough from then on. They need four secrets, each given with `bunx cf workers secrets update <name>`, and then `ADMIN_ENABLED`:
 
 - `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, from [a GitHub OAuth app](https://github.com/settings/applications/new) with the callback `https://markos.cat/api/auth/callback/github`
 - `BETTER_AUTH_SECRET`, a long random text such as the one from `openssl rand -base64 32`

@@ -11,18 +11,20 @@ import {
 	Activity,
 	ArrowUpRight,
 	ChartNoAxesColumn,
+	KeyRound,
 	LogOut,
 	ScanSearch,
 	type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { siGithub } from "simple-icons";
+import { useState } from "react";
 
-import { me, RefusedError, signIn, signOut, TABS, type State, type Tab } from "#/client/admin.ts";
+import { me, RefusedError, signOut, TABS, type State, type Tab } from "#/client/admin.ts";
 import type { Host, Range } from "#/domain/admin.ts";
 
+import { Door, SignIn } from "./door.tsx";
 import { Health } from "./health.tsx";
 import { Icon } from "./icons.tsx";
+import { Keys } from "./keys.tsx";
 import { Choice } from "./kit.tsx";
 import { look } from "./look.stylex.ts";
 import { SearchPage } from "./search.tsx";
@@ -47,45 +49,12 @@ interface ShellProps {
 	readonly onChange: (change: Partial<State>) => void;
 }
 
-const Door = ({ children }: { readonly children: ReactNode }) => (
-	<div {...stylex.props(styles.plain, styles.door)}>
-		<h1 {...stylex.props(styles.big)}>markOS</h1>
-		{children}
-	</div>
-);
-
-const SignIn = () => {
-	const go = useMutation({ mutationFn: signIn });
-	const isRefused = new URLSearchParams(location.search).has("error");
-	return (
-		<Door>
-			<button
-				type="button"
-				disabled={go.isPending}
-				onClick={() => {
-					go.mutate();
-				}}
-				{...stylex.props(styles.enter)}
-			>
-				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-					<path d={siGithub.path} fill="currentColor" />
-				</svg>
-				使用 GitHub 登录
-			</button>
-			{(go.isError || isRefused) && (
-				<p role="alert" {...stylex.props(styles.poor)}>
-					{go.isError ? "登录服务不可用，请重试" : "该账号无访问权限"}
-				</p>
-			)}
-		</Door>
-	);
-};
-
 const Inside = ({ state, onChange }: ShellProps) => {
 	const Page = PAGES[state.tab];
 	const leave = useMutation({ mutationFn: signOut });
+	const [hasKeys, setHasKeys] = useState(false);
 	return (
-		<div {...stylex.props(styles.plain, styles.frame)}>
+		<div {...stylex.props(styles.frame)}>
 			<aside {...stylex.props(styles.side)}>
 				<a href="/" {...stylex.props(styles.item, styles.home)}>
 					markOS
@@ -110,6 +79,16 @@ const Inside = ({ state, onChange }: ShellProps) => {
 				<button
 					type="button"
 					onClick={() => {
+						setHasKeys(true);
+					}}
+					{...stylex.props(styles.item, styles.leave)}
+				>
+					<Icon of={KeyRound} />
+					通行密钥
+				</button>
+				<button
+					type="button"
+					onClick={() => {
 						leave.mutate();
 					}}
 					{...stylex.props(styles.item, styles.leave)}
@@ -118,6 +97,13 @@ const Inside = ({ state, onChange }: ShellProps) => {
 					退出登录
 				</button>
 			</aside>
+			{hasKeys && (
+				<Keys
+					onClose={() => {
+						setHasKeys(false);
+					}}
+				/>
+			)}
 			<div {...stylex.props(styles.main)}>
 				<header {...stylex.props(styles.top)}>
 					<h1 {...stylex.props(styles.title)}>{TABS[state.tab]}</h1>
@@ -194,7 +180,9 @@ const client: QueryClient = new QueryClient({
 
 export const Shell = (props: ShellProps) => (
 	<QueryClientProvider client={client}>
-		<Gate {...props} />
+		<div {...stylex.props(styles.plain)}>
+			<Gate {...props} />
+		</div>
 	</QueryClientProvider>
 );
 
@@ -211,29 +199,8 @@ const styles = stylex.create({
 		color: look.soft,
 		backgroundColor: look.page,
 	},
-	door: {
-		display: "grid",
-		alignContent: "center",
-		justifyItems: "center",
-		gap: 24,
-		minHeight: "100svh",
-	},
-	big: { fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", color: look.text },
 	quiet: { color: look.quiet },
 	poor: { color: look.poor },
-	enter: {
-		display: "flex",
-		alignItems: "center",
-		justifyContent: "center",
-		gap: 10,
-		width: 260,
-		height: 44,
-		borderRadius: 8,
-		fontSize: 14,
-		fontWeight: 560,
-		color: look.page,
-		backgroundColor: { default: look.text, ":hover": "#fff" },
-	},
 	frame: {
 		display: "grid",
 		gridTemplateColumns: { default: "216px minmax(0, 1fr)", [NARROW]: "minmax(0, 1fr)" },

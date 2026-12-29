@@ -2,7 +2,7 @@ import { gen, property } from "@anomaly/tear/pbt";
 import { propTest } from "@anomaly/tear/pbt/vitest";
 import { expect } from "vite-plus/test";
 
-import { answerTo, isSigning, OWNER, placeOf, type Knock } from "#/domain/gate.ts";
+import { answerTo, isKeeping, isSigning, OWNER, placeOf, type Knock } from "#/domain/gate.ts";
 
 const maybe = gen.constantFrom(undefined, true, false);
 const yes = gen.constantFrom(true, true, true, false);
@@ -12,6 +12,10 @@ const requests = gen.record({
 		"/api/auth/sign-in/social",
 		"/api/auth/callback/github",
 		"/api/auth/sign-out",
+		"/api/auth/passkey/generate-authenticate-options",
+		"/api/auth/passkey/verify-authentication",
+		"/api/auth/passkey/list-user-passkeys",
+		"/api/auth/passkey/delete-passkey",
 		"/api/auth/get-session",
 		"/api/admin/me",
 		"/api/admin/traffic",
@@ -32,7 +36,7 @@ const requests = gen.record({
  * translation.
  */
 propTest(
-	"ADMIN-40 ADMIN-43 ADMIN-45 ADMIN-46 whatever passes the door has every right to",
+	"ADMIN-40 ADMIN-43 ADMIN-45 ADMIN-46 ADMIN-47 whatever passes the door has every right to",
 	property(requests, ({ path, accounts, hasSession, isKnown, ...facts }) => {
 		const who = isKnown ? { hasSession, accounts } : undefined;
 		const knock: Knock = { ...facts, place: placeOf(path), who };
@@ -41,7 +45,12 @@ propTest(
 			expect(knock.isHome && knock.isSetUp).toBe(true);
 		}
 		if (type === "handOver") {
-			expect(isSigning(knock.place, knock.method)).toBe(true);
+			const isForOwner = isKeeping(knock.place, knock.method);
+			expect(isSigning(knock.place, knock.method) || isForOwner).toBe(true);
+			if (isForOwner) {
+				expect(who?.hasSession === true && accounts.includes(OWNER)).toBe(true);
+				expect(["same-origin", undefined]).toContain(knock.fetchSite);
+			}
 			expect(path.startsWith("/api/auth/") && !path.endsWith("get-session")).toBe(true);
 			expect(knock).toMatchObject({ isWithinLimit: true, isSmall: true });
 		}
@@ -55,7 +64,7 @@ propTest(
 );
 
 propTest(
-	"ADMIN-46 the door asks at most twice, and never for what it knows",
+	"ADMIN-46 the door asks at most three times, and never for what it knows",
 	property(requests, ({ path, accounts, hasSession, ...facts }) => {
 		/** All that the door asks for until it has made up its mind. */
 		const questions = (knock: Knock): readonly string[] => {
@@ -80,6 +89,13 @@ propTest(
 		};
 		const unknown = { isWithinLimit: undefined, isSmall: undefined, who: undefined };
 		const asked = questions({ ...facts, ...unknown, place: placeOf(path) });
-		expect(["", "count", "count measure", "identify"]).toContain(asked.join(" "));
+		expect([
+			"",
+			"count",
+			"count measure",
+			"identify",
+			"identify count",
+			"identify count measure",
+		]).toContain(asked.join(" "));
 	}),
 );

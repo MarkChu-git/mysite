@@ -20,8 +20,20 @@ export const isOwner = (github: string): boolean => github === OWNER;
 export const isHome = (origin: string, site: string): boolean =>
 	origin === site || /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/u.test(origin);
 
-/** What a path leads to. Of Better Auth only three parts exist. */
-export type Place = "start" | "callback" | "leave" | "nowhere" | "figures";
+/**
+ * What a path leads to. Of Better Auth only the parts exist that are named here: signing in with
+ * GitHub or with a passkey, signing out, and the owner's list of passkeys.
+ */
+export type Place =
+	| "start"
+	| "callback"
+	| "leave"
+	| "challenge"
+	| "proof"
+	| "keys"
+	| "keep"
+	| "nowhere"
+	| "figures";
 
 //@ verify
 export const placeOf = (pathname: string): Place => {
@@ -33,6 +45,24 @@ export const placeOf = (pathname: string): Place => {
 	}
 	if (pathname === "/api/auth/sign-out") {
 		return "leave";
+	}
+	if (pathname === "/api/auth/passkey/generate-authenticate-options") {
+		return "challenge";
+	}
+	if (pathname === "/api/auth/passkey/verify-authentication") {
+		return "proof";
+	}
+	if (
+		pathname === "/api/auth/passkey/list-user-passkeys" ||
+		pathname === "/api/auth/passkey/generate-register-options"
+	) {
+		return "keys";
+	}
+	if (
+		pathname === "/api/auth/passkey/verify-registration" ||
+		pathname === "/api/auth/passkey/delete-passkey"
+	) {
+		return "keep";
 	}
 	return pathname.startsWith("/api/admin/") ? "figures" : "nowhere";
 };
@@ -68,20 +98,25 @@ export type Answer =
 	| { readonly type: "count" }
 	| { readonly type: "measure" }
 	| { readonly type: "identify" }
-	/** Better Auth answers. It has nothing private to give away. */
+	/** Better Auth answers. */
 	| { readonly type: "handOver" }
 	| { readonly type: "read" };
 
-/** Whether this is one of the three things that signing in and out need. */
+/** Whether this is something that signing in and out need, so that anybody may ask for it. */
 //@ verify
 export const isSigning = (place: Place, method: string): boolean =>
-	place === "callback"
+	place === "callback" || place === "challenge"
 		? method === "GET"
-		: (place === "start" || place === "leave") && method === "POST";
+		: (place === "start" || place === "leave" || place === "proof") && method === "POST";
 
-/** Better Auth writes to the database for anybody, so it is kept from most of what is sent. */
+/** Whether this is about the list of passkeys. Each of them opens the door, so it is the owner's. */
 //@ verify
-const answerToSigning = (knock: Knock): Answer => {
+export const isKeeping = (place: Place, method: string): boolean =>
+	(place === "keys" && method === "GET") || (place === "keep" && method === "POST");
+
+/** Better Auth writes to the database, so it is kept from most of what is sent. */
+//@ verify
+const handOver = (knock: Knock): Answer => {
 	if (knock.isWithinLimit === undefined) {
 		return { type: "count" };
 	}
@@ -103,9 +138,9 @@ export const answerTo = (knock: Knock): Answer => {
 		return { type: "refuse", status: 503 };
 	}
 	if (isSigning(knock.place, knock.method)) {
-		return answerToSigning(knock);
+		return handOver(knock);
 	}
-	if (knock.place !== "figures") {
+	if (knock.place !== "figures" && !isKeeping(knock.place, knock.method)) {
 		return { type: "refuse", status: 404 };
 	}
 	// The browser sends the owner's cookie along, whoever wrote the page that asks.
@@ -118,6 +153,9 @@ export const answerTo = (knock: Knock): Answer => {
 	// A stranger learns nothing else, so this comes before what is wrong with the request.
 	if (!knock.who.hasSession || !knock.who.accounts.some((github) => isOwner(github))) {
 		return { type: "refuse", status: 401 };
+	}
+	if (knock.place !== "figures") {
+		return handOver(knock);
 	}
 	return knock.method === "GET" ? { type: "read" } : { type: "refuse", status: 405 };
 };

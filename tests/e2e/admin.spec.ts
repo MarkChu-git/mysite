@@ -9,6 +9,8 @@ const ROBOT = "203.0.113.7";
 /** Requests in some of the 24 parts of the time. */
 const busyIn = (...parts: readonly number[]) =>
 	Array.from({ length: 24 }, (_, part) => (parts.includes(part) ? part + 1 : 0));
+/** Whose it is, and the ways in. */
+const DOOR = "markOS 后台使用通行密钥登录使用 GitHub 登录Mark Chu 的个人网站";
 const TRAFFIC: Traffic = {
 	requests: 9120,
 	visits: 214,
@@ -105,7 +107,7 @@ const visitors = (page: Page) => page.getByRole("table", { name: "访客明细" 
 const rowsOf = (page: Page) => visitors(page).getByRole("row");
 const chart = (page: Page, name: string) => page.getByRole("img", { name: `${name}趋势` });
 
-test("ADMIN-02 a stranger sees a button and nothing else", async ({ page }) => {
+test("ADMIN-02 a stranger sees whose door it is, and nothing behind it", async ({ page }) => {
 	const asked: string[] = [];
 	page.on("request", (request) => {
 		const { pathname } = new URL(request.url());
@@ -116,7 +118,7 @@ test("ADMIN-02 a stranger sees a button and nothing else", async ({ page }) => {
 	await page.route("**/api/admin/me", (route) => route.fulfill({ status: 401, json: {} }));
 	await page.goto("/admin");
 	await expect(page.getByRole("button", { name: "使用 GitHub 登录" })).toBeVisible();
-	await expect(page.locator("main")).toHaveText("markOS使用 GitHub 登录");
+	await expect(page.locator("main")).toHaveText(DOOR);
 	await expect(page.getByRole("navigation")).toHaveCount(0);
 	expect(asked).toStrictEqual(["/api/admin/me"]);
 });
@@ -340,7 +342,7 @@ test("ADMIN-04 keeps old numbers apart from new ones, and drops them when the se
 	status = 401;
 	await page.getByRole("button", { name: "24 小时" }).click();
 	await expect(page.getByRole("button", { name: "使用 GitHub 登录" })).toBeVisible();
-	await expect(page.locator("main")).toHaveText("markOS使用 GitHub 登录");
+	await expect(page.locator("main")).toHaveText(DOOR);
 });
 
 test("ADMIN-04 says so when signing out did not work", async ({ page }) => {
