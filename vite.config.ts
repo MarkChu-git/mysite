@@ -18,7 +18,19 @@ export default defineConfig({
 			outdir: "./src/paraglide",
 			outputStructure: "message-modules",
 			emitTsDeclarations: true,
-			strategy: ["url", "baseLocale"],
+			// The address decides. The cookie is here so that a choice made on any page is kept.
+			strategy: ["url", "cookie", "baseLocale"],
+			routeStrategies: [
+				// Without this, the rule for the front page would count for its Chinese address too.
+				{ match: "/zh{/}?", strategy: ["url", "cookie", "baseLocale"] },
+				// Whoever comes to the front page gets their own language, unless they chose one.
+				{
+					match: "/",
+					strategy: ["custom-link", "cookie", "preferredLanguage", "url", "baseLocale"],
+				},
+			],
+			cookieSameSite: "lax",
+			cookieSecure: "auto",
 			urlPatterns: [
 				// The front page on its own, so that it has one address in each language.
 				{

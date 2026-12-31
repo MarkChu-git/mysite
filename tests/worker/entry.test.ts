@@ -47,6 +47,58 @@ describe("every response", () => {
 	});
 });
 
+describe("the language of the front page", () => {
+	const visit = async (path: string, headers: Record<string, string>) => {
+		const { status, headers: answer } = await get(path, {
+			redirect: "manual",
+			headers: { accept: "text/html", "sec-fetch-dest": "document", ...headers },
+		});
+		return { status, location: answer.get("location"), vary: answer.get("vary") };
+	};
+	const CHINESE = "zh-CN,zh;q=0.9,en;q=0.8";
+
+	it.each([
+		["Chinese comes first", { "accept-language": CHINESE }],
+		["Chinese is the only one that is spoken here", { "accept-language": "fr,zh-TW;q=0.5" }],
+		["Chinese was chosen", { "accept-language": "en-AU", cookie: "PARAGLIDE_LOCALE=zh" }],
+		["the link is on another site", { "accept-language": CHINESE, "sec-fetch-site": "cross-site" }],
+	])("SHELL-17 is Chinese when %s", async (_case, headers) => {
+		const { status, location, vary } = await visit("/?from=card", headers);
+		expect(status).toBe(307);
+		expect(location).toBe("https://site.test/zh?from=card");
+		expect(vary).toContain("Accept-Language");
+		expect(vary).toContain("Sec-Fetch-Site");
+		expect(vary).toContain("Cookie");
+	});
+
+	it.each([
+		["English comes first", { "accept-language": "en-AU,en;q=0.9,zh;q=0.8" }],
+		["neither is spoken", { "accept-language": "fr" }],
+		["nothing is said, as by search engines", {}],
+		["English was chosen", { "accept-language": CHINESE, cookie: "PARAGLIDE_LOCALE=en" }],
+		[
+			"a link on this site leads there",
+			{ "accept-language": CHINESE, "sec-fetch-site": "same-origin" },
+		],
+	])("SHELL-18 stays English when %s", async (_case, headers) => {
+		const { status, vary } = await visit("/", headers);
+		expect(status).toBe(200);
+		expect(vary).toContain("Accept-Language");
+		expect(vary).toContain("Sec-Fetch-Site");
+	});
+
+	it.each(["/zh", "/zh/", "/zh/?from=card", "/zh?from=card", "/zh/missing", "/missing"])(
+		"SHELL-18 leaves %s as it is, whatever the browser and the cookie say",
+		async (path) => {
+			for (const language of ["en", "zh"]) {
+				const headers = { "accept-language": language, cookie: `PARAGLIDE_LOCALE=${language}` };
+				// oxlint-disable-next-line no-await-in-loop -- one visitor after the other
+				expect((await visit(path, headers)).status).toBe(200);
+			}
+		},
+	);
+});
+
 describe("routing", () => {
 	it("sends /api to the API and everything else to the pages", async () => {
 		expect((await get("/api")).headers.get("content-type")).not.toContain("text/html");
@@ -65,7 +117,12 @@ describe("routing", () => {
 		await expect((await get("/")).text()).resolves.toMatch(/<\/script>[a-z]+ \d+ things$/u);
 	});
 
-	it("LIGHT-04 stops the sixty-first request in a minute", async () => {
+	it("LIGHT-04 stops the sixty-first request in a minute", { timeout: 15_000 }, async () => {
+		// The local limiter counts by the minute of the clock, so all of them have to fit in one.
+		const left = 60_000 - (Date.now() % 60_000);
+		if (left < 8000) {
+			await scheduler.wait(left + 50);
+		}
 		const statuses: number[] = [];
 		for (let turn = 0; turn < 61; turn += 1) {
 			const response = await get("/api/spectrum/mine", {
