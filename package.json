@@ -100,7 +100,7 @@
 		"@modelcontextprotocol/server": "^2.3.0",
 		"minimatch": "^11.0.25",
 		"qs": "^6.16.1",
-		"tar": "^8.2.1",
+		"tar": "^8.2.2",
 		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
 		"ws": "^8.23.4"
 	},
