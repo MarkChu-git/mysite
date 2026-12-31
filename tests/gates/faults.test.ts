@@ -225,6 +225,11 @@ describe("SHIP-03 SHIP-04 the API's tests find", () => {
 		"worker",
 		"--project",
 		"unit",
+		// None of these faults is in the owner's part, whose tests take longer than all the others.
+		...["admin", "gate", "google", "passkey"].flatMap((name) => [
+			"--exclude",
+			`tests/worker/${name}.test.ts`,
+		]),
 	] as [string, ...string[]];
 	const change = (name: string, file: string, from: string, to: string): Fault => ({
 		name,
