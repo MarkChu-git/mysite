@@ -5,6 +5,7 @@
 - [x] 1.1 验证 TanStack Start、StyleX、Vite+、Effect 4、vgpu 能一起构建并在 Workers 运行时工作（构建并请求页面与接口）
 - [x] 1.2 严格的 TypeScript、lint 与格式配置（`vp check` 通过）
 - [x] 1.3 双语路由与文案（SHELL-01、SHELL-02）
+- [x] 1.4 首页跟随浏览器的语言，并记住访客的选择（SHELL-17、SHELL-18）
 
 ## 2. 领域
 
