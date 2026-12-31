@@ -10,7 +10,7 @@ Under it five cats lie in the light of a window. They follow it wherever it is m
 
 Below that: one line for each year, with a grain of light for each thing made, the latest posts from the blog as sheets of paper if there are any, a spectrum to which every visitor can add one colour, and a head made of dots.
 
-Without WebGPU, without motion or without JavaScript the page is still complete. It speaks English and Chinese.
+Without WebGPU, without motion or without JavaScript the page is still complete. It speaks English and Chinese, and opens in the one that the browser prefers.
 
 A link to it shows the same cats, running after the light where films are allowed. The light has the colour that one of the visitors left, drawn by lot. `bun run share` makes these pictures and films, and `bun run cats` the icon and the picture of the room before its script has come. All of them come from [`src/domain/cats.ts`](src/domain/cats.ts).
 

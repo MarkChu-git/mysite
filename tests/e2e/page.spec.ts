@@ -139,6 +139,53 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 	});
 }
 
+test.describe("in a Chinese browser", () => {
+	test.use({ locale: "zh-CN" });
+
+	test("SHELL-17 the front page is Chinese, until English is chosen", async ({ page, baseURL }) => {
+		await open(page, "/");
+		await expect(page).toHaveURL(new URL("/zh", baseURL).href);
+		await expect(page.locator("html")).toHaveAttribute("lang", "zh");
+
+		await page.locator("header a[hreflang='en']").click();
+		await expect(page).toHaveURL(new URL("/", baseURL).href);
+		await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+		// As if typed in the next day.
+		await page.goto("about:blank");
+		await open(page, "/");
+		await expect(page).toHaveURL(new URL("/", baseURL).href);
+		await expect(page.locator("header a[hreflang]")).toHaveText("中");
+	});
+
+	test("SHELL-18 a choice in another tab does not change the page that is open", async ({
+		page,
+		context,
+		baseURL,
+	}) => {
+		const choose = (value: string) =>
+			context.addCookies([{ name: "PARAGLIDE_LOCALE", value, url: new URL("/", baseURL).href }]);
+		await choose("en");
+		await open(page, "/");
+		await choose("zh");
+		// Reading on draws the bar again.
+		await visitAll(page);
+		await expect(page.locator("header a[hreflang]")).toHaveText("中");
+		await expect(page.getByRole("navigation")).not.toContainText(/\p{Script=Han}/u);
+	});
+
+	test("SHELL-18 English can be chosen without scripts", async ({ browser, baseURL }) => {
+		const context = await browser.newContext({ javaScriptEnabled: false, locale: "zh-CN" });
+		const page = await context.newPage();
+		await page.goto("/");
+		await expect(page).toHaveURL(new URL("/zh", baseURL).href);
+		await page.locator("header a[hreflang='en']").click();
+		await expect(page).toHaveURL(new URL("/", baseURL).href);
+		await expect(page.locator("html")).toHaveAttribute("lang", "en");
+		await context.close();
+	});
+});
+
 test("SHELL-05 Tab reaches everything, in the order of the page, and shows where it is", async ({
 	page,
 }) => {
@@ -318,7 +365,7 @@ test("a visit reports how fast it was once, when the page is left", async ({ pag
 	expect(vitals.map(({ name }) => name)).toEqual(expect.arrayContaining(["FCP", "TTFB"]));
 });
 
-test("SHELL-19 a file that is not there yet does not break the page for good", async ({
+test("SHELL-21 a file that is not there yet does not break the page for good", async ({
 	page,
 	problems,
 }) => {
@@ -339,7 +386,7 @@ test("SHELL-19 a file that is not there yet does not break the page for good", a
 	problems.length = 0;
 });
 
-test("SHELL-17 a part in sight works on a device that is late with its news", async ({ page }) => {
+test("SHELL-19 a part in sight works on a device that is late with its news", async ({ page }) => {
 	await page.addInitScript(() => {
 		const Real = IntersectionObserver;
 		const late = new Set<() => void>();
@@ -498,7 +545,7 @@ test("GRAIN-04 a link to the days leads to where their lines are finished", asyn
 	await expect.poll(below).toBeLessThan(80);
 });
 
-test("SHELL-18 only what is worth copying can be selected", async ({ page, isMobile }) => {
+test("SHELL-20 only what is worth copying can be selected", async ({ page, isMobile }) => {
 	await open(page);
 	await visitAll(page);
 	const selected = () => page.evaluate(() => String(getSelection()).trim());
@@ -614,7 +661,7 @@ test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
 	await expect
 		.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
 		.toBeGreaterThan(500);
-	expect(await colourIn(await page.locator("#contact img").screenshot())).toBeGreaterThan(1000);
+	expect(await colourIn(await picture.screenshot())).toBeGreaterThan(1000);
 });
 
 /** Lines of text that run into each other or off the screen, as the visitor sees them. */
