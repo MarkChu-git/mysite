@@ -1,20 +1,19 @@
 # markOS
 
-The personal site of Mark Chu, at [markos.cat](https://markos.cat). It is always written like this, as macOS is.
+The personal site of Mark Chu, online at [markos.cat](https://markos.cat), in English and [Chinese](https://markos.cat/zh). It opens in the language that the browser prefers, until the visitor picks one.
 
-![Five pixel cats in the light of a window, and a cardboard box](public/share/en-orange.jpg)
+![Five pixel cats in the light of a window, next to a cardboard box](public/share/en-orange.jpg)
 
-It opens with one paragraph. The words in it can be played with: one opens a card with the projects, each as a drawing, one reads out the last weeks, one changes the light of the whole page.
+## What is on it
 
-Under it five cats lie in the light of a window. They follow it wherever it is moved. They can be stroked, lifted, teased and thrown a piece of the light, and one of them moves into the box as soon as it stands somewhere else.
+- **The first screen**: one paragraph about Mark. Its words open the projects and a student card, jump to the days, link to the blog, copy the email address and change the colour of the light.
+- **Five cats** under it, who follow the light. Drag the light, stroke a cat, pick one up, or move the box.
+- **Every day of making things**: the last 365 days on GitHub, with one grain of light for each contribution.
+- **Leave a colour**: each visitor can add one colour a day to a shared spectrum. No IP address is stored with it.
+- **Say hello**: the links, and a head made of dots.
+- **`/admin`**: traffic, health and SEO, for the owner only. It is in Chinese, and changes nothing on the site.
 
-Below that: one line for each year, with a grain of light for each thing made, the latest posts from the blog as sheets of paper if there are any, a spectrum to which every visitor can add one colour, and a head made of dots.
-
-Without WebGPU, without motion or without JavaScript the page is still complete. It speaks English and Chinese, and opens in the one that the browser prefers.
-
-A link to it shows the same cats, running after the light where films are allowed. The light has the colour that one of the visitors left, drawn by lot. `bun run share` makes these pictures and films, and `bun run cats` the icon and the picture of the room before its script has come. All of them come from [`src/domain/cats.ts`](src/domain/cats.ts).
-
-The student card is a drawing, not a document: `bun run card` makes it.
+The page is complete without JavaScript, WebGPU or motion.
 
 ## Run it
 
@@ -26,54 +25,72 @@ bun run migrate:local   # makes the local database
 bun dev
 ```
 
+## Change it
+
+| To change            | Edit                                                                                                                                                                                                      | Then run                        |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Words                | `messages/en.json` and `messages/zh.json`                                                                                                                                                                 | `bun run font:zh`               |
+| Projects             | [`src/content/projects.ts`](src/content/projects.ts), their texts in `messages/` and [`src/ui/descriptions.ts`](src/ui/descriptions.ts), and their drawings in [`src/ui/figures.tsx`](src/ui/figures.tsx) | `bun run font:zh`               |
+| Links, name, address | [`src/content/site.ts`](src/content/site.ts)                                                                                                                                                              |                                 |
+| How the cats look    | [`src/domain/cats.ts`](src/domain/cats.ts)                                                                                                                                                                | `bun run cats`, `bun run share` |
+| How the cats behave  | [`src/domain/clowder.ts`](src/domain/clowder.ts) and [`src/domain/mood.ts`](src/domain/mood.ts)                                                                                                           | `bun run cats`, `bun run share` |
+| The student card     | [`scripts/render-card.ts`](scripts/render-card.ts)                                                                                                                                                        | `bun run card`                  |
+| The head             | `public/portrait.webp`                                                                                                                                                                                    |                                 |
+| The API              | [`src/server/contract.ts`](src/server/contract.ts)                                                                                                                                                        | `bun run openapi`               |
+
+- `font:zh` cuts the Chinese font down to the characters that the page uses.
+- `cats` draws the icon and the still picture of the room.
+- `share` makes the pictures and films for link previews. It needs ffmpeg.
+
 ## How it is built
 
-| Part                          | With                                                                                           |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| Pages, rendered on the server | TanStack Start and Router, React 19, StyleX, Motion, React Bits, Paraglide                     |
-| Cats                          | Pixels, painted on a plain canvas                                                              |
-| Grains                        | WebGPU through [vgpu](https://github.com/vercel-labs/vgpu), shaders in WGSL                    |
-| API                           | Effect 4: one contract gives the server, the browser client and [`openapi.json`](openapi.json) |
-| Data                          | Cloudflare D1                                                                                  |
-| Runs on                       | Cloudflare Workers                                                                             |
+| Part        | With                                                                   |
+| ----------- | ---------------------------------------------------------------------- |
+| Pages       | TanStack Start, React 19, StyleX, Motion, Paraglide                    |
+| Cats        | A plain 2D canvas                                                      |
+| Days        | WebGPU through [vgpu](https://github.com/vercel-labs/vgpu)             |
+| API         | Effect 4, described in [`openapi.json`](openapi.json)                  |
+| Admin pages | [BoardUI](https://boardui.com), Tailwind, TanStack Charts, Better Auth |
+| Data        | Cloudflare D1                                                          |
+| Runs on     | Cloudflare Workers                                                     |
 
 ```
-src/domain/    what the page is about, as pure functions
-src/content/   the projects and links
-src/scene/     the room of the cats, the grains, and when they run
-src/ui/        what people see and touch
-src/bits/      components from React Bits, unchanged
-src/board/     components from BoardUI for the admin pages, unchanged
-src/server/    the API
+src/domain/    the rules, as pure functions
+src/content/   projects, links and the address of the site
+src/scene/     what draws the cats and the days
+src/ui/        what people see and touch, with the admin pages in ui/admin/
+src/server/    the API, with the admin side in server/admin/
 src/client/    the browser's side of the API
-formal/        models of the protocols for TLA+, and proofs for Dafny
-openspec/      what the site must do, why it is built this way, and what is done
+src/bits/      components from React Bits, unchanged
+src/board/     components from BoardUI, unchanged except for the icons
+messages/      all texts, in English and Chinese
+migrations/    the database
+formal/        TLA+ models and Dafny proofs
+openspec/      what the site must do, and why it is built this way (in Chinese)
 ```
 
-To add a project, edit [`src/content/projects.ts`](src/content/projects.ts), and draw it in [`src/ui/figures.tsx`](src/ui/figures.tsx). To change words, edit `messages/en.json` and `messages/zh.json`, then run `bun run font:zh`: the Chinese font holds only the characters that the page says. To change the head at the end, replace `public/portrait.webp`.
+## Check it
 
-## How it is checked
+| Command                                            | What it checks                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `bun run check`, `types`, `knip`, `deps`, `copies` | Format and lint, types, unused code, layers, copied code                              |
+| `bun run specs`                                    | Every numbered scenario in `openspec/` has a test                                     |
+| `bun run test:unit`                                | Pure functions                                                                        |
+| `bun run test:worker`                              | The API and the database, in the Workers runtime                                      |
+| `bun run test:browser`                             | The pages on desktop and phone                                                        |
+| `bun run test:graphics`                            | WebGPU, on a software renderer. Run it alone                                          |
+| `bun run lighthouse`                               | 100 in every Lighthouse category                                                      |
+| `bun run test:mutation`                            | The tests notice when the code is changed                                             |
+| `bun run test:model`                               | The real store, with simulated overlapping requests                                   |
+| `bun run formal`                                   | The TLA+ models                                                                       |
+| `bun run proofs`                                   | The Dafny proofs. Run `bun run proofs install` once first; it needs .NET 8 and Python |
+| `bun run test:gates`                               | Each check really fails when a fault is planted                                       |
 
-Every scenario in [`openspec/`](openspec/) has a number, and at least one test with that number in its title. A script fails when one is missing.
-
-| Command                                        | What it does                                                                                                 |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `bun run check` `types` `knip` `deps` `copies` | Format, lint with types, dead code, layers, copied code                                                      |
-| `bun run test:unit`                            | Pure functions, with examples and with [Tear](https://www.npmjs.com/package/@anomaly/tear)'s generated cases |
-| `bun run test:worker`                          | The API and the database in the Workers runtime                                                              |
-| `bun run test:browser`                         | Desktop and phone: use, accessibility, pictures, layout, policies                                            |
-| `bun run test:graphics`                        | WebGPU, on a software renderer. Run it alone                                                                 |
-| `bun run test:mutation`                        | Changes the code in over 800 ways and expects a test to notice                                               |
-| `bun run formal`                               | Walks every state of the protocols with TLA+                                                                 |
-| `bun run proofs`                               | Proves the protocols for any number of visitors and days. `bun run proofs install` once, needs .NET 8        |
-| `bun run test:model`                           | Runs the real store under simulated overlap                                                                  |
-| `bun run test:gates`                           | Puts a fault into a copy of this repository for each gate and expects the gate to find it                    |
-
-`CI passed` is the only check that a merge needs to wait for. It waits for all the others.
+Some of them need a build first: `bun run build`. On a pull request, `CI passed` waits for all the other jobs in CI.
 
 ## Put it online
 
-Nothing is deployed until you say so. The first time, by hand:
+The first time, by hand:
 
 ```sh
 bunx cf auth login
@@ -83,30 +100,43 @@ bunx cf d1 migrations apply "$D1_DATABASE_ID"
 bun run build && bunx cf deploy --prebuilt
 ```
 
-Then let GitHub do it. In the repository's settings, under _Secrets and variables → Actions_:
+After that GitHub can do it. A merge to `main` is tested, uploaded, checked while nobody sees it, and then given to everyone. If a check fails, everyone goes back to the old version.
 
-| Name                                                  | Kind     | For                                                                               |
-| ----------------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`                                | secret   | Workers and D1, edit                                                              |
-| `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `SITE_URL` | variable | where to                                                                          |
-| `DEPLOY_ENABLED` = `true`                             | variable | every merge to `main` is checked, goes to all visitors, and back if a check fails |
-| `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | variable | a site for each pull request, with a database of its own                          |
-| `LIVE_HISTORY` = `true`                               | variable | the days on GitHub, new every ten minutes (see below)                             |
-| `ADMIN_ENABLED` = `true`                              | variable | the owner's pages at `/admin` (see below)                                         |
-| `RELEASES_ENABLED` = `true`                           | variable | a changelog and version numbers                                                   |
+Set these in the repository, under _Settings → Secrets and variables → Actions_. `CLOUDFLARE_API_TOKEN` is a secret, all others are variables.
 
-The last one also needs _Actions → General → Allow GitHub Actions to create pull requests_.
+| Name                                                  | For                                                                                                  |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`                                | A token that may edit Workers and D1                                                                 |
+| `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `SITE_URL` | Where to deploy                                                                                      |
+| `DEPLOY_ENABLED` = `true`                             | Deploys every merge to `main`                                                                        |
+| `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | A site for each pull request, with a separate database                                               |
+| `LIVE_HISTORY` = `true`                               | Fresh days from GitHub, see below                                                                    |
+| `ADMIN_ENABLED` = `true`                              | The admin pages, see below                                                                           |
+| `RELEASES_ENABLED` = `true`                           | Changelog and versions. Also allow GitHub Actions to create pull requests, under _Actions → General_ |
 
-The days on the page come from GitHub. The site asks for them every ten minutes with a token of yours, which only needs to read what is public: [make a fine-grained one](https://github.com/settings/personal-access-tokens/new) without any permissions, give it to the site with `bunx cf workers secrets update GITHUB_TOKEN`, and set `LIVE_HISTORY`. Until then the page shows the copy in `data/contributions.json`.
+`LIVE_HISTORY` and `ADMIN_ENABLED` are read during the build, so export them too when you deploy by hand. Before you turn them on, give the site the secrets they need with `bunx cf workers secrets update <name>`. A deployment fails when one is missing.
 
-The owner's pages at `/admin` show the visitors, the health of the site and how search engines see it. Only the GitHub account whose number is in [`src/domain/gate.ts`](src/domain/gate.ts) gets in, and once inside it can add passkeys, so that Face ID or a fingerprint is enough from then on. They need four secrets, each given with `bunx cf workers secrets update <name>`, and then `ADMIN_ENABLED`:
+### Fresh days: `LIVE_HISTORY`
 
-- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, from [a GitHub OAuth app](https://github.com/settings/applications/new) with the callback `https://markos.cat/api/auth/callback/github`
-- `BETTER_AUTH_SECRET`, a long random text such as the one from `openssl rand -base64 32`
-- `ANALYTICS_TOKEN`, a Cloudflare token that may only read analytics, of the account and of the zone
+Needs `GITHUB_TOKEN`, a [fine-grained token](https://github.com/settings/personal-access-tokens/new) without any permissions. The site then asks GitHub every ten minutes. Without it, the page shows the copy in `data/contributions.json`.
 
-If the site's address is not `https://markos.cat`, change `SITE_URL` in [`src/content/site.ts`](src/content/site.ts).
+### Admin pages: `ADMIN_ENABLED`
+
+| Secret                                     | What it is                                                                                                                              |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | From a [GitHub OAuth app](https://github.com/settings/applications/new) with the callback `https://markos.cat/api/auth/callback/github` |
+| `BETTER_AUTH_SECRET`                       | A long random text, such as from `openssl rand -base64 32`                                                                              |
+| `ANALYTICS_TOKEN`                          | A Cloudflare token that may only read the analytics of the account and the zone                                                         |
+| `GOOGLE_SERVICE_ACCOUNT` (optional)        | The JSON key of a Google service account that may read Search Console. The SEO page says how to get it                                  |
+
+Only the GitHub account whose number is in [`src/domain/gate.ts`](src/domain/gate.ts) can sign in. After that it can add passkeys.
+
+To run the site somewhere else, also change that number, the Cloudflare IDs in [`src/server/admin/cloudflare.ts`](src/server/admin/cloudflare.ts) and the domain in [`src/server/admin/google.ts`](src/server/admin/google.ts).
 
 ## Thanks
 
-The glow of the grains is from vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The admin pages are made of the free components of [BoardUI](https://boardui.com) ([MIT](src/board/README.md)). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).
+- The glow of the days is from vgpu's `glass-sculpture` example ([MIT](src/scene/LICENSE-vgpu-examples)).
+- `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md).
+- The admin pages use the free components of [BoardUI](https://boardui.com) ([MIT](src/board/README.md)).
+- The head is a picture from [Unsplash](https://unsplash.com). The crest belongs to Monash University.
+- The fonts are Geist and Source Han Sans (OFL).
