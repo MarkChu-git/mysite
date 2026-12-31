@@ -1,6 +1,6 @@
 # markOS
 
-The personal site of Mark Chu, online at [markos.cat](https://markos.cat), in English and [Chinese](https://markos.cat/zh).
+The personal site of Mark Chu, online at [markos.cat](https://markos.cat), in English and [Chinese](https://markos.cat/zh). It opens in the language that the browser prefers, until the visitor picks one.
 
 ![Five pixel cats in the light of a window, next to a cardboard box](public/share/en-orange.jpg)
 

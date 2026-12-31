@@ -5,6 +5,7 @@
 - [x] 1.1 验证 TanStack Start、StyleX、Vite+、Effect 4、vgpu 能一起构建并在 Workers 运行时工作（构建并请求页面与接口）
 - [x] 1.2 严格的 TypeScript、lint 与格式配置（`vp check` 通过）
 - [x] 1.3 双语路由与文案（SHELL-01、SHELL-02）
+- [x] 1.4 首页跟随浏览器的语言，并记住访客的选择（SHELL-17、SHELL-18）
 
 ## 2. 领域
 
@@ -31,7 +32,7 @@
 - [x] 4.4 贡献光粒（GRAIN-04 至 GRAIN-07、GRAIN-10 至 GRAIN-15）
 - [x] 4.5 访客光谱与文章（LIGHT-07、WRITE-01）
 - [x] 4.6 分享信息、404、站点地图（SHELL-11、SHELL-12）
-- [x] 4.7 名字 markOS、会换的猫脸、活的分享预览（SUM-09、SHELL-16、SHELL-17）
+- [x] 4.7 名字 markOS、会换的猫脸、活的分享预览（SUM-09、SHELL-16、SHELL-19）
 
 ## 5. 质量
 
