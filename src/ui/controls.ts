@@ -52,3 +52,37 @@ export const closes = (id: CardId): object => ({
 		card.close();
 	}),
 });
+
+/**
+ * Closes a card when somebody presses beside it, and returns what ends that. Safari only knows
+ * `closedby` since 27.3.
+ */
+export const closesBeside = (
+	card: HTMLDialogElement,
+	isBeside: (press: PointerEvent) => boolean,
+): (() => void) => {
+	const listening = new AbortController();
+	const { signal } = listening;
+	// Where the press began is what counts: a hand may slip off the card.
+	let wasBeside = false;
+	card.addEventListener(
+		"pointerdown",
+		(event) => {
+			wasBeside = isBeside(event);
+		},
+		{ signal },
+	);
+	// Not before the press is over: it would take the focus from where the card was opened.
+	card.addEventListener(
+		"click",
+		() => {
+			if (wasBeside) {
+				card.close();
+			}
+		},
+		{ signal },
+	);
+	return () => {
+		listening.abort();
+	};
+};

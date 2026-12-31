@@ -1,5 +1,5 @@
 /**
- * Moves visitors to a new version in steps, and back again as soon as it fails.
+ * Tries a new version while nobody has it, moves everyone to it, and back again if it fails.
  *
  * Why this is not a tool from the shelf: `cf` uploads versions and shares out the visitors, but the
  * order of steps, the check between them and the way back are left to its caller.
@@ -7,8 +7,12 @@
 import { Schema } from "effect";
 
 const WORKER = "mysite";
-/** Percent of visitors who get the new version, one step after another. */
-const STEPS = [10, 50, 100] as const;
+/**
+ * Percent of visitors who get the new version, one step after another. The check asks for that
+ * version by name, so it needs no visitors. There is nothing between none and all: each file of a
+ * page is shared out anew, so everyone would get a page of one version and files of the other.
+ */
+const STEPS = [0, 100] as const;
 
 const Versions = Schema.Array(
 	Schema.Struct({

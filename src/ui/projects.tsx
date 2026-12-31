@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { useEffect, useRef } from "react";
 
 import SpotlightCard from "#/bits/SpotlightCard.tsx";
 import { PROJECTS } from "#/content/projects.ts";
@@ -6,59 +7,75 @@ import { m } from "#/paraglide/messages.js";
 
 import { Arrow } from "./arrow.tsx";
 import { Close } from "./close.tsx";
+import { closesBeside } from "./controls.ts";
 import { DESCRIPTIONS } from "./descriptions.ts";
 import { Figure } from "./figures.tsx";
 import { color, ease } from "./tokens.stylex.ts";
 import { type } from "./type.ts";
 
 /** All projects on one card, each as a drawing. It lies over the page once someone asks for it. */
-export const Projects = () => (
-	<dialog
-		id="projects"
-		closedby="any"
-		aria-labelledby="projects-title"
-		{...stylex.props(styles.dialog)}
-	>
-		<SpotlightCard
-			spotlightColor="var(--light)"
-			intensity={0.06}
-			borderGlow={0.6}
-			spotlightSize={480}
-			style={{ padding: 0, borderRadius: 28 }}
+export const Projects = () => {
+	const card = useRef<HTMLDialogElement>(null);
+	// The dialog itself is only what is beside the card.
+	useEffect(
+		() =>
+			card.current
+				? closesBeside(card.current, ({ target }) => target === card.current)
+				: undefined,
+		[],
+	);
+	return (
+		<dialog
+			ref={card}
+			id="projects"
+			closedby="any"
+			aria-labelledby="projects-title"
+			{...stylex.props(styles.dialog)}
 		>
-			<div {...stylex.props(styles.content)}>
-				<header {...stylex.props(styles.head)}>
-					<h2 id="projects-title" {...stylex.props(styles.title)}>
-						{m.projects_title()}
-					</h2>
-					<Close card="projects" />
-				</header>
-				<ul {...stylex.props(styles.list)}>
-					{PROJECTS.map(({ id, name, href }) => (
-						<li key={id}>
-							<a href={href} {...stylex.props(styles.project)}>
-								<span {...stylex.props(styles.figure)}>
-									<Figure id={id} />
-								</span>
-								<span {...stylex.props(styles.about)}>{DESCRIPTIONS[id]()}</span>
-								<span {...stylex.props(type.small, type.quiet)}>
-									{name}
-									<Arrow />
-								</span>
-							</a>
-						</li>
-					))}
-				</ul>
-			</div>
-		</SpotlightCard>
-	</dialog>
-);
+			<SpotlightCard
+				spotlightColor="var(--light)"
+				intensity={0.06}
+				borderGlow={0.6}
+				spotlightSize={480}
+				style={{ padding: 0, borderRadius: 28 }}
+			>
+				<div {...stylex.props(styles.content)}>
+					<header {...stylex.props(styles.head)}>
+						<h2 id="projects-title" {...stylex.props(styles.title)}>
+							{m.projects_title()}
+						</h2>
+						<Close card="projects" />
+					</header>
+					<ul {...stylex.props(styles.list)}>
+						{PROJECTS.map(({ id, name, href }) => (
+							<li key={id}>
+								<a href={href} {...stylex.props(styles.project)}>
+									<span {...stylex.props(styles.figure)}>
+										<Figure id={id} />
+									</span>
+									<span {...stylex.props(styles.about)}>{DESCRIPTIONS[id]()}</span>
+									<span {...stylex.props(type.small, type.quiet)}>
+										{name}
+										<Arrow />
+									</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</div>
+			</SpotlightCard>
+		</dialog>
+	);
+};
 
 const NARROW = "@media (max-width: 40rem)";
 /** Text made much larger on a phone. */
 const LARGE = "@media (max-width: 16rem)";
 const TOUCH = "@media (hover: none)";
 const CALM = "@media (prefers-reduced-motion: reduce)";
+
+/** Safari only knows `:open` since 26.5, and without it the card would be there but not be seen. */
+const OPEN = ":is([open])";
 
 const styles = stylex.create({
 	dialog: {
@@ -70,15 +87,15 @@ const styles = stylex.create({
 		borderWidth: 0,
 		color: color.text,
 		backgroundColor: "transparent",
-		opacity: { default: 0, ":open": { default: 1, "@starting-style": 0 } },
+		opacity: { default: 0, [OPEN]: { default: 1, "@starting-style": 0 } },
 		transform: {
 			default: "translateY(1.5rem) scale(0.96)",
-			":open": { default: "none", "@starting-style": "translateY(1.5rem) scale(0.96)" },
+			[OPEN]: { default: "none", "@starting-style": "translateY(1.5rem) scale(0.96)" },
 			[CALM]: "none",
 		},
 		transitionProperty: "opacity, transform, display, overlay",
 		transitionBehavior: "allow-discrete",
-		transitionDuration: { default: "200ms", ":open": "420ms" },
+		transitionDuration: { default: "200ms", [OPEN]: "420ms" },
 		transitionTimingFunction: ease.out,
 		"::backdrop": {
 			backgroundColor: "rgb(8 8 8 / 0.62)",

@@ -43,6 +43,7 @@ src/content/   the projects and links
 src/scene/     the room of the cats, the grains, and when they run
 src/ui/        what people see and touch
 src/bits/      components from React Bits, unchanged
+src/board/     components from BoardUI for the admin pages, unchanged
 src/server/    the API
 src/client/    the browser's side of the API
 formal/        models of the protocols for TLA+, and proofs for Dafny
@@ -84,21 +85,28 @@ bun run build && bunx cf deploy --prebuilt
 
 Then let GitHub do it. In the repository's settings, under _Secrets and variables → Actions_:
 
-| Name                                                  | Kind     | For                                                                                  |
-| ----------------------------------------------------- | -------- | ------------------------------------------------------------------------------------ |
-| `CLOUDFLARE_API_TOKEN`                                | secret   | Workers and D1, edit                                                                 |
-| `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `SITE_URL` | variable | where to                                                                             |
-| `DEPLOY_ENABLED` = `true`                             | variable | every merge to `main` goes to 10%, 50%, then all visitors, and back if a check fails |
-| `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | variable | a site for each pull request, with a database of its own                             |
-| `LIVE_HISTORY` = `true`                               | variable | the days on GitHub, new every ten minutes (see below)                                |
-| `RELEASES_ENABLED` = `true`                           | variable | a changelog and version numbers                                                      |
+| Name                                                  | Kind     | For                                                                               |
+| ----------------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`                                | secret   | Workers and D1, edit                                                              |
+| `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `SITE_URL` | variable | where to                                                                          |
+| `DEPLOY_ENABLED` = `true`                             | variable | every merge to `main` is checked, goes to all visitors, and back if a check fails |
+| `PREVIEWS_ENABLED` = `true`, `PREVIEW_D1_DATABASE_ID` | variable | a site for each pull request, with a database of its own                          |
+| `LIVE_HISTORY` = `true`                               | variable | the days on GitHub, new every ten minutes (see below)                             |
+| `ADMIN_ENABLED` = `true`                              | variable | the owner's pages at `/admin` (see below)                                         |
+| `RELEASES_ENABLED` = `true`                           | variable | a changelog and version numbers                                                   |
 
 The last one also needs _Actions → General → Allow GitHub Actions to create pull requests_.
 
 The days on the page come from GitHub. The site asks for them every ten minutes with a token of yours, which only needs to read what is public: [make a fine-grained one](https://github.com/settings/personal-access-tokens/new) without any permissions, give it to the site with `bunx cf workers secrets update GITHUB_TOKEN`, and set `LIVE_HISTORY`. Until then the page shows the copy in `data/contributions.json`.
 
+The owner's pages at `/admin` show the visitors, the health of the site and how search engines see it. Only the GitHub account whose number is in [`src/domain/gate.ts`](src/domain/gate.ts) gets in, and once inside it can add passkeys, so that Face ID or a fingerprint is enough from then on. They need four secrets, each given with `bunx cf workers secrets update <name>`, and then `ADMIN_ENABLED`:
+
+- `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, from [a GitHub OAuth app](https://github.com/settings/applications/new) with the callback `https://markos.cat/api/auth/callback/github`
+- `BETTER_AUTH_SECRET`, a long random text such as the one from `openssl rand -base64 32`
+- `ANALYTICS_TOKEN`, a Cloudflare token that may only read analytics, of the account and of the zone
+
 If the site's address is not `https://markos.cat`, change `SITE_URL` in [`src/content/site.ts`](src/content/site.ts).
 
 ## Thanks
 
-The glow of the grains is from vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).
+The glow of the grains is from vgpu's `glass-sculpture` example (MIT). `DitherVeil`, `SpotlightCard`, `WakeSlider` and `Lanyard` are from [React Bits](https://reactbits.dev), under [their own licence](src/bits/README.md). The admin pages are made of the free components of [BoardUI](https://boardui.com) ([MIT](src/board/README.md)). The head is a picture from [Unsplash](https://unsplash.com/photos/). The crest belongs to Monash University, and is not covered by the licence of this repository. Fonts: Geist and Source Han Sans (OFL).

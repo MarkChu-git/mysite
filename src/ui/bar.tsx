@@ -101,17 +101,18 @@ interface BarProps {
 /** A strip of glass over the page. The name comes to it once the first screen has gone. */
 export const Bar = ({ otherLanguage }: BarProps) => {
 	const { part, hasMet } = useReading();
-	const [pointed, setPointed] = useState<string>();
-	const at = pointed ?? part;
+	const [pointed, setPointed] = useState<{ readonly id: string; readonly hadMet: boolean }>();
+	// The name makes the bar longer, and then something else is under a pointer that did not move.
+	const at = pointed?.hadMet === hasMet ? pointed.id : part;
 	const home = localizeHref("/");
 	const other = getLocale() === "en" ? "zh" : "en";
 	const shortOther = other === "zh" ? "中" : "EN";
 
 	/** What a button and a link in the bar have in common. */
 	const look = (id: string, isWide: boolean) => ({
-		onPointerEnter: ({ pointerType }: { readonly pointerType: string }) => {
+		onPointerMove: ({ pointerType }: { readonly pointerType: string }) => {
 			if (pointerType === "mouse") {
-				setPointed(id);
+				setPointed({ id, hadMet: hasMet });
 			}
 		},
 		...stylex.props(

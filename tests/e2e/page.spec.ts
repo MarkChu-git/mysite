@@ -18,8 +18,8 @@ const LANGUAGES = [
 		path: "/zh",
 		lang: "zh",
 		other: "/",
-		title: "markOS，Mark Chu 的个人主页",
-		intro: "我的个人主页。",
+		title: "markOS，Mark Chu 的个人网站",
+		intro: "我的个人网站。",
 	},
 ] as const;
 
@@ -133,7 +133,7 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 		test("reads well to a screen reader", async ({ page }) => {
 			await open(page, path);
 			await visitAll(page);
-			await expect(page.getByText("Newest")).toBeAttached();
+			await expect(page.locator("#light").getByRole("status")).toContainText("12");
 			await expect(page.locator("body")).toMatchAriaSnapshot({ name: `${lang}.aria.yml` });
 		});
 	});
@@ -267,7 +267,7 @@ for (const [name, width, height] of [
 			await expect(control).toBeInViewport({ ratio: 1 - 1 / tall });
 			expect(
 				await control.evaluate((element) => {
-					// The first line of a link that takes two, or the title of a sheet under another one.
+					// The first line of a link that takes two.
 					const [box] = element.getClientRects();
 					const top =
 						box &&
@@ -343,6 +343,49 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 });
 
 // `patches/` holds the fix for the framework, which looked only at the oldest of such news.
+test("a visit reports how fast it was once, when the page is left", async ({ page }) => {
+	const sent: unknown[] = [];
+	await page.route("**/api/visits", async (route) => {
+		sent.push(route.request().postDataJSON());
+		await route.fulfill({ status: 204 });
+	});
+	await open(page, "/zh");
+	await visitAll(page);
+	await page.waitForTimeout(500);
+	expect(sent).toStrictEqual([]);
+	await page.evaluate(() => {
+		Object.defineProperty(document, "visibilityState", { value: "hidden" });
+		document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+	});
+	await expect.poll(() => sent.length).toBe(1);
+	await page.waitForTimeout(300);
+	expect(sent).toHaveLength(1);
+	const { page: path, vitals } = sent[0] as { page: string; vitals: { name: string }[] };
+	expect(path).toBe("/zh");
+	expect(vitals.map(({ name }) => name)).toEqual(expect.arrayContaining(["FCP", "TTFB"]));
+});
+
+test("SHELL-21 a file that is not there yet does not break the page for good", async ({
+	page,
+	problems,
+}) => {
+	let isThere = false;
+	await page.route(/\/assets\/below-[^/]+\.js/u, async (route) => {
+		await (isThere ? route.continue() : route.fulfill({ status: 404, body: "" }));
+	});
+	await page.goto("/");
+	await expect(page.getByRole("heading", { name: "This did not load" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+	isThere = true;
+	// Nobody presses anything.
+	await expect(page.getByRole("heading", { name: "Every day of making things" })).toBeAttached({
+		timeout: 15_000,
+	});
+	// The browser has complained about that file, and about nothing else.
+	expect(problems.filter((text) => !text.includes("/assets/below-"))).toStrictEqual([]);
+	problems.length = 0;
+});
+
 test("SHELL-19 a part in sight works on a device that is late with its news", async ({ page }) => {
 	await page.addInitScript(() => {
 		const Real = IntersectionObserver;
@@ -387,7 +430,7 @@ test("SHELL-19 a part in sight works on a device that is late with its news", as
 	});
 	await page.waitForTimeout(300);
 	await page.evaluate(() => dispatchEvent(new Event("caught-up")));
-	await expect(light.getByRole("status")).toHaveText("12 visitors so far.");
+	await expect(light.getByRole("status")).toHaveText("12 visitors so far");
 });
 
 for (const width of [320, 390, 1440]) {
@@ -470,6 +513,70 @@ test("SHELL-14 the bar says what is being read, and the name only once it has go
 	await expect(name).toHaveAttribute("inert");
 });
 
+test("SHELL-14 the light in the bar is on the part that was pressed, though the bar gets longer", async ({
+	page,
+	isMobile,
+}) => {
+	await open(page);
+	await visitAll(page);
+	const days = page.getByRole("banner").getByRole("link", { name: "Days" });
+	const before = (await days.boundingBox())!;
+	await days.click();
+	// On a phone there is no room for the name.
+	const further = isMobile ? -1 : 20;
+	await expect.poll(async () => (await days.boundingBox())!.x).toBeGreaterThan(before.x + further);
+	await page.waitForTimeout(600);
+	// The light is the first of two things in a link, and the word is the other.
+	await expect(days.locator("span")).toHaveCount(2);
+	await expect(
+		page.getByRole("banner").getByRole("button", { name: "Projects" }).locator("span"),
+	).toHaveCount(1);
+});
+
+test("GRAIN-04 a link to the days leads to where their lines are finished", async ({ page }) => {
+	await open(page);
+	await visitAll(page);
+	await page.getByRole("banner").getByRole("link", { name: "Days" }).click();
+	await expect(page).toHaveURL(/#days$/u);
+	const below = () =>
+		page
+			.locator("#days")
+			.evaluate((part) => Math.abs(part.getBoundingClientRect().bottom - innerHeight));
+	await expect.poll(below).toBeLessThan(80);
+});
+
+test("SHELL-20 only what is worth copying can be selected", async ({ page, isMobile }) => {
+	await open(page);
+	await visitAll(page);
+	const selected = () => page.evaluate(() => String(getSelection()).trim());
+	const { width, height } = page.viewportSize()!;
+	const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+		await page.mouse.move(...from);
+		await page.mouse.down();
+		await page.mouse.move(...to, { steps: 6 });
+		await page.mouse.up();
+	};
+	// From the empty floor up over the text, and twice on the floor.
+	await drag([width - 8, height - 12], [30, 120]);
+	expect(await selected()).toBe("");
+	await page.mouse.dblclick(width - 8, height - 12);
+	expect(await selected()).toBe("");
+	for (const id of ["days", "light", "contact"]) {
+		const title = page.locator(`#${id} h2`);
+		await title.scrollIntoViewIfNeeded();
+		await title.dblclick({ position: { x: 20, y: 12 }, force: true });
+		expect(await selected(), id).toBe("");
+	}
+	const choice = (selector: string) =>
+		page
+			.locator(selector)
+			.first()
+			.evaluate((element) => getComputedStyle(element).userSelect);
+	expect(await choice("#contact a[href^='mailto:']")).toBe("text");
+	// On a phone, a finger that stays on the text wants one of its words, or a cat.
+	expect(await choice("main section div div")).toBe(isMobile ? "none" : "text");
+});
+
 /** How many pixels in a picture of the portrait have a colour. */
 const colourIn = async (shot: Buffer) => {
 	const { data } = await sharp(shot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -504,6 +611,42 @@ test("SHELL-15 the head is made of dots, and a pointer brings out its colours", 
 		return colourIn(shot);
 	};
 	await expect.poll(stroke, { timeout: 25_000 }).toBeGreaterThan(before + 1000);
+});
+
+test("SHELL-15 a finger on the head does not take the page along", async ({ browser }) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+	});
+	const page = await context.newPage();
+	await open(page);
+	await goTo(page, "contact");
+	const head = page.locator("#contact img");
+	await expect(head).toBeInViewport({ ratio: 1 });
+	const box = (await head.boundingBox())!;
+	const devtools = await context.newCDPSession(page);
+	const y = Math.round(box.y + box.height / 2);
+	/** How far the page goes with a finger that is drawn down over it. */
+	const scrolled = async (x: number) => {
+		const before = await page.evaluate(() => scrollY);
+		const touch = (type: "touchStart" | "touchMove" | "touchEnd", down = 0) =>
+			devtools.send("Input.dispatchTouchEvent", {
+				type,
+				touchPoints: type === "touchEnd" ? [] : [{ x: Math.round(x), y: y + down }],
+			});
+		await touch("touchStart");
+		for (let down = 15; down <= 150; down += 15) {
+			await touch("touchMove", down);
+			await page.waitForTimeout(16);
+		}
+		await touch("touchEnd");
+		await page.waitForTimeout(300);
+		return before - (await page.evaluate(() => scrollY));
+	};
+	expect(await scrolled(box.x + box.width / 2)).toBe(0);
+	expect(await scrolled(box.x + box.width + 60)).toBeGreaterThan(80);
+	await context.close();
 });
 
 test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
@@ -595,11 +738,11 @@ test("GRAIN-06 GRAIN-07 without WebGPU every finished line is there, with its fa
 	page,
 }) => {
 	await open(page);
-	const heading = page.getByRole("heading", { name: "Every day of making things." });
+	const heading = page.getByRole("heading", { name: "Every day of making things" });
 	await heading.scrollIntoViewIfNeeded();
 	await expect(heading).toBeVisible();
 	await expect(
-		page.getByText(/1,271 things in all\. The brightest day, .+, had \d+\./u),
+		page.getByText(/1,271 things in the last year\. The brightest day, .+, had \d+\./u),
 	).toBeAttached();
 	const drawn = page.locator("#days svg[preserveAspectRatio='none']").filter({ visible: true });
 	await expect(drawn).toHaveCount(1);
@@ -655,4 +798,11 @@ test("SHELL-07 the first load brings at most 220 KB of JavaScript, and no graphi
 	expect(size / 1024).toBeLessThan(220);
 	// The test above would also pass if the graphics were nowhere.
 	expect(size / 1024).toBeGreaterThan(100);
+});
+
+test("SHELL-07 the styles of the admin pages stay with the admin pages", async ({ request }) => {
+	const linksOf = async (path: string) =>
+		(await (await request.get(path)).text()).match(/\/assets\/board-[^"' ]+\.css/gu);
+	expect(await linksOf("/")).toBeNull();
+	expect(await linksOf("/admin")).not.toBeNull();
 });

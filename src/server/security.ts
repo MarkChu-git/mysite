@@ -1,7 +1,18 @@
 /** The headers every response carries, and the policy that decides what a page may run. */
 
+/**
+ * The two rules that React Aria writes into the admin pages: how a finger scrolls from a button,
+ * and that nothing scrolls behind an open drawer on an iPhone.
+ */
+export const ARIA_STYLES = [
+	"'sha256-38RhXrc7EdReTKsOm23ZPOCUgniTUUcjky8QOOrQx6o='",
+	"'sha256-gYiS/BvZvRcK27JIXTuwhZ3hs2+VJ1X+2gUlE+farlg='",
+].join(" ");
+
 /** The development server puts styles into the page with scripts. Built pages link to files. */
-const STYLES = import.meta.env.DEV ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'";
+const STYLES = import.meta.env.DEV
+	? "style-src 'self' 'unsafe-inline'"
+	: `style-src 'self' ${ARIA_STYLES}`;
 
 const POLICY = (nonce: string): string =>
 	[

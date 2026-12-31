@@ -17,12 +17,13 @@
 		"formal/**/*.ts",
 		"config/**/*.ts"
 	],
-	"ignoreIssues": { "src/bits/**": ["types"] },
+	"ignoreIssues": { "src/bits/**": ["types"], "src/board/**": ["exports", "types"] },
 	"ignoreDependencies": [
 		"k6",
 		"tla",
 		"@vgpu/wgsl-std",
 		"@inlang/plugin-message-format",
-		"@stylexjs/babel-plugin"
+		"@stylexjs/babel-plugin",
+		"tailwindcss"
 	]
 }

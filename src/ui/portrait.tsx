@@ -26,11 +26,15 @@ export const Portrait = () => {
 const styles = stylex.create({
 	frame: {
 		position: "relative",
-		width: "min(26rem, 100vw - 2.5rem)",
+		width: "min(17rem, 52vw)",
 		aspectRatio: "700 / 970",
 		borderRadius: 20,
 		overflow: "clip",
 		cursor: "crosshair",
+		// A finger on it brings out the colours, and does not take the page along.
+		touchAction: "none",
+		userSelect: "none",
+		WebkitUserSelect: "none",
 	},
 	picture: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" },
 	veil: { position: "absolute", inset: 0 },

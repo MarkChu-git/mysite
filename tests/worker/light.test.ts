@@ -31,6 +31,28 @@ describe("SHELL-16 the light that a link is shown in", () => {
 		await expect(app().light()).resolves.toBe("blue");
 	});
 
+	it("does not wait for what another visitor has asked", async () => {
+		await leave(app(), 450, "192.0.2.1");
+		let asked = 0;
+		const DB = {
+			prepare: (sql: string) => ({
+				bind: () => ({
+					all: () => {
+						asked += 1;
+						// The first visitor has gone, and with them the answer to their question.
+						return asked === 1 ? Promise.race([]) : env.DB.prepare(sql).all();
+					},
+				}),
+			}),
+		} as unknown as D1Database;
+		const said = vi.spyOn(console, "log").mockImplementation(() => {});
+		const target = app({ DB });
+		const first = target.light();
+		await expect(target.light()).resolves.toBe("blue");
+		expect(said).not.toHaveBeenCalled();
+		await first;
+	});
+
 	it("is there without a database", async () => {
 		const said = vi.spyOn(console, "log").mockImplementation(() => {});
 		const DB = {

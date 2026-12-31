@@ -2,7 +2,7 @@ import { gen, property } from "@anomaly/tear/pbt";
 import { propTest } from "@anomaly/tear/pbt/vitest";
 import { expect } from "vite-plus/test";
 
-import { dateAt, layout, summarise, weeks } from "#/domain/contributions.ts";
+import { layout, summarise, weeks } from "#/domain/contributions.ts";
 import { NM_MAX, NM_MIN, binOf, toBins, toRgb, clampWavelength } from "#/domain/spectrum.ts";
 import {
 	canSend,
@@ -29,16 +29,9 @@ propTest(
 		const from = "2023-12-20";
 		const grains = layout({ from, total: 0, days });
 		expect(grains).toHaveLength(days.reduce((a, b) => a + b, 0));
-		expect(new Set(grains.map(({ row, day, offset }) => `${row}:${day}:${offset}`)).size).toBe(
-			grains.length,
-		);
+		expect(new Set(grains.map(({ day, offset }) => `${day}:${offset}`)).size).toBe(grains.length);
 		for (const [index, count] of days.entries()) {
-			const date = dateAt(from, index);
-			const row = Number(date.slice(0, 4)) - 2023;
-			const day = (Date.parse(`2000${date.slice(4)}`) - Date.UTC(2000, 0, 1)) / 86_400_000;
-			const offsets = grains
-				.filter((grain) => grain.row === row && grain.day === day)
-				.map(({ offset }) => offset);
+			const offsets = grains.filter((grain) => grain.day === index).map(({ offset }) => offset);
 			expect(offsets).toHaveLength(count);
 			// Both sides of the middle line stay level.
 			const reach = Math.max(0, ...offsets) + Math.min(0, ...offsets);

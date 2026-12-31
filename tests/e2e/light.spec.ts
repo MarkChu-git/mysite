@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test";
+import sharp from "sharp";
 
 import { expect, open, test } from "./setup.ts";
 
 const MINE = "**/api/spectrum/mine";
-const LEFT = "Yours is up there. Pick another to change it.";
+const LEFT = "Yours is up there. Pick another to change it";
 
 const band = (page: Page) => page.locator("#light").getByRole("slider");
 const leaveIt = (page: Page) => page.getByRole("button", { name: "Leave this colour" });
@@ -11,7 +12,7 @@ const leaveIt = (page: Page) => page.getByRole("button", { name: "Leave this col
 test.beforeEach(async ({ page }) => {
 	await open(page);
 	await band(page).scrollIntoViewIfNeeded();
-	await expect(page.getByText("12 visitors so far.")).toBeVisible();
+	await expect(page.getByText("12 visitors so far")).toBeVisible();
 });
 
 test("LIGHT-01 a colour is picked, left and confirmed", async ({ page }) => {
@@ -53,7 +54,7 @@ test("LIGHT-04 a visitor who is too fast is asked to wait", async ({ page }) => 
 		}),
 	);
 	await leaveIt(page).click();
-	await expect(page.getByText("Wait a minute and try again.")).toBeVisible();
+	await expect(page.getByText("Wait a minute and try again")).toBeVisible();
 });
 
 test("LIGHT-09 after a lost answer the page does not claim that the old light is still there", async ({
@@ -90,4 +91,75 @@ test("the slider works from the keyboard and stops at the ends of visible light"
 	await expect(slider).toHaveValue("380");
 	await page.keyboard.press("End");
 	await expect(slider).toHaveValue("700");
+});
+
+test("a finger can use the whole band, also where a slider only listens on its thumb", async ({
+	browser,
+}) => {
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+		hasTouch: true,
+		isMobile: true,
+	});
+	const page = await context.newPage();
+	await open(page);
+	// The code of the band comes by itself, before anybody gets there.
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					performance.getEntriesByType("resource").filter(({ name }) => name.includes("/below-"))
+						.length,
+			),
+		)
+		.toBeGreaterThan(1);
+	const slider = band(page);
+	await slider.scrollIntoViewIfNeeded();
+	await expect(slider).toHaveValue("586");
+	await expect
+		.poll(() =>
+			slider.evaluate((element) =>
+				Object.keys(element).some((key) => key.startsWith("__reactProps")),
+			),
+		)
+		.toBe(true);
+	// As on an iPhone, where the browser itself does nothing here.
+	await slider.evaluate((element) => {
+		element.addEventListener("touchstart", (event) => {
+			event.preventDefault();
+		});
+	});
+	const { x, y, width, height } = (await slider.boundingBox())!;
+	for (const [part, nm] of [
+		[0, "380"],
+		[0.5, "540"],
+	] as const) {
+		await page.touchscreen.tap(x + 22 + part * (width - 44), y + height / 2);
+		await expect(slider).toHaveValue(nm);
+	}
+	await context.close();
+});
+
+test("an iPhone, which paints a slider's thumb white, shows a line of light there", async ({
+	page,
+}) => {
+	const slider = band(page);
+	await slider.scrollIntoViewIfNeeded();
+	// What the browser of an iPhone brings along, under everything that the site says itself.
+	await page.evaluate(() => {
+		document.styleSheets[0]!.insertRule(
+			`@layer iphone { input[type="range"]::-webkit-slider-thumb {
+				background-color: white; box-shadow: 0 6px 13px red, 0 0 4px red;
+			} }`,
+			0,
+		);
+	});
+	const box = (await slider.boundingBox())!;
+	const middle = box.x + 22 + ((586 - 380) / (700 - 380)) * (box.width - 44);
+	// Inside the thumb, beside the line.
+	const shot = await page.screenshot({
+		clip: { x: middle + 14, y: box.y + box.height * 0.3, width: 6, height: 40 },
+	});
+	const { channels } = await sharp(shot).stats();
+	expect(Math.max(...channels.map(({ mean }) => mean))).toBeLessThan(120);
 });

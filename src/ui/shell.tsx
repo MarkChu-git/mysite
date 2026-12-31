@@ -96,6 +96,8 @@ const styles = stylex.create({
 		fontSize: { default: "min(clamp(2rem, 1.2rem + 3.2vw, 4.25rem), 6.9vw)", [LARGE]: "10.5vw" },
 	},
 	email: {
+		userSelect: "text",
+		WebkitUserSelect: "text",
 		overflowWrap: "anywhere",
 		textDecorationLine: "underline",
 		textDecorationThickness: "0.04em",

@@ -314,6 +314,62 @@
 				"summary": "Whether the site and its database work"
 			}
 		},
+		"/api/visits": {
+			"post": {
+				"tags": [
+					"system"
+				],
+				"operationId": "system.visit",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/BadRequestProblemEncoded"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Too many requests",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooManyRequestsEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/problem+json": {
+								"schema": {
+									"$ref": "#/components/schemas/InternalServerErrorProblemEncoded"
+								}
+							}
+						}
+					}
+				},
+				"summary": "Report how fast the page was for a visitor",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/Visit"
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/vitals": {
 			"post": {
 				"tags": [
@@ -357,7 +413,7 @@
 						}
 					}
 				},
-				"summary": "Report how fast the page was for a visitor",
+				"summary": "Report one number of how fast the page was",
 				"requestBody": {
 					"content": {
 						"application/json": {
@@ -551,6 +607,62 @@
 				],
 				"additionalProperties": false
 			},
+			"Visit": {
+				"type": "object",
+				"properties": {
+					"page": {
+						"type": "string",
+						"enum": [
+							"/",
+							"/zh"
+						]
+					},
+					"vitals": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"name": {
+									"type": "string",
+									"enum": [
+										"CLS",
+										"FCP",
+										"INP",
+										"LCP",
+										"TTFB"
+									]
+								},
+								"value": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 600000
+								},
+								"rating": {
+									"type": "string",
+									"enum": [
+										"good",
+										"needs-improvement",
+										"poor"
+									]
+								}
+							},
+							"required": [
+								"name",
+								"value",
+								"rating"
+							],
+							"additionalProperties": false
+						},
+						"minItems": 1,
+						"maxItems": 5
+					}
+				},
+				"required": [
+					"page",
+					"vitals"
+				],
+				"additionalProperties": false
+			},
 			"UnavailableEncoded": {
 				"type": "object",
 				"properties": {
@@ -622,7 +734,7 @@
 					},
 					"href": {
 						"type": "string",
-						"pattern": "^https:\\/\\/me\\.markchu\\.work\\/"
+						"pattern": "^https:\\/\\/blog\\.markos\\.cat\\/"
 					},
 					"date": {
 						"type": "string",

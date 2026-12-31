@@ -136,6 +136,43 @@ test("WALL-04 the card also opens where buttons know no commands", async ({ page
 	await opensAndCloses(page);
 });
 
+test("WALL-04 the card shows and closes where the browser knows neither `:open` nor `closedby`", async ({
+	page,
+}) => {
+	await open(page);
+	// As in Safari before 26.5 and 27.3, which drop what they do not know.
+	await page.evaluate(() => {
+		for (const { cssRules } of document.styleSheets) {
+			const drop = (rules: CSSRuleList, owner: CSSStyleSheet | CSSGroupingRule) => {
+				for (let index = rules.length - 1; index >= 0; index -= 1) {
+					const rule = rules[index]!;
+					if (rule instanceof CSSStyleRule && /:open\b/u.test(rule.selectorText)) {
+						owner.deleteRule(index);
+					} else if (rule instanceof CSSGroupingRule) {
+						drop(rule.cssRules, rule);
+					}
+				}
+			};
+			drop(cssRules, cssRules[0]!.parentStyleSheet!);
+		}
+		for (const dialog of document.querySelectorAll("dialog")) {
+			dialog.removeAttribute("closedby");
+		}
+	});
+	await openProjects(page);
+	// A press that slips off the card leaves it open.
+	const box = (await page.locator("#projects").boundingBox())!;
+	await page.mouse.move(box.x + 40, box.y + 20);
+	await page.mouse.down();
+	await page.mouse.move(3, 3);
+	await page.mouse.up();
+	await expect(page.locator("#projects")).toBeVisible();
+	await page.mouse.click(3, 3);
+	await expect(page.locator("#projects")).toBeHidden();
+	await page.getByRole("button", { name: "Monash University" }).click();
+	await expect(page.locator("#student")).toHaveCSS("opacity", "1");
+});
+
 test("WALL-04 the card is accessible", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await open(page);

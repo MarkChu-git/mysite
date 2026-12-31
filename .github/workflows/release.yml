@@ -89,7 +89,7 @@ jobs:
         run: bunx cf d1 migrations apply "$D1_DATABASE_ID"
       - name: Upload, for nobody yet
         run: bunx cf workers versions create --prebuilt --tag "$VERSION_TAG"
-      - name: 10%, 50%, then all visitors, and back at the first failure
+      - name: Check it while nobody has it, then all visitors, and back at the first failure
         run: bun scripts/rollout.ts
       - run: bunx cf workers triggers deploy --prebuilt
 

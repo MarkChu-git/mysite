@@ -16,6 +16,8 @@ import { inCopy, plant, ROOT, runAll } from "./formal/broken-copy.ts";
 const HOME = path.join(ROOT, "formal/proofs");
 const Z3 = path.join(HOME, ".z3");
 const SUBMISSION = "src/domain/submission.ts";
+const GATE = "src/domain/gate.ts";
+const DOOR = "formal/proofs/gate.dfy";
 const VISITS = "formal/proofs/visits.dfy";
 
 interface Law {
@@ -30,6 +32,19 @@ const LAWS = {
 		file: "formal/proofs/submission.dfy",
 		source: SUBMISSION,
 		theorems: ["EveryHistoryHolds", "OneGoodTryIsEnough"],
+	},
+	gate: {
+		file: DOOR,
+		source: GATE,
+		theorems: [
+			"EveryHistoryHolds",
+			"OldCookiesStayDead",
+			"LostKeysStayDead",
+			"OwnerGetsIn",
+			"OwnerUnlocks",
+			"SignInIsOpen",
+			"NothingIsAskedInVain",
+		],
 	},
 	visits: {
 		file: VISITS,
@@ -74,6 +89,139 @@ const FAULTS: readonly Fault[] = [
 		from: "kept: state.sending, isUnsure: false",
 		to: "kept: state.sending, isUnsure: state.isUnsure",
 		breaks: "OneGoodTryIsEnough",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "if (!knock.isHome) {",
+		to: "if (false) {",
+		breaks: "OnlyTheOwnerOpens",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: " || !knock.who.accounts.some((github) => isOwner(github))",
+		to: "",
+		breaks: "OnlyTheOwnerOpens",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "!knock.who.hasSession || ",
+		to: "",
+		breaks: "OnlyTheOwnerOpens",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "!knock.who.hasSession || ",
+		to: "",
+		breaks: "OldCookiesStayDead",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: 'knock.method === "GET" ? { type: "read" } : { type: "refuse", status: 405 }',
+		to: '{ type: "read" }',
+		breaks: "NobodyReadsFromAfar",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: 'knock.fetchSite !== "same-origin"',
+		to: 'knock.fetchSite === "cross-site"',
+		breaks: "NobodyReadsFromAfar",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: 'pathname === "/api/auth/sign-out"',
+		to: 'pathname.startsWith("/api/auth/sign-out")',
+		breaks: "FewReachBetterAuth",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: 'if (knock.place !== "figures") {',
+		to: "if (false) {",
+		breaks: "NobodyReadsFromAfar",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: 'if (knock.place !== "figures" && !isKeeping(knock.place, knock.method)) {',
+		to: 'if (knock.place === "nowhere") {',
+		breaks: "FewReachBetterAuth",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "if (isSigning(knock.place, knock.method)) {",
+		to: "if (isSigning(knock.place, knock.method) || isKeeping(knock.place, knock.method)) {",
+		breaks: "OnlyTheOwnerKeeps",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: 'pathname === "/api/auth/passkey/list-user-passkeys"',
+		to: 'pathname.startsWith("/api/auth/passkey/list")',
+		breaks: "FewReachBetterAuth",
+	},
+	{
+		law: "gate",
+		file: DOOR,
+		from: "keys := w.keys - {key}, gone",
+		to: "keys := w.keys, gone",
+		breaks: "StepKeepsInv",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "if (!knock.isWithinLimit) {",
+		to: "if (false) {",
+		breaks: "FewReachBetterAuth",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "if (knock.isSmall === undefined) {",
+		to: "if (knock.isSmall !== true) {",
+		breaks: "NothingIsAskedInVain",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "if (!knock.isWithinLimit) {",
+		to: "if (knock.isWithinLimit) {",
+		breaks: "SignInIsOpen",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "github === OWNER",
+		to: 'github === OWNER || github !== ""',
+		breaks: "SignInLeavesNoTrace",
+	},
+	{
+		law: "gate",
+		file: GATE,
+		from: "knock.fetchSite !== undefined && knock.fetchSite",
+		to: "knock.fetchSite",
+		breaks: "OwnerGetsIn",
+	},
+	{
+		law: "gate",
+		file: DOOR,
+		from: "w.now < w.sessions[cookie.token].expiresAt\n}",
+		to: "true\n}",
+		breaks: "OldCookiesStayDead",
+	},
+	{
+		law: "gate",
+		file: DOOR,
+		from: "w.now < w.sessions[token].expiresAt <= until",
+		to: "w.sessions[token].expiresAt <= until",
+		breaks: "StepKeepsInv",
 	},
 	{
 		law: "visits",
@@ -177,7 +325,9 @@ const checkFault = ({ law, file, from, to, breaks }: Fault): Promise<void> =>
 		const { code, output } = await prove(copy, LAWS[law]);
 		const text = readFileSync(path.join(copy, LAWS[law].file), "utf8");
 		const found = failedIn(text, LAWS[law].file, output);
-		if (code === 0 || !found.includes(breaks)) {
+		// A fault that Dafny cannot even read says nothing about the proof.
+		const isRead = /finished with \d+ verified/u.test(output);
+		if (code === 0 || !isRead || !found.includes(breaks)) {
 			throw new Error(
 				`${breaks} still holds when "${from}" becomes "${to}" (failed: ${found.join(", ")}):\n${output}`,
 			);

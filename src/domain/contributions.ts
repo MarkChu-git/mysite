@@ -17,11 +17,9 @@ export interface Summary {
 }
 
 export interface Grain {
-	/** The line it is on. Every year has one, and the first year is 0. */
-	readonly row: number;
-	/** The day of the year, from 0. The place of 29 February is always there. */
+	/** The day, counted from the first one that is shown. */
 	readonly day: number;
-	/** Whole steps from the middle line: 0, 1, -1, 2, -2 and so on. */
+	/** Whole steps from the middle of the line: 0, 1, -1, 2, -2 and so on. */
 	readonly offset: number;
 }
 
@@ -74,43 +72,63 @@ export const trim = ({ from, total, days }: Contributions): Contributions => {
 	return { from: dateAt(from, first), total, days: days.slice(first) };
 };
 
-/** Every line is as long as a leap year, so that a date has the same place in all of them. */
-export const YEAR_DAYS = 366;
-const LEAP_YEAR = 2000;
+/** How many days are shown at most. The line is always this long. */
+export const SHOWN_DAYS = 365;
 
-const dayOfYear = (date: string): number =>
-	(Date.parse(`${LEAP_YEAR}${date.slice(4)}`) - Date.UTC(LEAP_YEAR, 0, 1)) / DAY_MS;
-
-const yearOf = (date: string): number => Number(date.slice(0, 4));
-
-/** Every year from the first day to the last. */
-export const yearsOf = ({ from, days }: Contributions): readonly number[] => {
-	const first = yearOf(from);
-	const last = yearOf(dateAt(from, Math.max(0, days.length - 1)));
-	return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+/**
+ * The last days, always as many. Each new day pushes the oldest one out. A younger history has
+ * empty days before it, so that today is always at the end of the line.
+ */
+export const latest = ({ from, days }: Contributions): Contributions => {
+	const kept = days.slice(-SHOWN_DAYS);
+	return {
+		from: dateAt(from, days.length - SHOWN_DAYS),
+		total: kept.reduce((sum, count) => sum + count, 0),
+		days: [...Array.from({ length: SHOWN_DAYS - kept.length }, () => 0), ...kept],
+	};
 };
 
-/** The first day of each month, and its place on a line. */
-export const MONTHS: readonly { readonly date: string; readonly day: number }[] = Array.from(
-	{ length: 12 },
-	(_, month) => {
-		const date = `${LEAP_YEAR}-${String(month + 1).padStart(2, "0")}-01`;
-		return { date, day: dayOfYear(date) };
-	},
-);
+/** The first day of each month, and its place on the line. */
+export const monthsOf = ({
+	from,
+	days,
+}: Contributions): readonly { readonly date: string; readonly day: number }[] =>
+	days.flatMap((_, day) => {
+		const date = dateAt(from, day);
+		return date.endsWith("-01") ? [{ date, day }] : [];
+	});
 
-/** Stacks a day's grains outwards from the middle of its line, so that a year reads as a waveform. */
-export const layout = ({ from, days }: Contributions): readonly Grain[] =>
-	days.flatMap((count, index) => {
-		const date = dateAt(from, index);
-		const row = yearOf(date) - yearOf(from);
-		const day = dayOfYear(date);
-		return Array.from({ length: count }, (_, place) => ({
-			row,
+/** Stacks a day's grains outwards from the middle of the line, so that a year reads as a waveform. */
+export const layout = ({ days }: Contributions): readonly Grain[] =>
+	days.flatMap((count, day) =>
+		Array.from({ length: count }, (_, place) => ({
 			day,
 			offset: place % 2 === 1 ? (place + 1) / 2 : 0 - place / 2,
-		}));
-	});
+		})),
+	);
+
+/** A day with something on it, and its place on the line. */
+export interface Day {
+	readonly date: string;
+	readonly count: number;
+	readonly day: number;
+}
+
+export const activeDays = ({ from, days }: Contributions): readonly Day[] =>
+	days.flatMap((count, day) => (count > 0 ? [{ date: dateAt(from, day), count, day }] : []));
+
+/** Which of the days is closest to a place on the line. A finger is not exact. */
+export const closestDay = (days: readonly Day[], place: number): number | undefined => {
+	let closest: number | undefined;
+	let known = Infinity;
+	for (const [index, { day }] of days.entries()) {
+		const distance = Math.abs(day - place);
+		if (distance < known) {
+			[closest, known] = [index, distance];
+		}
+	}
+	return closest;
+};
 
 export interface Week {
 	/** Its first day. */

@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { m } from "#/paraglide/messages.js";
 
 import { Close } from "./close.tsx";
+import { closesBeside } from "./controls.ts";
 import { color, ease } from "./tokens.stylex.ts";
 
 /** It brings Three.js along, so it only loads for those who ask for the card. */
@@ -11,6 +12,7 @@ const Lanyard = lazy(() => import("#/bits/Lanyard.tsx"));
 
 const FRONT = "/card/front.webp";
 const BACK = "/card/back.webp";
+const FADE_MS = 240;
 
 /**
  * A student card on a lanyard, which drops from above. Without WebGL, or a graphics card to run it,
@@ -26,37 +28,31 @@ export const StudentCard = () => {
 		}
 		const listening = new AbortController();
 		const { signal } = listening;
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		// React does not pass this event on from a dialog that came with the page.
 		current.addEventListener(
 			"toggle",
 			() => {
-				setIsOpen(current.open);
-			},
-			{ signal },
-		);
-		// The lanyard keeps what lands on the card. All else is next to it, and puts the card away.
-		let isBeside = false;
-		current.addEventListener(
-			"pointerdown",
-			(event) => {
-				const target = event.target as HTMLElement;
-				// It may have swung away since the pointer last moved, which still says it is there.
-				const isOnCard = event.defaultPrevented || target.style.cursor === "grab";
-				isBeside = !isOnCard && target.closest("button") === null;
-			},
-			{ signal },
-		);
-		// Not before the press is over: it would take the focus from where the card was opened.
-		current.addEventListener(
-			"click",
-			() => {
-				if (isBeside) {
-					current.close();
+				clearTimeout(timer);
+				if (current.open) {
+					setIsOpen(true);
+				} else {
+					// The lanyard hangs there until nobody can see it any more.
+					timer = setTimeout(setIsOpen, FADE_MS, false);
 				}
 			},
 			{ signal },
 		);
+		// The lanyard keeps what lands on the card. All else is next to it, and puts the card away.
+		const end = closesBeside(current, (event) => {
+			const target = event.target as HTMLElement;
+			// It may have swung away since the pointer last moved, which still says it is there.
+			const isOnCard = event.defaultPrevented || target.style.cursor === "grab";
+			return !isOnCard && target.closest("button") === null;
+		});
 		return () => {
+			clearTimeout(timer);
+			end();
 			listening.abort();
 		};
 	}, []);
@@ -110,6 +106,9 @@ export const StudentCard = () => {
 	);
 };
 
+/** Safari only knows `:open` since 26.5, and without it the card would be there but not be seen. */
+const OPEN = ":is([open])";
+
 const styles = stylex.create({
 	dialog: {
 		width: "100vw",
@@ -123,10 +122,10 @@ const styles = stylex.create({
 		color: color.text,
 		backgroundColor: "transparent",
 		overflow: "clip",
-		opacity: { default: 0, ":open": { default: 1, "@starting-style": 0 } },
+		opacity: { default: 0, [OPEN]: { default: 1, "@starting-style": 0 } },
 		transitionProperty: "opacity, display, overlay",
 		transitionBehavior: "allow-discrete",
-		transitionDuration: "240ms",
+		transitionDuration: `${FADE_MS}ms`,
 		transitionTimingFunction: ease.out,
 		"::backdrop": {
 			backgroundColor: "rgb(8 8 8 / 0.62)",

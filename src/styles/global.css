@@ -119,9 +119,30 @@
 		font-weight: 500;
 		line-height: 1.5;
 		overflow-wrap: break-word;
+		/* The page is a thing to play with. Only what someone may want to copy can be selected. */
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-tap-highlight-color: transparent;
 		font-optical-sizing: auto;
 		-webkit-font-smoothing: antialiased;
 		text-rendering: optimizeLegibility;
+	}
+
+	/* A hand that slips on them does not carry off a picture of them. */
+	a,
+	img {
+		-webkit-user-drag: none;
+	}
+
+	/* A long press on a picture asks for nothing. A link keeps its menu. */
+	img {
+		-webkit-touch-callout: none;
+	}
+
+	/* Two quick touches are two touches, and do not enlarge the page. */
+	a,
+	button {
+		touch-action: manipulation;
 	}
 
 	:focus-visible {

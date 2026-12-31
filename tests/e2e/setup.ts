@@ -2,13 +2,6 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 export { expect };
 
-const POSTS = {
-	posts: [
-		{ title: "Newest", href: "https://me.markchu.work/posts/newest", date: "2026-12-20" },
-		{ title: "Middle", href: "https://me.markchu.work/posts/middle", date: "2026-11-02" },
-		{ title: "Oldest", href: "https://me.markchu.work/posts/oldest", date: "2026-10-01" },
-	],
-};
 const SPECTRUM = {
 	total: 12,
 	counts: [
@@ -19,7 +12,7 @@ const SPECTRUM = {
 
 interface Fixtures {
 	/** The API's answers, which a test can change. */
-	readonly api: { writing: unknown; spectrum: unknown };
+	readonly api: { spectrum: unknown };
 	/** Everything that went wrong in the browser. The test fails if this is not empty at the end. */
 	readonly problems: string[];
 }
@@ -27,7 +20,7 @@ interface Fixtures {
 /** A page with fixed answers from the API, which fails on any error or broken security policy. */
 export const test = base.extend<Fixtures>({
 	api: async ({}, use) => {
-		await use({ writing: POSTS, spectrum: SPECTRUM });
+		await use({ spectrum: SPECTRUM });
 	},
 	problems: async ({}, use) => {
 		const problems: string[] = [];
@@ -42,7 +35,6 @@ export const test = base.extend<Fixtures>({
 				problems.push(message.text());
 			}
 		});
-		await page.route("**/api/writing", (route) => route.fulfill({ json: api.writing }));
 		await page.route("**/api/spectrum", (route) => route.fulfill({ json: api.spectrum }));
 		await use(page);
 	},

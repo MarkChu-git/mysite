@@ -8,7 +8,7 @@ export const NAME = "Mark Chu";
 
 /** Every address here is already on the public profile. */
 export const LINKS = {
-	blog: "https://me.markchu.work",
+	blog: "https://blog.markos.cat",
 	github: "https://github.com/MarkChu-git",
 	linkedin: "https://www.linkedin.com/in/hanyang-chu-8836252a7",
 	email: "hello@mail.markchu.work",

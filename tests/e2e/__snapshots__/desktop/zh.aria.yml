@@ -5,68 +5,52 @@
     - /url: "#main"
   - navigation "主导航":
     - button "项目"
-    - link "每一天":
+    - link "日常":
       - /url: /zh#days
     - link "颜色":
       - /url: /zh#light
     - link "博客":
-      - /url: https://me.markchu.work
+      - /url: https://blog.markos.cat
   - button "声音"
   - link "EN English":
     - /url: /
     - text: ""
 - main:
-  - heading "markOS，Mark Chu 的个人主页" [level=1]
+  - heading "markOS，Mark Chu 的个人网站" [level=1]
   - text: 嗨，欢迎来到
   - button "markOS"
-  - text: ，我的个人主页。我在
+  - text: ，这是我的个人网站。我在
   - button "莫纳什大学"
-  - text: 读计算机，课余
+  - text: 读计算机，没课的时候就
   - button "做点东西"
-  - text: ，多半是给 agent 的。
-  - link "每一天都在这里":
+  - text: ，大多是给 agent 用的，
+  - link "每天做了多少都记着":
     - /url: "#days"
   - text: 。我也
-  - link "写东西":
-    - /url: https://me.markchu.work
-  - text: 。这间屋子的光归你：
-  - slider "光的颜色"
-  - link "换一种颜色":
+  - link "写博客":
+    - /url: https://blog.markos.cat
+  - text: 。这里的灯光随便玩：
+  - slider "灯光的颜色"
+  - link "颜色自己挑":
     - /url: "#light"
-  - text: ，挪个地方，猫就会跟过来。或者，
+  - text: ，晃一晃，猫就跑过来了。想找我的话，
   - button "打个招呼"
   - status
-  - text: 吧。
-  - slider "光落在哪里": /\d+/
-  - paragraph: 五只猫跟着光走。按回车丢一小块光给它们，按空格摸一摸最近的那只。
-  - heading "做东西的每一天。" [level=2]
-  - paragraph: /一共 \d+,\d+ 件。最亮的一天是 \d+年\d+月\d+日，有 \d+ 件。 \d+年1月到\d+年\d+月，有 \d+ 天做了些什么。/
-  - heading "文章。" [level=2]
-  - list:
-    - listitem:
-      - link /Newest \d+年\d+月\d+日/:
-        - /url: https://me.markchu.work/posts/newest
-        - text: ""
-        - time: /\d+年\d+月\d+日/
-    - listitem:
-      - link /Middle \d+年\d+月2日/:
-        - /url: https://me.markchu.work/posts/middle
-        - text: ""
-        - time: /\d+年\d+月2日/
-    - listitem:
-      - link /Oldest \d+年\d+月1日/:
-        - /url: https://me.markchu.work/posts/oldest
-        - text: ""
-        - time: /\d+年\d+月1日/
-  - heading "留下一种颜色。" [level=2]
-  - slider "光的颜色": /\d+/
-  - button "留下这种颜色"
-  - status: /到现在有 \d+ 位访客留下了光。/
+  - text: 就行
+  - slider "灯光的位置": /\d+/
+  - paragraph: 五只猫会追着光跑。按回车扔一小团光给它们玩，按空格摸摸最近的那只。
+  - heading "做东西的日子" [level=2]
+  - paragraph: /最近一年一共做了 \d+,\d+ 件事。最忙的是 \d+年\d+月\d+日，做了 \d+ 件。 从\d+年\d+月到\d+年\d+月，有 \d+ 天在做东西。/
+  - slider "日期": /\d+/
+  - heading "留个颜色" [level=2]
+  - slider "灯光的颜色": /\d+/
+  - button "就留这个颜色"
+  - status: /已经有 \d+ 个人留过了/
 - contentinfo:
-  - heading "打个招呼吧。" [level=2]
+  - heading "打个招呼" [level=2]
   - link "hello@mail.markchu.work":
     - /url: mailto:hello@mail.markchu.work
-  - list "其他地方":
+  - list "在这些地方也能找到我":
     - listitem:
       - link "GitHub":
         - /url: https://github.com/MarkChu-git
@@ -75,4 +59,4 @@
         - /url: https://www.linkedin.com/in/hanyang-chu-8836252a7
     - listitem:
       - link "Blog":
-        - /url: https://me.markchu.work
+        - /url: https://blog.markos.cat

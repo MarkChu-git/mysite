@@ -354,6 +354,8 @@ export const Summary = ({ history }: { readonly history: Contributions }) => {
 };
 
 const CHIP_HEIGHT = "0.82em";
+const MOUSE = "@media (hover: hover) and (pointer: fine)";
+const NO_ANCHORS = "@supports not (position-area: top)";
 /** The words to play with light up one after another. */
 const wake = stylex.keyframes({ from: { color: color.quiet } });
 
@@ -366,6 +368,9 @@ const styles = stylex.create({
 		lineHeight: { default: 1.34, ":lang(zh)": 1.58 },
 		letterSpacing: { default: "-0.035em", ":lang(zh)": "0" },
 		textWrap: "pretty",
+		// A mouse can select it. A finger that stays on it wants one of its words, or a cat.
+		userSelect: { default: null, [MOUSE]: "text" },
+		WebkitUserSelect: { default: null, [MOUSE]: "text" },
 		color: {
 			default: color.quiet,
 			":has(:is(a, button, input):hover)": {
@@ -454,12 +459,13 @@ const styles = stylex.create({
 	// Lies over the page, above the words it belongs to, or under them where there is no room.
 	over: {
 		position: "fixed",
-		inset: "auto",
+		// Without anchors, at the bottom of the window.
+		inset: { default: "auto", [NO_ANCHORS]: "auto 0 1.5rem" },
 		positionArea: "top",
 		justifySelf: "anchor-center",
 		positionTryFallbacks: "flip-block",
 		marginBlock: "0.625rem",
-		marginInline: "0.75rem",
+		marginInline: { default: "0.75rem", [NO_ANCHORS]: "auto" },
 		color: color.text,
 		backgroundColor: color.raised,
 		borderWidth: 1,
@@ -480,6 +486,8 @@ const styles = stylex.create({
 		paddingBlock: "0.25rem",
 		borderRadius: 8,
 		letterSpacing: { default: "-0.01em", ":lang(zh)": 0 },
-		whiteSpace: "nowrap",
+		width: "max-content",
+		maxWidth: "min(24rem, 100vw - 1.5rem)",
+		textWrap: "balance",
 	},
 });

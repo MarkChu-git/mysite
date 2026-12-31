@@ -11,11 +11,11 @@ import {
 } from "react";
 
 import {
+	latest,
 	layout,
-	MONTHS,
+	monthsOf,
+	SHOWN_DAYS,
 	summarise,
-	YEAR_DAYS,
-	yearsOf,
 	type Contributions,
 	type Grain,
 } from "#/domain/contributions.ts";
@@ -24,15 +24,15 @@ import type { Field } from "#/scene/grains/motion.ts";
 import type { GrainsRenderer } from "#/scene/grains/renderer.ts";
 import { useCanvas } from "#/scene/use-canvas.ts";
 
+import { DayNote } from "./day-note.tsx";
 import { formatDay, formatMonth, formatMonthName, formatNumber } from "./format.ts";
 import { color, ease } from "./tokens.stylex.ts";
 import { page, type } from "./type.ts";
 
 const TALL = "(max-aspect-ratio: 1/1)";
-/** Every other month is enough to find one's way, and leaves room on a phone. */
-const LABELS = MONTHS.filter((_, index) => index % 2 === 0);
+const isTall = () => matchMedia(TALL).matches;
 const along = (day: number) =>
-	({ "--at": `${((day + 0.5) / YEAR_DAYS) * 100}%` }) as CSSProperties & MotionStyle;
+	({ "--at": `${((day + 0.5) / SHOWN_DAYS) * 100}%` }) as CSSProperties & MotionStyle;
 
 /** Every grain as a dot in one path, for visitors without WebGPU and before it starts. */
 const dots = (
@@ -40,25 +40,30 @@ const dots = (
 	place: (grain: Grain) => readonly [number, number],
 ): string => grains.map((grain) => `M${place(grain).join(" ")}h0`).join("");
 
-const drawingOf = (history: Contributions) => {
+const drawingOf = (all: Contributions) => {
+	const history = latest(all);
 	const grains = layout(history);
-	const years = yearsOf(history);
-	// The second grain of a day is the first above the middle, so a line reaches half its fullest day.
+	// The second grain of a day is the first above the middle, so the line reaches half the fullest day.
 	const reach = Math.floor(Math.max(0, ...history.days) / 2);
-	const line = reach * 2 + 1;
+	const across = reach * 2 + 1;
 	return {
+		history,
 		grains,
-		years,
 		reach,
-		across: line * years.length,
-		wide: dots(grains, ({ row, day, offset }) => [day + 0.5, (row + 0.5) * line - offset]),
-		tall: dots(grains, ({ row, day, offset }) => [(row + 0.5) * line + offset, day + 0.5]),
+		across,
+		// Every other month is enough to find one's way, and leaves room on a phone.
+		months: monthsOf(history).filter(({ date }) => Number(date.slice(5, 7)) % 2 === 1),
+		wide: dots(grains, ({ day, offset }) => [day + 0.5, across / 2 - offset]),
+		tall: dots(grains, ({ day, offset }) => [across / 2 + offset, day + 0.5]),
 	};
 };
 
-/** A line of light for each year, and a grain in it for each thing. This year's grows every day. */
-export const Days = ({ history }: { readonly history: Contributions }) => {
-	const { grains, years, reach, across, wide, tall } = useMemo(() => drawingOf(history), [history]);
+/** A line of light for the last year, and a grain in it for each thing. It moves on every day. */
+export const Days = ({ history: all }: { readonly history: Contributions }) => {
+	const { history, grains, reach, across, months, wide, tall } = useMemo(
+		() => drawingOf(all),
+		[all],
+	);
 	const facts = summarise(history);
 	const section = useRef<HTMLElement>(null);
 	const host = useRef<HTMLDivElement>(null);
@@ -74,9 +79,8 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 				return {
 					width,
 					height,
-					isTall: matchMedia(TALL).matches,
-					days: YEAR_DAYS,
-					rows: years.length,
+					isTall: isTall(),
+					days: SHOWN_DAYS,
 					reach,
 					box: {
 						left: linesBox.left - canvasBox.left,
@@ -93,12 +97,18 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 				onLost,
 			});
 		},
-		[grains, reach, scrollYProgress, years],
+		[grains, reach, scrollYProgress],
 	);
 	// The names of the months wait until the grains have found them.
 	const settled = useTransform(scrollYProgress, [0.5, 0.7], [0, 1]);
 	const isCalm = useReducedMotion();
 	const { isLive, isStill, renderer } = useCanvas<GrainsRenderer>(host, { start });
+
+	const isMoving = isLive && isCalm !== true;
+	const isSettled = useCallback(
+		() => !isMoving || scrollYProgress.get() > 0.7,
+		[isMoving, scrollYProgress],
+	);
 
 	// Without the grains there is nothing to scroll through, so the section gets shorter. Not under the
 	// eyes of someone who is already reading it, though.
@@ -130,7 +140,7 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 		};
 	}, [renderer]);
 
-	const labels = isLive && isCalm !== true ? { opacity: settled } : {};
+	const labels = isMoving ? { opacity: settled } : {};
 	return (
 		<section ref={section} id="days" {...stylex.props(styles.section, isShort && styles.short)}>
 			<div {...stylex.props(styles.screen)}>
@@ -151,32 +161,28 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 						})}
 					</p>
 				</div>
-				<div aria-hidden="true" {...stylex.props(styles.time)}>
+				<div {...stylex.props(styles.time)}>
 					<div ref={box} {...stylex.props(styles.box)}>
 						<svg
-							viewBox={`0 0 ${YEAR_DAYS} ${across}`}
+							aria-hidden="true"
+							viewBox={`0 0 ${SHOWN_DAYS} ${across}`}
 							preserveAspectRatio="none"
 							{...stylex.props(styles.still, styles.wide, isLive && styles.away)}
 						>
 							<path d={wide} {...stylex.props(styles.dots)} />
 						</svg>
 						<svg
-							viewBox={`0 0 ${across} ${YEAR_DAYS}`}
+							aria-hidden="true"
+							viewBox={`0 0 ${across} ${SHOWN_DAYS}`}
 							preserveAspectRatio="none"
 							{...stylex.props(styles.still, styles.tall, isLive && styles.away)}
 						>
 							<path d={tall} {...stylex.props(styles.dots)} />
 						</svg>
+						<DayNote history={history} isTall={isTall} isSettled={isSettled} />
 					</div>
-					<motion.div {...stylex.props(styles.years)} style={labels}>
-						{years.map((year) => (
-							<span key={year} {...stylex.props(type.quiet, type.numbers, styles.year)}>
-								{year}
-							</span>
-						))}
-					</motion.div>
-					<motion.div {...stylex.props(styles.axis)} style={labels}>
-						{LABELS.map(({ date, day }) => (
+					<motion.div aria-hidden="true" {...stylex.props(styles.axis)} style={labels}>
+						{months.map(({ date, day }) => (
 							<span key={date} {...stylex.props(type.quiet, styles.month)} style={along(day)}>
 								{formatMonthName(date)}
 							</span>
@@ -189,14 +195,18 @@ export const Days = ({ history }: { readonly history: Contributions }) => {
 };
 
 const TALL_MEDIA = "@media (max-aspect-ratio: 1/1)";
+const CALM = "@media (prefers-reduced-motion: reduce)";
 
 const styles = stylex.create({
 	// The extra height is what scrolling needs to turn the noise into lines.
 	section: {
 		position: "relative",
-		height: { default: "190svh", "@media (prefers-reduced-motion: reduce)": "auto" },
+		height: { default: "190svh", [CALM]: "auto" },
+		// A link leads to the finished lines, and not to the noise that they come from.
+		scrollMarginTop: { default: "calc(-90svh - 4.5rem)", [CALM]: "-4.5rem" },
 	},
-	short: { height: "auto" },
+	// Its whole screen has to fit into the window.
+	short: { height: "auto", scrollMarginTop: "-4.5rem" },
 	screen: {
 		position: "sticky",
 		top: 0,
@@ -230,10 +240,10 @@ const styles = stylex.create({
 	time: {
 		display: "grid",
 		gridTemplateColumns: {
-			default: "2.25rem minmax(0, 1fr)",
+			default: "minmax(0, 1fr)",
 			[TALL_MEDIA]: "1.75rem minmax(0, 1fr) 1.75rem",
 		},
-		gridTemplateRows: { default: "minmax(0, 1fr) 1.5rem", [TALL_MEDIA]: "1rem minmax(0, 1fr)" },
+		gridTemplateRows: { default: "minmax(0, 1fr) 1.5rem", [TALL_MEDIA]: "minmax(0, 1fr)" },
 		gap: "1rem",
 		flexGrow: 1,
 		minHeight: 0,
@@ -244,32 +254,15 @@ const styles = stylex.create({
 	},
 	box: {
 		position: "relative",
-		gridColumn: 2,
-		gridRow: { default: 1, [TALL_MEDIA]: 2 },
-		minWidth: 0,
-		minHeight: 0,
-	},
-	// Next to the lines, or above them where they run down.
-	years: {
-		display: "flex",
-		flexDirection: { default: "column", [TALL_MEDIA]: "row" },
 		gridColumn: { default: 1, [TALL_MEDIA]: 2 },
 		gridRow: 1,
-	},
-	year: {
-		display: "flex",
-		flex: "1 1 0",
-		alignItems: "center",
-		justifyContent: { default: "flex-start", [TALL_MEDIA]: "center" },
 		minWidth: 0,
 		minHeight: 0,
-		fontSize: "min(0.8125rem, 4.5vw)",
-		lineHeight: 1,
 	},
 	axis: {
 		position: "relative",
-		gridColumn: { default: 2, [TALL_MEDIA]: 1 },
-		gridRow: 2,
+		gridColumn: 1,
+		gridRow: { default: 2, [TALL_MEDIA]: 1 },
 	},
 	month: {
 		position: "absolute",

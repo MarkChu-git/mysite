@@ -34,7 +34,7 @@ export type Spectrum = typeof Spectrum.Type;
 
 export const Post = Schema.Struct({
 	title: Schema.NonEmptyString,
-	href: Schema.String.check(Schema.isPattern(/^https:\/\/me\.markchu\.work\//u)),
+	href: Schema.String.check(Schema.isPattern(/^https:\/\/blog\.markos\.cat\//u)),
 	/** ISO date. */
 	date: Schema.String.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u)),
 }).annotate({ identifier: "Post" });
@@ -49,13 +49,24 @@ export const History = Schema.Struct({
 
 const VITALS = ["CLS", "FCP", "INP", "LCP", "TTFB"] as const;
 
-export const Vital = Schema.Struct({
+const PAGE = Schema.Literals(["/", "/zh"]);
+const MEASURED = {
 	name: Schema.Literals(VITALS),
 	value: Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum: 600_000 })),
 	rating: Schema.Literals(["good", "needs-improvement", "poor"]),
-	page: Schema.Literals(["/", "/zh"]),
-}).annotate({ identifier: "Vital" });
-export type Vital = typeof Vital.Type;
+};
+
+const Vital = Schema.Struct({ ...MEASURED, page: PAGE }).annotate({ identifier: "Vital" });
+
+/** How fast one visit was. */
+export const Visit = Schema.Struct({
+	page: PAGE,
+	vitals: Schema.Array(Schema.Struct(MEASURED)).check(
+		Schema.isMinLength(1),
+		Schema.isMaxLength(VITALS.length),
+	),
+}).annotate({ identifier: "Visit" });
+export type Visit = typeof Visit.Type;
 
 export class TooManyRequests extends HttpApiError.Problem<TooManyRequests>()("TooManyRequests", {
 	type: "about:blank",
@@ -102,11 +113,17 @@ const system = HttpApiGroup.make("system").add(
 		success: Schema.Struct({ status: Schema.Literal("ok") }),
 		error: Unavailable,
 	}).annotate(OpenApi.Summary, "Whether the site and its database work"),
+	HttpApiEndpoint.post("visit", "/visits", {
+		payload: Visit,
+		success: HttpApiSchema.NoContent,
+		error: TooManyRequests,
+	}).annotate(OpenApi.Summary, "Report how fast the page was for a visitor"),
+	// For pages that were open before there was `/visits`. Nothing new uses it.
 	HttpApiEndpoint.post("vitals", "/vitals", {
 		payload: Vital,
 		success: HttpApiSchema.NoContent,
 		error: TooManyRequests,
-	}).annotate(OpenApi.Summary, "Report how fast the page was for a visitor"),
+	}).annotate(OpenApi.Summary, "Report one number of how fast the page was"),
 );
 
 export class Api extends HttpApi.make("mysite")

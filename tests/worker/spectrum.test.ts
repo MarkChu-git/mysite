@@ -83,12 +83,15 @@ describe("leaving light", () => {
 		const keys: string[] = [];
 		const target = app({ LIMITER: limiter((key) => keys.push(key) > 0) });
 		await leave(target, 589);
-		await ask(target, "/api/vitals", {
+		await ask(target, "/api/visits", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
-			body: JSON.stringify({ name: "LCP", value: 900, rating: "good", page: "/" }),
+			body: JSON.stringify({
+				page: "/",
+				vitals: [{ name: "LCP", value: 900, rating: "good" }],
+			}),
 		});
-		expect(keys).toStrictEqual(["leave:192.0.2.1", "vitals:192.0.2.1"]);
+		expect(keys).toStrictEqual(["leave:192.0.2.1", "visits:192.0.2.1"]);
 	});
 
 	it("LIGHT-04 stays open when the limiter itself breaks", async () => {

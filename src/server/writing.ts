@@ -4,7 +4,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import type { Post } from "./contract.ts";
 import { parseFeed } from "./feed.ts";
 
-const FEED = "https://me.markchu.work/rss.xml";
+const FEED = "https://blog.markos.cat/rss.xml";
 const FRESH_MS = 5 * 60_000;
 /** After a failure, how long to leave the blog alone. */
 const REST_MS = 30_000;

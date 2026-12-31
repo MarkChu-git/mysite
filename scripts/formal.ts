@@ -16,6 +16,7 @@ const MODELS = [
 	"canvas.tla.ts",
 	"submission.tla.ts",
 	"mood.tla.ts",
+	"gate.tla.ts",
 	"Visits.tla",
 ] as const;
 
@@ -32,6 +33,8 @@ const LIFECYCLE = "src/scene/lifecycle.ts";
 const SUBMISSION = "src/domain/submission.ts";
 const MOOD = "src/domain/mood.ts";
 const BOX = "src/domain/box.ts";
+const GATE = "src/domain/gate.ts";
+const GATE_WORLD = "formal/gate.tla.ts";
 const VISITS = "formal/Visits.tla";
 
 const FAULTS: readonly Fault[] = [
@@ -146,6 +149,153 @@ const FAULTS: readonly Fault[] = [
 		from: "{ cat: coat, isTaken: true }",
 		to: "{ cat: coat, isTaken: false }",
 		breaks: "isLeftWithBox",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: "if (!knock.isHome) {",
+		to: "if (false) {",
+		breaks: "nothingElsewhere",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: "if (!knock.isSetUp) {",
+		to: "if (false) {",
+		breaks: "shutUntilSetUp",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: "github === OWNER",
+		to: 'github !== ""',
+		breaks: "strangersLeaveNoTrace",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: " || !knock.who.accounts.some(",
+		to: ' || knock.place !== "figures" && !knock.who.accounts.some(',
+		breaks: "nothingLeaks",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: "!knock.who.hasSession || ",
+		to: 'knock.place !== "figures" && !knock.who.hasSession || ',
+		breaks: "nothingLeaks",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: "if (knock.fetchSite !== undefined && ",
+		to: 'if (knock.place !== "figures" && knock.fetchSite !== undefined && ',
+		breaks: "nobodyElseReads",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: 'return knock.method === "GET" ? { type: "read" } : { type: "refuse", status: 405 };',
+		to: 'return { type: "read" };',
+		breaks: "onlyForReading",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: '(place === "start" || place === "leave" || place === "proof") && method === "POST"',
+		to: 'place !== "figures"',
+		breaks: "onlyKnownWays",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: '? method === "GET"\n',
+		to: "? true\n",
+		breaks: "onlyKnownWays",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: 'if (knock.place !== "figures" && !isKeeping(knock.place, knock.method)) {',
+		to: "if (false) {",
+		breaks: "onlyKnownWays",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: "if (!knock.isWithinLimit) {",
+		to: "if (false) {",
+		breaks: "neverFlooded",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: 'return knock.isSmall ? { type: "handOver" } : { type: "refuse", status: 413 };',
+		to: 'return { type: "handOver" };',
+		breaks: "neverFlooded",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: ' && knock.fetchSite !== "same-origin"',
+		to: "",
+		breaks: "isReady",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE_WORLD,
+		from: '=> get(token).row === "live";',
+		to: '=> get(token).row !== "none";',
+		breaks: "oldCookiesAreDead",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE_WORLD,
+		from: 'set(token, { row: "none", isOver: true });',
+		to: 'set(token, { row: "live", isOver: true });',
+		breaks: "oldCookiesAreDead",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE_WORLD,
+		from: "const isGenuine = false;",
+		to: "const isGenuine = true;",
+		breaks: "nothingLeaks",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE_WORLD,
+		from: "/** @fair */",
+		to: "",
+		breaks: "isReady",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: "if (isSigning(knock.place, knock.method)) {",
+		to: "if (isSigning(knock.place, knock.method) || isKeeping(knock.place, knock.method)) {",
+		breaks: "onlyOwnersKeys",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: ' || (place === "keep" && method === "POST")',
+		to: ' || place === "keep"',
+		breaks: "onlyKnownWays",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE,
+		from: ' || place === "proof"',
+		to: "",
+		breaks: "isReady",
+	},
+	{
+		model: "gate.tla.ts",
+		file: GATE_WORLD,
+		from: 'const isKnown = key === "kept";',
+		to: "const isKnown = true;",
+		breaks: "lostKeysAreDead",
 	},
 	{
 		model: "Visits.tla",

@@ -39,15 +39,22 @@ export default defineConfig({
 	use: {
 		baseURL: `http://localhost:${PORT}`,
 		trace: CI ? "retain-on-failure" : "off",
-		launchOptions: executable,
 	},
 	projects: [
 		{
 			name: "desktop",
 			testIgnore: /graphics|lanyard/u,
-			use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+			use: {
+				...devices["Desktop Chrome"],
+				viewport: { width: 1440, height: 900 },
+				launchOptions: executable,
+			},
 		},
-		{ name: "phone", testIgnore: /graphics|lanyard/u, use: { ...devices["Pixel 7"] } },
+		{
+			name: "phone",
+			testIgnore: /graphics|lanyard/u,
+			use: { ...devices["Pixel 7"], launchOptions: executable },
+		},
 		{
 			name: "graphics",
 			testMatch: /graphics|lanyard/u,

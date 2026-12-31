@@ -152,7 +152,7 @@ const styles = stylex.create({
 		borderRadius: 16,
 		opacity: { default: 0, ":focus-visible": 1 },
 		pointerEvents: "none",
-		"::-webkit-slider-thumb": { appearance: "none", width: 1, height: 1 },
+		"::-webkit-slider-thumb": { appearance: "none", width: 1, height: 1, opacity: 0 },
 		"::-moz-range-thumb": { opacity: 0 },
 		outlineColor: { default: null, ":focus-visible": color.text },
 	},

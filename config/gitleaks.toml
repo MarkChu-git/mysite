@@ -20,6 +20,8 @@ regexes = [
 	'''^noreply@anthropic\.com$''',
 	'''@example\.(?:com|org)$''',
 	'''^git@github\.com$''',
+	# Made up, in the form that Google gives them.
+	'''^reader@site\.iam\.gserviceaccount\.com$''',
 ]
 
 [[rules]]

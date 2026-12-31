@@ -19,7 +19,7 @@ describe("formal models", () => {
 	it("SHIP-08 every planted fault breaks the promise it should", () => {
 		const { status, output } = run("scripts/formal.ts", "faults");
 		expect(status, output).toBe(0);
-		expect(output.match(/^caught/gmu)?.length).toBeGreaterThanOrEqual(20);
+		expect(output.match(/^caught/gmu)?.length).toBeGreaterThanOrEqual(37);
 	});
 });
 
@@ -32,13 +32,13 @@ describe.skipIf(!hasProvers)("proofs", () => {
 	it("SHIP-09 hold for any number of visitors, days, wavelengths and tries", () => {
 		const { status, output } = run("scripts/proofs.ts", "laws");
 		expect(status, output).toBe(0);
-		expect(output.match(/^proved/gmu)).toHaveLength(2);
+		expect(output.match(/^proved/gmu)).toHaveLength(3);
 	});
 
 	it("SHIP-10 fail as soon as one line that they need is wrong", () => {
 		const { status, output } = run("scripts/proofs.ts", "faults");
 		expect(status, output).toBe(0);
-		expect(output.match(/^caught/gmu)?.length).toBeGreaterThanOrEqual(8);
+		expect(output.match(/^caught/gmu)?.length).toBeGreaterThanOrEqual(23);
 	});
 });
 

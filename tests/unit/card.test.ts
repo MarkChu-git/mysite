@@ -13,7 +13,7 @@ describe("the student card", () => {
 			"Chu",
 			"Computer science",
 			"If you find this,",
-			"say hello.",
+			"say hello",
 			"hello@mail.markchu.work",
 		]);
 		// The number of a card, or a date.
