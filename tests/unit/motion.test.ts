@@ -52,7 +52,7 @@ describe("the movement", () => {
 		expect(rows(grains.data)).toMatchSnapshot("coming back");
 	});
 
-	it("STAGE-03 bends light straight up into green", () => {
+	it("GRAIN-15 bends light straight up into green", () => {
 		const grains = makeGrains(GRAINS);
 		const [x, y] = homeOf(GRAINS[0]!, DESKTOP);
 		for (let frame = 0; frame < 8; frame += 1) {

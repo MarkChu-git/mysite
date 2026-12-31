@@ -83,7 +83,7 @@ propTest(
 );
 
 describe("the colour of a grain", () => {
-	it("STAGE-03 is white at rest and only takes colour when it is pushed", () => {
+	it("GRAIN-15 is white at rest and only takes colour when it is pushed", () => {
 		const where = field(1280, 720);
 		const grains = makeGrains(GRAINS);
 		const spread = (): number =>

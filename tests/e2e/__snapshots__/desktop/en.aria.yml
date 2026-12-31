@@ -16,8 +16,9 @@
     - /url: /zh
     - text: ""
 - main:
+  - heading "markOS, the personal site of Mark Chu" [level=1]
   - text: Hi, welcome to
-  - button "Heliotrope"
+  - button "markOS"
   - text: ", my personal site. I study computer science at"
   - button "Monash University"
   - text: ", and in between I"
@@ -28,22 +29,16 @@
   - text: . I
   - link "write":
     - /url: https://me.markchu.work
-  - text: ", too. The light on this page is yours:"
+  - text: ", too. The light in this room is yours:"
   - slider "Colour of the light"
   - link "make it any colour":
     - /url: "#light"
-  - text: ", and leave it here if you like. Or just"
+  - text: ", move it, and the cats will come. Or just"
   - button "say hello"
   - status
   - text: .
-  - heading "Mark Chu" [level=1]
-  - list "Three pieces of glass":
-    - listitem:
-      - button "Prism, 1 of 3"
-    - listitem:
-      - button "Ribbed glass, 2 of 3"
-    - listitem:
-      - button "Lens, 3 of 3"
+  - slider "Where the light falls": /\d+/
+  - paragraph: Five cats follow the light. Enter throws them a piece of it, and Space strokes the closest one.
   - heading "Every day of making things." [level=2]
   - paragraph: /\d+,\d+ things in all\. The brightest day, November \d+, \d+, had \d+\. There was something on \d+ days, from Jan \d+ to Dec \d+\./
   - heading "Writing." [level=2]

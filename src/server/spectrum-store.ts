@@ -35,8 +35,9 @@ const toSpectrum = (counts: readonly Row[]): Spectrum => ({
 /**
  * One wavelength per visitor per day, and a count of each wavelength for good.
  *
- * Every write is one atomic batch, so the counts always equal the visits. `formal/visits.tla.ts`
- * proves the protocol and `tests/model/spectrum.tear.ts` drives this code against it.
+ * Every write is one atomic batch, so the counts always equal the visits.
+ * `formal/proofs/visits.dfy` proves the protocol, `formal/Visits.tla` walks it, and
+ * `tests/model/spectrum.system.ts` drives this code against it.
  */
 export class SpectrumStore extends Context.Service<
 	SpectrumStore,

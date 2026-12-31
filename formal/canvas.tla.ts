@@ -67,10 +67,10 @@ export const askForCalm = (calm: boolean) => {
 	canvas = next(canvas, { type: "motion", calm });
 };
 
-/** STAGE-09: there is never more than one set of resources, and never one without an owner. */
+/** GRAIN-14: there is never more than one set of resources, and never one without an owner. */
 export const nothingLeaks = () => held === (canvas.phase === "live" ? 1 : 0);
 
-/** STAGE-07, STAGE-08: frames are drawn only when somebody can see them and wants them. */
+/** GRAIN-12, GRAIN-13: frames are drawn only when somebody can see them and wants them. */
 export const movesOnlyWhenSeen = () =>
 	!isMoving(canvas) || (held === 1 && canvas.onScreen && canvas.pageShown && !canvas.calm);
 
@@ -87,7 +87,7 @@ export const goneIsForever = (before: { canvas: Canvas }) =>
 	before.canvas.phase !== "gone" || canvas.phase === "gone";
 
 /**
- * STAGE-06: a lost device is not used again.
+ * GRAIN-11: a lost device is not used again.
  *
  * @always
  */

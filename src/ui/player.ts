@@ -21,9 +21,9 @@ const subscribe = (listener: () => void) => {
 	};
 };
 
-/** A piece of glass is set down. */
-export const playGlass = (): void => {
-	player?.play("tap");
+/** A small sound for something that a visitor has done, if they asked for sound. */
+export const playSound = (sound: "tap" | "select" | "toggle"): void => {
+	player?.play(sound);
 };
 
 export const toggleSound = async () => {
@@ -33,7 +33,7 @@ export const toggleSound = async () => {
 	}
 	const cuelume = await import("cuelume");
 	setPlayer(cuelume);
-	playGlass();
+	playSound("tap");
 };
 
 export const useSound = (): boolean =>

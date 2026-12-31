@@ -18,10 +18,10 @@ describe("the life of a canvas", () => {
 	});
 
 	it.each([
-		["STAGE-07 off screen", { type: "screen", on: false }],
-		["STAGE-08 calm", { type: "motion", calm: true }],
+		["GRAIN-12 off screen", { type: "screen", on: false }],
+		["GRAIN-13 calm", { type: "motion", calm: true }],
 		["on a hidden page", { type: "page", shown: false }],
-		["STAGE-06 lost", { type: "lost" }],
+		["GRAIN-11 lost", { type: "lost" }],
 		["after it left", { type: "leave" }],
 	] as const)("%s it stops", (_case, event) => {
 		expect(isMoving(after(...LIVE, event))).toBe(false);
@@ -39,7 +39,7 @@ describe("the life of a canvas", () => {
 		["gone", [{ type: "start" }, { type: "leave" }], false],
 		["gone", [{ type: "leave" }], false],
 		["gone", [{ type: "start" }, { type: "failed" }, { type: "leave" }], false],
-	] as const)("STAGE-09 is %s after %j", (phase, events, wanted) => {
+	] as const)("GRAIN-14 is %s after %j", (phase, events, wanted) => {
 		const canvas = after(...events);
 		expect(canvas.phase).toBe(phase);
 		expect(isWanted(canvas)).toBe(wanted);
@@ -54,7 +54,7 @@ describe("the life of a canvas", () => {
 		});
 	});
 
-	it("STAGE-08 keeps everything else when motion is turned off", () => {
+	it("GRAIN-13 keeps everything else when motion is turned off", () => {
 		expect(after(...LIVE, { type: "motion", calm: true })).toStrictEqual({
 			phase: "live",
 			onScreen: true,
@@ -63,7 +63,7 @@ describe("the life of a canvas", () => {
 		});
 	});
 
-	it("STAGE-09 never comes back once gone", () => {
+	it("GRAIN-14 never comes back once gone", () => {
 		const gone = after({ type: "start" }, { type: "leave" });
 		for (const type of ["start", "started", "failed", "lost", "leave"] as const) {
 			expect(next(gone, { type }).phase, type).toBe("gone");

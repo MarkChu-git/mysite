@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "@tanstack/react-store";
 import {
 	createContext,
-	useContext,
+	use,
 	useEffect,
 	useId,
 	useMemo,
@@ -15,18 +15,20 @@ import {
 
 import WakeSlider from "#/bits/WakeSlider.tsx";
 import { pickAtom } from "#/client/pick.ts";
-import { CREST, LINKS } from "#/content/site.ts";
-import { blossom } from "#/domain/blossom.ts";
+import { CREST, LINKS, SITE } from "#/content/site.ts";
+import { drawHead, FACE, INK_COLOURS, type Coat } from "#/domain/cats.ts";
 import { weeks, type Contributions, type Week } from "#/domain/contributions.ts";
 import { NM_MAX, NM_MIN } from "#/domain/spectrum.ts";
 import { m } from "#/paraglide/messages.js";
 
+import { Clowder } from "./clowder.tsx";
 import { nameOf } from "./colour-name.ts";
 import { opens } from "./controls.ts";
 import { formatDay } from "./format.ts";
+import { ToCats } from "./hand.ts";
 import { glowOf, RAINBOW } from "./rainbow.ts";
 import { color, ease } from "./tokens.stylex.ts";
-import { page, type } from "./type.ts";
+import { type } from "./type.ts";
 
 interface PartProps {
 	readonly children?: ReactNode;
@@ -42,71 +44,94 @@ const useAnchor = () => {
 	};
 };
 
-const BLOSSOM = blossom(34);
+/** The names of its versions, and who gave them. */
+const VERSIONS: readonly (readonly [Coat, () => string])[] = [
+	["ginger", m.cat_ginger],
+	["tuxedo", m.cat_tuxedo],
+	["calico", m.cat_calico],
+	["ragdoll", m.cat_ragdoll],
+	["siamese", m.cat_siamese],
+];
 
-/**
- * The flower that the site is named after. It turns its head to the pointer, as if that were the
- * sun.
- */
-const Heliotrope = ({ children }: PartProps) => {
-	const { anchor, over } = useAnchor();
-	const note = useId();
+const rgb = ([red, green, blue]: readonly [number, number, number]) =>
+	`rgb(${red} ${green} ${blue})`;
+
+/** The face of a cat in the size of a letter. Its eyes follow the pointer. */
+const Head = ({ coat }: { readonly coat: Coat }) => {
 	const head = useRef<SVGSVGElement>(null);
+	const [eyes, setEyes] = useState<-1 | 0 | 1>(0);
 	useEffect(() => {
-		const { current } = head;
-		if (current === null || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			return;
-		}
-		const listening = new AbortController();
-		const turn = ({ clientX, clientY }: PointerEvent) => {
-			const { left, top, width, height } = current.getBoundingClientRect();
-			const [x, y] = [clientX - left - width / 2, clientY - top - height / 2];
-			// Close to the flower, the light is above it.
-			const far = Math.max(width * 2, Math.hypot(x, y));
-			current.style.setProperty("--x", String(x / far));
-			current.style.setProperty("--y", String(y / far));
+		const look = ({ clientX }: PointerEvent) => {
+			const box = head.current?.getBoundingClientRect();
+			if (box) {
+				const way = clientX - box.left - box.width / 2;
+				setEyes(Math.abs(way) < box.width ? 0 : way < 0 ? -1 : 1);
+			}
 		};
-		addEventListener("pointermove", turn, { passive: true, signal: listening.signal });
-		addEventListener("pointerdown", turn, { passive: true, signal: listening.signal });
-		// oxlint-disable-next-line consistent-return -- nothing was started above, so nothing to undo
+		addEventListener("pointermove", look, { passive: true });
 		return () => {
-			listening.abort();
+			removeEventListener("pointermove", look);
 		};
 	}, []);
+	return (
+		<svg
+			ref={head}
+			viewBox={`0 0 ${FACE.width} ${FACE.height}`}
+			shapeRendering="crispEdges"
+			aria-hidden="true"
+			{...stylex.props(styles.glyph, styles.head)}
+		>
+			{drawHead(coat, eyes).map(({ x, y, ink, isDark }) => (
+				<rect
+					key={`${x},${y}`}
+					x={x}
+					y={y}
+					width={1}
+					height={1}
+					fill={rgb(INK_COLOURS[ink])}
+					opacity={isDark ? 0.75 : 1}
+				/>
+			))}
+		</svg>
+	);
+};
+
+/** What the site is called. Its versions are named after cats, as those of its model once were. */
+const Mark = ({ children }: PartProps) => {
+	const { anchor, over } = useAnchor();
+	const id = useId();
+	const note = useRef<HTMLSpanElement>(null);
+	const tell = use(ToCats);
+	const [version, setVersion] = useState(0);
+	const [coat, nameOfCat] = VERSIONS[version % VERSIONS.length] ?? ["ginger", m.cat_ginger];
 	return (
 		<>
 			<button
 				type="button"
-				popoverTarget={note}
-				{...stylex.props(styles.part, styles.words)}
+				popoverTarget={id}
+				popoverTargetAction="show"
+				onClick={() => {
+					const next = note.current?.matches(":popover-open") === true ? version + 1 : version;
+					setVersion(next);
+					tell?.({ type: "stroke", coat: VERSIONS[next % VERSIONS.length]?.[0] ?? "ginger" });
+				}}
+				{...stylex.props(styles.part, styles.words, styles.mark)}
 				style={anchor}
 			>
-				<svg
-					ref={head}
-					viewBox="-1.1 -1.1 2.2 2.2"
-					aria-hidden="true"
-					{...stylex.props(styles.glyph, styles.blossom)}
-				>
-					{BLOSSOM.map(({ x, y, height, size }) => (
-						<circle
-							key={x}
-							cx={x.toFixed(3)}
-							cy={y.toFixed(3)}
-							r={size.toFixed(3)}
-							{...stylex.props(styles.seed)}
-							style={{ "--height": height.toFixed(2) } as CSSProperties}
-						/>
-					))}
-				</svg>
+				<Head coat={coat} />
 				{children}
 			</button>
 			<span
-				id={note}
+				ref={note}
+				id={id}
 				popover="auto"
-				{...stylex.props(type.small, styles.over, styles.note)}
+				{...stylex.props(type.small, styles.over, styles.note, styles.version)}
 				style={over}
 			>
-				{m.summary_heliotrope()}
+				<strong {...stylex.props(styles.strong)}>
+					{SITE} {nameOfCat()}
+				</strong>
+				<span {...stylex.props(type.quiet)}>{m.mark_note()}</span>
 			</span>
 		</>
 	);
@@ -154,7 +179,7 @@ const History = createContext<readonly Week[]>([]);
 
 /** The last weeks as a line of bars. A mouse or a finger on them reads out one week. */
 const Days = ({ children }: PartProps) => {
-	const all = useContext(History);
+	const all = use(History);
 	const most = Math.max(1, ...all.map(({ count }) => count));
 	const { anchor, over } = useAnchor();
 	const [at, setAt] = useState<number>();
@@ -263,7 +288,9 @@ const Hello = ({ children }: PartProps) => {
 			clearTimeout(timer);
 		};
 	}, [isCopied]);
+	const tell = use(ToCats);
 	const copy = async () => {
+		tell?.({ type: "call" });
 		try {
 			await navigator.clipboard.writeText(LINKS.email);
 			setIsCopied(true);
@@ -302,7 +329,7 @@ const Writing = ({ children }: PartProps) => (
 );
 /** What each marked part of the text becomes. The names are those in `messages/`. */
 const PARTS = {
-	heliotrope: Heliotrope,
+	mark: Mark,
 	monash: Monash,
 	projects: Projects,
 	days: Days,
@@ -316,11 +343,12 @@ export const Summary = ({ history }: { readonly history: Contributions }) => {
 	const latest = useMemo(() => weeks(history), [history]);
 	return (
 		<History value={latest}>
-			<section {...stylex.props(page.column, styles.section)}>
+			<Clowder>
+				<h1 {...stylex.props(type.hidden)}>{m.page_title()}</h1>
 				<div {...stylex.props(styles.text)}>
 					<ParaglideMessage message={m.summary} markup={PARTS} />
 				</div>
-			</section>
+			</Clowder>
 		</History>
 	);
 };
@@ -330,15 +358,9 @@ const CHIP_HEIGHT = "0.82em";
 const wake = stylex.keyframes({ from: { color: color.quiet } });
 
 const styles = stylex.create({
-	section: {
-		display: "grid",
-		alignContent: "center",
-		minHeight: "calc(100svh - 4rem)",
-		paddingBlockEnd: "4rem",
-	},
 	text: {
 		maxWidth: { default: "24.5em", ":lang(zh)": "23em" },
-		fontSize: "min(clamp(1.625rem, 0.9rem + 2.35vw, 3.125rem), 9vw)",
+		fontSize: "min(clamp(1.625rem, 0.9rem + 2.35vw, 3.125rem), 9vw, max(1.625rem, 5.4svh))",
 		// White on black looks heavier than it is, and dense characters more so.
 		fontWeight: { default: 560, ":lang(zh)": 540 },
 		lineHeight: { default: 1.34, ":lang(zh)": 1.58 },
@@ -391,15 +413,11 @@ const styles = stylex.create({
 		overflow: "visible",
 	},
 	crest: { verticalAlign: "-0.12em" },
-	// The middle of the flower stands out most, so it moves furthest when the flower turns.
-	blossom: { "--x": -0.5, "--y": -0.6, fill: "var(--light)", stroke: "none" },
-	seed: {
-		transform:
-			"translate(calc(var(--x) * var(--height) * 0.42px), calc(var(--y) * var(--height) * 0.42px))",
-		transitionProperty: "transform",
-		transitionDuration: "600ms",
-		transitionTimingFunction: ease.out,
-	},
+	head: { stroke: "none", verticalAlign: "-0.06em" },
+	// The way it is written is part of the name.
+	mark: { whiteSpace: "nowrap" },
+	version: { display: { default: null, ":popover-open": "grid" }, paddingBlock: "0.5rem" },
+	strong: { fontWeight: 650 },
 	deck: { "--spread": { default: "0px", ":is(:hover, :focus-visible)": "1.5px" } },
 	sheet: {
 		fill: color.page,

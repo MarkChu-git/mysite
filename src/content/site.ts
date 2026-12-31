@@ -1,8 +1,8 @@
 /** Where the site lives. Search engines and link previews need whole addresses. */
-export const SITE_URL = "https://markchu.work";
+export const SITE_URL = "https://markos.cat";
 
-/** What the site is called, after a flower that turns to the light. */
-export const SITE = "Heliotrope";
+/** What the site is called. It is written like this even where a sentence begins. */
+export const SITE = "markOS";
 
 export const NAME = "Mark Chu";
 

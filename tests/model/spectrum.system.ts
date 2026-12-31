@@ -2,7 +2,8 @@
  * LIGHT-06, LIGHT-08, LIGHT-09: the real code and the real SQL, with visitors, midnight and the
  * nightly clean-up in any order, and with the statements of requests that overlap in any order.
  *
- * `formal/Visits.tla` proves the same rules for the protocol. This checks that the code follows it.
+ * `formal/proofs/visits.dfy` proves the same rules for the protocol. This checks that the code
+ * follows it, for two visitors and as many overlaps as there are runs.
  */
 import { fileURLToPath } from "node:url";
 

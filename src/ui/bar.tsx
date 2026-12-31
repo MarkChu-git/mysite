@@ -20,7 +20,10 @@ const PART_NAMES: Readonly<Record<Part, () => string>> = {
 	light: m.nav_light,
 };
 
-/** Which part is being read, and whether the visitor has seen the name. */
+/**
+ * Which part is being read, and whether the first screen, which says whose page this is, has gone
+ * by.
+ */
 const useReading = () => {
 	const [part, setPart] = useState<Part>();
 	const [hasMet, setHasMet] = useState(false);
@@ -41,18 +44,18 @@ const useReading = () => {
 				parts.observe(element);
 			}
 		}
-		// Everything from the top of the window down, so that only what is above it counts as gone by.
+		// Everything from under the bar down (a part stops there when a link leads to it), so that only what is above it counts as gone by.
 		const name = new IntersectionObserver(
 			(entries) => {
 				// A busy browser reports several at once, and only the last one is true.
 				const entry = entries.at(-1);
 				setHasMet(entry !== undefined && !entry.isIntersecting);
 			},
-			{ rootMargin: "0px 0px 1000000px 0px" },
+			{ rootMargin: "-80px 0px 1000000px 0px" },
 		);
-		const word = document.querySelector('[data-stage="word"]');
-		if (word) {
-			name.observe(word);
+		const first = document.querySelector("[data-first]");
+		if (first) {
+			name.observe(first);
 		}
 		return () => {
 			parts.disconnect();
@@ -95,7 +98,7 @@ interface BarProps {
 	readonly otherLanguage: string;
 }
 
-/** A strip of glass over the page. The name comes to it once the visitor has met it. */
+/** A strip of glass over the page. The name comes to it once the first screen has gone. */
 export const Bar = ({ otherLanguage }: BarProps) => {
 	const { part, hasMet } = useReading();
 	const [pointed, setPointed] = useState<string>();

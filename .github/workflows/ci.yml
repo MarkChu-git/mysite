@@ -92,20 +92,36 @@ jobs:
       - run: bun run test:worker
 
   formal:
-    name: Formal (${{ matrix.what }})
+    name: Formal (${{ matrix.what }}, seed ${{ matrix.seed }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        what: [formal models SHIP-07, formal models SHIP-08, real store SHIP-07, real store SHIP-08]
+        what:
+          - formal models SHIP-07
+          - formal models SHIP-08
+          - proofs SHIP-09
+          - proofs SHIP-10
+          - real store SHIP-07
+          - real store SHIP-08
+        # Four seeds side by side from here on, with 50 runs each.
+        seed: [1]
+        include:
+          - what: real store SHIP-07
+            seed: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - if: startsWith(matrix.what, 'proofs')
+        run: bun run proofs install
       - env:
           WHAT: ${{ matrix.what }}
+          FIRST_SEED: ${{ matrix.seed }}
+          TEAR_RUNS: "50"
+          NEED_PROVERS: "1"
         run: bun run test --project formal -t "${WHAT% SHIP-*}.*${WHAT##* }"
 
   mutation:
@@ -200,7 +216,7 @@ jobs:
       - uses: ./.github/actions/site
         with:
           browser: "true"
-      # The software renderer in Chromium takes minutes to compile the glass. Mesa's takes a second.
+      # The software renderer in Chromium is slow to compile the shaders. Mesa's takes a second.
       - run: |
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
           driver=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' | head -1)
@@ -244,8 +260,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lighthouse
-          path: .lighthouseci/
-          include-hidden-files: true
+          path: reports/lighthouse/
           retention-days: 7
 
   contract:

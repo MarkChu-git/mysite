@@ -67,20 +67,8 @@
 
 @layer base {
 	:root {
-		/* Everything on the optical table is measured in this: a glass is about this tall. */
-		--unit: min(15.6vw, 22svh);
-		/* The size of the name. It stands behind the glass, and is taller, so that it can be read. */
-		--em: calc(var(--unit) * 1.333);
-		/* From one glass to the next, and how far the middle one is from the middle of the page. */
-		--slot: calc(var(--unit) * 1.97);
-		--aside: calc(var(--unit) * 0.21);
-		--stage-height: 1.98;
-		/* How far down the middle of the name, and the middle of the glass, are. */
-		--word-y: 1.09;
-		--table-y: 1.25;
-		/* How far the picture goes on above the middle of the glass. */
-		--above: 1.85;
-		--table: calc(var(--unit) * var(--stage-height));
+		/* One pixel of the cats. */
+		--pixel: 3px;
 		/* The wavelength that a visitor has picked, which every drawing is lit with. */
 		--light: rgb(255 214 150);
 		color-scheme: dark;
@@ -90,17 +78,27 @@
 		-webkit-text-size-adjust: 100%;
 	}
 
-	/* A narrow window has room for a large name on two lines. */
-	@media (max-aspect-ratio: 1/1) {
+	@media (min-width: 760px) {
 		:root {
-			--unit: min(22vw, 13svh);
-			--em: calc(var(--unit) * 1.66);
-			--slot: calc(var(--unit) * 1.48);
-			--aside: 0px;
-			--stage-height: 3.26;
-			--word-y: 1.52;
-			--table-y: 2.54;
-			--above: 2.84;
+			--pixel: 4px;
+		}
+	}
+
+	@media (min-width: 1100px) and (min-height: 800px) {
+		:root {
+			--pixel: 5px;
+		}
+	}
+
+	@media (min-width: 1800px) and (min-height: 960px) {
+		:root {
+			--pixel: 6px;
+		}
+	}
+
+	@media (min-width: 2400px) and (min-height: 1200px) {
+		:root {
+			--pixel: 8px;
 		}
 	}
 

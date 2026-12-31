@@ -66,7 +66,7 @@ describe("colour", () => {
 		[530, 0, 1, 0.508],
 		[580, 1, 0.719, 0],
 		[620, 1, 0, 0.179],
-	])("STAGE-03 shows %i nm as a screen can", (nm, r, g, b) => {
+	])("GRAIN-15 shows %i nm as a screen can", (nm, r, g, b) => {
 		const got = toRgb(nm);
 		for (const [index, want] of [r, g, b].entries()) {
 			expect(Math.abs((got[index] ?? 0) - want)).toBeLessThan(0.03);

@@ -52,7 +52,7 @@ export const test = base.extend<Fixtures>({
 export const open = async (page: Page, path = "/") => {
 	await page.goto(path);
 	await page.waitForFunction(() => {
-		const button = document.querySelector("main ol button");
+		const button = document.querySelector("main section button");
 		return button !== null && Object.keys(button).some((key) => key.startsWith("__reactProps"));
 	});
 };
@@ -79,18 +79,21 @@ export const openProjects = async (page: Page) => {
 	await expect(page.locator("#projects")).toHaveCSS("opacity", "1");
 };
 
-/** The glass from left to right. */
-export const glassOrder = (page: Page) =>
-	page
-		.locator("main ol [data-stage]")
-		.evaluateAll((items) => items.map((item) => item.dataset["stage"]));
-
 /** Scrolls through the page so that every part has loaded, and comes back. */
 export const visitAll = async (page: Page) => {
 	for (const place of [0.2, 0.4, 0.6, 0.8, 1, 0]) {
 		await page.evaluate((part) => {
 			scrollTo({ top: document.body.scrollHeight * part, behavior: "instant" });
 		}, place);
+		// A part of the page that is left before React has taken it over never asks for its data.
+		await page.waitForFunction(() =>
+			[...document.querySelectorAll("main section h2")]
+				.filter((title) => {
+					const { top, bottom } = title.getBoundingClientRect();
+					return bottom > 0 && top < innerHeight;
+				})
+				.every((title) => Object.keys(title).some((key) => key.startsWith("__reactFiber"))),
+		);
 		await page.waitForTimeout(150);
 	}
 };
