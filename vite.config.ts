@@ -22,7 +22,7 @@ export default defineConfig({
 			strategy: ["url", "cookie", "baseLocale"],
 			routeStrategies: [
 				// Without this, the rule for the front page would count for its Chinese address too.
-				{ match: "/zh", strategy: ["url", "cookie", "baseLocale"] },
+				{ match: "/zh{/}?", strategy: ["url", "cookie", "baseLocale"] },
 				// Whoever comes to the front page gets their own language, unless they chose one.
 				{
 					match: "/",

@@ -40,7 +40,15 @@ export default {
 		const nonce = makeNonce();
 		const { pathname } = new URL(request.url);
 		const isApi = pathname === "/api" || pathname.startsWith("/api/");
-		return secure(await (isApi ? appFor(env).fetch(request) : page(request, env, nonce)), nonce);
+		const response = secure(
+			await (isApi ? appFor(env).fetch(request) : page(request, env, nonce)),
+			nonce,
+		);
+		if (pathname === "/") {
+			// Paraglide names what its own rules read. It cannot know what `custom-link` reads.
+			response.headers.append("vary", "Sec-Fetch-Site");
+		}
+		return response;
 	},
 	scheduled: (_event, env) => appFor(env).tend(),
 } satisfies ExportedHandler<Bindings>;

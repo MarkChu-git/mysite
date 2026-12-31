@@ -67,6 +67,7 @@ describe("the language of the front page", () => {
 		expect(status).toBe(307);
 		expect(location).toBe("https://site.test/zh?from=card");
 		expect(vary).toContain("Accept-Language");
+		expect(vary).toContain("Sec-Fetch-Site");
 		expect(vary).toContain("Cookie");
 	});
 
@@ -83,9 +84,10 @@ describe("the language of the front page", () => {
 		const { status, vary } = await visit("/", headers);
 		expect(status).toBe(200);
 		expect(vary).toContain("Accept-Language");
+		expect(vary).toContain("Sec-Fetch-Site");
 	});
 
-	it.each(["/zh", "/zh?from=card", "/zh/missing", "/missing"])(
+	it.each(["/zh", "/zh/", "/zh/?from=card", "/zh?from=card", "/zh/missing", "/missing"])(
 		"SHELL-18 leaves %s as it is, whatever the browser and the cookie say",
 		async (path) => {
 			for (const language of ["en", "zh"]) {
