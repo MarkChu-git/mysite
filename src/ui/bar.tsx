@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { LINKS, MAIN, NAME } from "#/content/site.ts";
 import { m } from "#/paraglide/messages.js";
-import { getLocale, localizeHref } from "#/paraglide/runtime.js";
+import { getLocale, localizeHref, setLocale } from "#/paraglide/runtime.js";
 
 import { opens } from "./controls.ts";
 import { toggleSound, useSound } from "./player.ts";
@@ -172,6 +172,10 @@ export const Bar = ({ otherLanguage }: BarProps) => {
 						href={otherLanguage}
 						hrefLang={other}
 						lang={other}
+						// Keeps the choice for the next visit. The link itself leads to the other page.
+						onClick={() => {
+							void setLocale(other, { reload: false });
+						}}
 						// What can be seen comes first, for those who say what they press.
 						aria-label={`${shortOther} ${m.other_language()}`}
 						{...stylex.props(styles.item, styles.round)}

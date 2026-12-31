@@ -139,6 +139,53 @@ for (const { path, lang, other, title, intro } of LANGUAGES) {
 	});
 }
 
+test.describe("in a Chinese browser", () => {
+	test.use({ locale: "zh-CN" });
+
+	test("SHELL-17 the front page is Chinese, until English is chosen", async ({ page, baseURL }) => {
+		await open(page, "/");
+		await expect(page).toHaveURL(new URL("/zh", baseURL).href);
+		await expect(page.locator("html")).toHaveAttribute("lang", "zh");
+
+		await page.locator("header a[hreflang='en']").click();
+		await expect(page).toHaveURL(new URL("/", baseURL).href);
+		await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+		// As if typed in the next day.
+		await page.goto("about:blank");
+		await open(page, "/");
+		await expect(page).toHaveURL(new URL("/", baseURL).href);
+		await expect(page.locator("header a[hreflang]")).toHaveText("中");
+	});
+
+	test("SHELL-18 a choice in another tab does not change the page that is open", async ({
+		page,
+		context,
+		baseURL,
+	}) => {
+		const choose = (value: string) =>
+			context.addCookies([{ name: "PARAGLIDE_LOCALE", value, url: new URL("/", baseURL).href }]);
+		await choose("en");
+		await open(page, "/");
+		await choose("zh");
+		// Reading on draws the bar again.
+		await visitAll(page);
+		await expect(page.locator("header a[hreflang]")).toHaveText("中");
+		await expect(page.getByRole("navigation")).not.toContainText(/\p{Script=Han}/u);
+	});
+
+	test("SHELL-18 English can be chosen without scripts", async ({ browser, baseURL }) => {
+		const context = await browser.newContext({ javaScriptEnabled: false, locale: "zh-CN" });
+		const page = await context.newPage();
+		await page.goto("/");
+		await expect(page).toHaveURL(new URL("/zh", baseURL).href);
+		await page.locator("header a[hreflang='en']").click();
+		await expect(page).toHaveURL(new URL("/", baseURL).href);
+		await expect(page.locator("html")).toHaveAttribute("lang", "en");
+		await context.close();
+	});
+});
+
 test("SHELL-05 Tab reaches everything, in the order of the page, and shows where it is", async ({
 	page,
 }) => {
@@ -296,7 +343,7 @@ test("SHELL-08 nothing jumps while the page loads and is read", async ({ page })
 });
 
 // `patches/` holds the fix for the framework, which looked only at the oldest of such news.
-test("SHELL-17 a part in sight works on a device that is late with its news", async ({ page }) => {
+test("SHELL-19 a part in sight works on a device that is late with its news", async ({ page }) => {
 	await page.addInitScript(() => {
 		const Real = IntersectionObserver;
 		const late = new Set<() => void>();
@@ -471,7 +518,7 @@ test("SHELL-15 without WebGL the head is a picture", async ({ page }) => {
 	await expect
 		.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth))
 		.toBeGreaterThan(500);
-	expect(await colourIn(await page.locator("#contact img").screenshot())).toBeGreaterThan(1000);
+	expect(await colourIn(await picture.screenshot())).toBeGreaterThan(1000);
 });
 
 /** Lines of text that run into each other or off the screen, as the visitor sees them. */
